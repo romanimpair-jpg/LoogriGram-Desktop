@@ -780,9 +780,11 @@ InviteContactsController::InviteContactsController(
 void InviteContactsController::prepareViewHook() {
 	AddParticipantsBoxController::prepareViewHook();
 
+	// LoogriGram: no contacts (2026-12-07). This list was headed "Contacts";
+	// it lists the people we have private chats with, as Android's does.
 	delegate()->peerListSetAboveWidget(CreateSectionSubtitle(
 		nullptr,
-		tr::lng_contacts_header()));
+		tr::lng_recent_chats()));
 	delegate()->peerListSetAboveSearchWidget(CreateSectionSubtitle(
 		nullptr,
 		tr::lng_group_call_invite_search_results()));

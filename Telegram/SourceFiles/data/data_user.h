@@ -213,13 +213,9 @@ public:
 	void setStarsRating(Data::StarsRating value);
 	[[nodiscard]] Data::StarsRating starsRating() const;
 
-	[[nodiscard]] bool canShareThisContact() const;
-	[[nodiscard]] bool canAddContact() const;
-
-	// In Data::Session::processUsers() we check only that.
-	// When actually trying to share contact we perform
-	// a full check by canShareThisContact() call.
-	[[nodiscard]] bool canShareThisContactFast() const;
+	// LoogriGram: no contacts (2026-12-07). canShareThisContact,
+	// canShareThisContactFast and canAddContact decided whether Share and
+	// Add Contact were offered.
 
 	[[nodiscard]] const QString &phone() const;
 	[[nodiscard]] QString username() const;

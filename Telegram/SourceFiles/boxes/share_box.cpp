@@ -766,7 +766,6 @@ ShareBox::Inner::Inner(
 	if (const auto folder = _descriptor.session->data().folderLoaded(id)) {
 		addList(folder->chatsList()->indexed());
 	}
-	addList(_descriptor.session->data().contactsNoChatsList());
 
 	_filter = u"a"_q;
 	updateFilter();

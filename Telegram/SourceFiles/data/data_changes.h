@@ -80,7 +80,7 @@ struct PeerUpdate {
 		VerifyInfo          = (1ULL << 18),
 
 		// For users
-		CanShareContact     = (1ULL << 20),
+		// LoogriGram: bit 20 was CanShareContact, bit 40 ContactNote.
 		IsContact           = (1ULL << 21),
 		PhoneNumber         = (1ULL << 22),
 		OnlineStatus        = (1ULL << 23),
@@ -100,7 +100,6 @@ struct PeerUpdate {
 		// renumbering the rest would be churn for nothing.
 		// Bit 38 was GiftSettings, deleted with gifts.
 		StarsRating         = (1ULL << 39),
-		ContactNote         = (1ULL << 40),
 
 		// For chats and channels
 		InviteLinks         = (1ULL << 41),

@@ -58,7 +58,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace {
 
-constexpr auto kSortByOnlineThrottle = 3 * crl::time(1000);
 constexpr auto kSearchPerPage = 50;
 
 } // namespace
@@ -69,6 +68,43 @@ Data::CommunityInfo *JoinedCommunityChats(not_null<PeerData*> peer) {
 		? channel->communityInfo()
 		: nullptr;
 	return (info && !info->histories().empty()) ? info : nullptr;
+}
+
+std::vector<not_null<UserData*>> PrivateChatUsers(
+		not_null<Main::Session*> session) {
+	auto histories = std::vector<not_null<History*>>();
+	const auto collect = [&](auto list) {
+		for (const auto &row : list->all()) {
+			if (const auto history = row->history()) {
+				if (history->peer->isUser()) {
+					histories.push_back(history);
+				}
+			}
+		}
+	};
+	const auto owner = &session->data();
+	collect(owner->chatsList()->indexed());
+	if (const auto folder = owner->folderLoaded(Data::Folder::kId)) {
+		collect(folder->chatsList()->indexed());
+	}
+	ranges::sort(histories, [](
+			not_null<History*> a,
+			not_null<History*> b) {
+		return a->chatListTimeId() > b->chatListTimeId();
+	});
+	auto result = std::vector<not_null<UserData*>>();
+	result.reserve(histories.size());
+	for (const auto history : histories) {
+		const auto user = history->peer->asUser();
+		if (!user->isSelf()
+			&& !user->isInaccessible()
+			&& !user->isServiceUser()
+			&& !user->isRepliesChat()
+			&& !user->isVerifyCodes()) {
+			result.push_back(user);
+		}
+	}
+	return result;
 }
 
 void PeerListRowWithLink::setActionLink(const QString &action) {
@@ -344,10 +380,7 @@ void ChatsListBoxController::prepare() {
 		rebuildRows();
 	}, lifetime());
 
-	session().data().contactsLoaded().value(
-	) | rpl::on_next([=] {
-		rebuildRows();
-	}, lifetime());
+	rebuildRows();
 }
 
 void ChatsListBoxController::rebuildRows() {
@@ -374,18 +407,12 @@ void ChatsListBoxController::rebuildRows() {
 	if (const auto folder = session().data().folderLoaded(id)) {
 		added += appendList(folder->chatsList()->indexed());
 	}
-	added += appendList(session().data().contactsNoChatsList());
-	if (!wasEmpty && added > 0) {
-		// Place dialogs list before contactsNoDialogs list.
+	// LoogriGram: no contacts (2026-12-07). Contacts we had no chat with
+	// were listed after the chats here.
+	if (!wasEmpty && added > 0 && !savedMessagesChatStatus().isEmpty()) {
 		delegate()->peerListPartitionRows([](const PeerListRow &a) {
-			const auto history = static_cast<const Row&>(a).history();
-			return history->inChatList();
+			return a.peer()->isSelf();
 		});
-		if (!savedMessagesChatStatus().isEmpty()) {
-			delegate()->peerListPartitionRows([](const PeerListRow &a) {
-				return a.peer()->isSelf();
-			});
-		}
 	}
 	checkForEmptyRows();
 	delegate()->peerListRefreshRows();
@@ -395,14 +422,13 @@ void ChatsListBoxController::checkForEmptyRows() {
 	if (delegate()->peerListFullRowsCount()) {
 		setDescriptionText(QString());
 	} else {
-		const auto loaded = session().data().contactsLoaded().current()
-			&& session().data().chatsListLoaded();
+		const auto loaded = session().data().chatsListLoaded();
 		setDescriptionText(loaded ? emptyBoxText() : tr::lng_contacts_loading(tr::now));
 	}
 }
 
 QString ChatsListBoxController::emptyBoxText() const {
-	return tr::lng_contacts_not_found(tr::now);
+	return tr::lng_bot_chats_not_found(tr::now);
 }
 
 std::unique_ptr<PeerListRow> ChatsListBoxController::createSearchRow(
@@ -433,42 +459,45 @@ ContactsBoxController::ContactsBoxController(
 	not_null<Main::Session*> session,
 	std::unique_ptr<PeerListSearchController> searchController)
 : PeerListController(std::move(searchController))
-, _session(session)
-, _sortByOnlineTimer([=] { sort(); }) {
+, _session(session) {
 }
 
 Main::Session &ContactsBoxController::session() const {
 	return *_session;
 }
 
+// LoogriGram: no contacts (2026-12-07, the user's choice). This listed the
+// contacts, titled "Contacts", sorted by name with letter headers or by
+// last seen; every picker built on it (new group, add members, call
+// invites) lists the people we have private chats with now, most recent
+// first, with global search as before. See PrivateChatUsers.
 void ContactsBoxController::prepare() {
 	setSearchNoResultsText(tr::lng_blocked_list_not_found(tr::now));
 	delegate()->peerListSetSearchMode(PeerListSearchMode::Enabled);
-	delegate()->peerListSetTitle(tr::lng_contacts_header());
 
 	prepareViewHook();
 
-	session().data().contactsLoaded().value(
+	if (!session().data().chatsListLoaded()) {
+		session().data().chatsListLoadedEvents(
+		) | rpl::filter([](Data::Folder *folder) {
+			return !folder;
+		}) | rpl::on_next([=] {
+			checkForEmptyRows();
+		}, lifetime());
+	}
+
+	session().data().chatsListChanges(
 	) | rpl::on_next([=] {
 		rebuildRows();
 	}, lifetime());
+
+	rebuildRows();
 }
 
 void ContactsBoxController::rebuildRows() {
-	const auto appendList = [&](auto chats) {
-		auto count = 0;
-		for (const auto &row : chats->all()) {
-			if (const auto history = row->history()) {
-				if (const auto user = history->peer->asUser()) {
-					if (appendRow(user)) {
-						++count;
-					}
-				}
-			}
-		}
-		return count;
-	};
-	appendList(session().data().contactsList());
+	for (const auto user : PrivateChatUsers(_session)) {
+		appendRow(user);
+	}
 	checkForEmptyRows();
 	sort();
 	delegate()->peerListRefreshRows();
@@ -477,8 +506,8 @@ void ContactsBoxController::rebuildRows() {
 void ContactsBoxController::checkForEmptyRows() {
 	setDescriptionText(delegate()->peerListFullRowsCount()
 		? QString()
-		: session().data().contactsLoaded().current()
-		? tr::lng_contacts_not_found(tr::now)
+		: session().data().chatsListLoaded()
+		? tr::lng_blocked_list_not_found(tr::now)
 		: tr::lng_contacts_loading(tr::now));
 }
 
@@ -497,73 +526,16 @@ void ContactsBoxController::rowClicked(not_null<PeerListRow*> row) {
 	}
 }
 
-void ContactsBoxController::setSortMode(SortMode mode) {
-	if (_sortMode == mode) {
-		return;
-	}
-	_sortMode = mode;
-	sort();
-	if (_sortMode == SortMode::Online) {
-		session().changes().peerUpdates(
-			Data::PeerUpdate::Flag::OnlineStatus
-		) | rpl::filter([=](const Data::PeerUpdate &update) {
-			return !_sortByOnlineTimer.isActive()
-				&& delegate()->peerListFindRow(update.peer->id.value);
-		}) | rpl::on_next([=] {
-			_sortByOnlineTimer.callOnce(kSortByOnlineThrottle);
-		}, _sortByOnlineLifetime);
-	} else {
-		_sortByOnlineTimer.cancel();
-		_sortByOnlineLifetime.destroy();
-	}
-}
-
-void ContactsBoxController::setSectionHeadersShown(bool shown) {
-	_sectionHeadersShown = shown;
-}
-
 void ContactsBoxController::sort() {
-	switch (_sortMode) {
-	case SortMode::Alphabet:
-		sortByName();
-		if (_sectionHeadersShown) {
-			applySectionHeaders();
-		}
-		delegate()->peerListSetShowSectionHeaders(_sectionHeadersShown);
-		break;
-	case SortMode::Online:
-		sortByOnline();
-		delegate()->peerListSetShowSectionHeaders(false);
-		break;
-	default: Unexpected("SortMode in ContactsBoxController.");
-	}
-}
-
-void ContactsBoxController::applySectionHeaders() {
-	const auto count = delegate()->peerListFullRowsCount();
-	for (auto i = 0; i != count; ++i) {
-		const auto row = delegate()->peerListRowAt(i);
-		const auto peer = row->peer();
-		const auto &key = peer->owner().history(peer)->chatListNameSortKey();
-		const auto first = key.isEmpty() ? QChar() : key[0];
-		row->setSection(first.isLetter()
-			? QString(first.toUpper())
-			: u"#"_q);
-	}
-}
-
-void ContactsBoxController::sortByOnline() {
-	const auto now = base::unixtime::now();
-	const auto key = [&](const PeerListRow &row) {
-		const auto user = row.peer()->asUser();
-		return user
-			? (std::min(user->lastseen().onlineTill(), now + 1) + 1)
-			: TimeId();
+	const auto time = [](const PeerListRow &row) {
+		const auto peer = row.peer();
+		return peer->owner().history(peer)->chatListTimeId();
 	};
-	const auto predicate = [&](const PeerListRow &a, const PeerListRow &b) {
-		return key(a) > key(b);
-	};
-	delegate()->peerListSortRows(predicate);
+	delegate()->peerListSortRows([&](
+			const PeerListRow &a,
+			const PeerListRow &b) {
+		return time(a) > time(b);
+	});
 }
 
 bool ContactsBoxController::appendRow(not_null<UserData*> user) {

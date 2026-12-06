@@ -39,6 +39,14 @@ class SessionController;
 // LoogriGram: no contacts (2026-12-07). PrepareContactsBox was the Contacts
 // box (main menu, Ctrl+J, tg://contacts): the list, sorted by name or by
 // last seen, and Add Contact.
+
+// LoogriGram: the people we have private chats with, most recent first -
+// what the user pickers list where they listed contacts, which are gone
+// (2026-12-07, the user's choice), as Android's
+// MessagesController.getPrivateChatUsers. Not ourselves, not deleted
+// accounts, not the service accounts; bots included.
+[[nodiscard]] std::vector<not_null<UserData*>> PrivateChatUsers(
+	not_null<Main::Session*> session);
 // LoogriGram: PeerListStories drew story rings on user rows here, and on
 // the members lists in ParticipantsBoxController. Stories are removed.
 
@@ -205,13 +213,6 @@ public:
 		not_null<PeerData*> peer) override final;
 	void rowClicked(not_null<PeerListRow*> row) override;
 
-	enum class SortMode {
-		Alphabet,
-		Online,
-	};
-	void setSortMode(SortMode mode);
-	void setSectionHeadersShown(bool shown);
-
 protected:
 	virtual std::unique_ptr<PeerListRow> createRow(not_null<UserData*> user);
 	virtual void prepareViewHook() {
@@ -221,17 +222,11 @@ protected:
 
 private:
 	void sort();
-	void sortByOnline();
-	void applySectionHeaders();
 	void rebuildRows();
 	void checkForEmptyRows();
 	bool appendRow(not_null<UserData*> user);
 
 	const not_null<Main::Session*> _session;
-	SortMode _sortMode = SortMode::Alphabet;
-	bool _sectionHeadersShown = false;
-	base::Timer _sortByOnlineTimer;
-	rpl::lifetime _sortByOnlineLifetime;
 
 };
 

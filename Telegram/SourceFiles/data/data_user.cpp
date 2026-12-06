@@ -137,11 +137,6 @@ UserData::UserData(not_null<Data::Session*> owner, PeerId id)
 
 UserData::~UserData() = default;
 
-bool UserData::canShareThisContact() const {
-	return canShareThisContactFast()
-		|| !owner().findContactPhone(peerToUser(id)).isEmpty();
-}
-
 void UserData::setIsContact(bool is) {
 	const auto status = is
 		? ContactStatus::Contact
@@ -617,14 +612,6 @@ void UserData::setStarsRating(Data::StarsRating value) {
 
 Data::StarsRating UserData::starsRating() const {
 	return _starsRating;
-}
-
-bool UserData::canAddContact() const {
-	return canShareThisContact() && !isContact();
-}
-
-bool UserData::canShareThisContactFast() const {
-	return !_phone.isEmpty();
 }
 
 QString UserData::username() const {

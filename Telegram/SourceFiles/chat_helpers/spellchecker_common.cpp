@@ -615,11 +615,7 @@ void Start(not_null<Main::Session*> session) {
 	};
 
 	if (settings->autoDownloadDictionaries()) {
-		session->data().contactsLoaded().changes(
-		) | rpl::on_next([=](bool loaded) {
-			if (!loaded) {
-				return;
-			}
+		const auto download = [=] {
 			const auto enabled = settings->dictionariesEnabled();
 			if (!enabled.empty()
 				&& ranges::all_of(enabled, &DictionaryExists)) {
@@ -631,7 +627,20 @@ void Start(not_null<Main::Session*> session) {
 				DownloadDictionaryInBackground(
 					session, 0, DefaultLanguages());
 			}));
-		}, lifetime);
+		};
+		// LoogriGram: no contacts (2026-12-07). This waited for the contact
+		// list to load, as the sign that startup was over; it waits for the
+		// main chat list now.
+		if (session->data().chatsListLoaded()) {
+			download();
+		} else {
+			session->data().chatsListLoadedEvents(
+			) | rpl::filter([](Data::Folder *folder) {
+				return !folder;
+			}) | rpl::take(1) | rpl::to_empty | rpl::on_next(
+				download,
+				lifetime);
+		}
 
 		connectInput();
 	}

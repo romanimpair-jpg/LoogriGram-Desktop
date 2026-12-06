@@ -140,9 +140,6 @@ std::unique_ptr<TTLChatsBoxController::Row> TTLChatsBoxController::createRow(
 	} else if (!TTLMenu::TTLValidator(nullptr, peer).can()) {
 		return nullptr;
 	}
-	if (session().data().contactsNoChatsList()->contains({ history })) {
-		return nullptr;
-	}
 	auto result = std::make_unique<TTLRow>(history);
 	const auto applyStatus = [=, raw = result.get()] {
 		const auto ttl = peer->messagesTTL();

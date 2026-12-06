@@ -323,12 +323,6 @@ InnerWidget::InnerWidget(
 		}
 	}, lifetime());
 
-	session().data().contactsLoaded().changes(
-	) | rpl::on_next([=] {
-		refresh();
-		refreshEmpty();
-	}, lifetime());
-
 	session().data().itemRemoved(
 	) | rpl::on_next([=](not_null<const HistoryItem*> item) {
 		itemRemoved(item);
@@ -476,7 +470,6 @@ InnerWidget::InnerWidget(
 	session().changes().peerUpdates(
 		UpdateFlag::Name
 		| UpdateFlag::Photo
-		| UpdateFlag::IsContact
 		| UpdateFlag::FullInfo
 		| UpdateFlag::EmojiStatus
 		| UpdateFlag::PendingRequests
@@ -501,10 +494,9 @@ InnerWidget::InnerWidget(
 			}
 			_updated.fire({});
 		}
-		if (update.flags & UpdateFlag::IsContact) {
-			// contactsNoChatsList could've changed.
-			Ui::PostponeCall(this, [=] { refresh(); });
-		}
+		// LoogriGram: no contacts (2026-12-07). A change in someone's contact
+		// status refreshed the search, which listed contacts we had no chat
+		// with.
 	}, lifetime());
 
 	session().changes().messageUpdates(
@@ -4036,7 +4028,8 @@ void InnerWidget::refreshFilterResults() {
 			if (const auto add = owner->folderLoaded(id)) {
 				append(add->chatsList()->indexed());
 			}
-			append(owner->contactsNoChatsList());
+			// LoogriGram: no contacts (2026-12-07). Contacts we had no
+			// chat with were searched here too.
 		}
 	}
 	for (const auto &[key, row] : _filterResultsGlobal) {

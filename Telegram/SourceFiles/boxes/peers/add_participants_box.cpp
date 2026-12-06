@@ -1033,26 +1033,25 @@ void AddSpecialBoxController::rebuildChatRows(not_null<ChatData*> chat) {
 }
 
 void AddSpecialBoxController::prepareCommunityRows() {
-	// Communities have no participants list, suggest contacts instead.
-	session().data().contactsLoaded().value(
+	// Communities have no participants list, suggest someone else instead.
+	// LoogriGram: no contacts (2026-12-07). These were our contacts, by
+	// name; they are the people we have private chats with, most recent
+	// first, as in the other pickers.
+	session().data().chatsListChanges(
 	) | rpl::on_next([=] {
 		rebuildCommunityRows();
 	}, lifetime());
+	rebuildCommunityRows();
 }
 
 void AddSpecialBoxController::rebuildCommunityRows() {
-	for (const auto &row : session().data().contactsList()->all()) {
-		if (const auto history = row->history()) {
-			if (const auto user = history->peer->asUser()) {
-				appendRow(user);
-			}
-		}
+	for (const auto user : PrivateChatUsers(&session())) {
+		appendRow(user);
 	}
-	sortByName();
 	setDescriptionText(delegate()->peerListFullRowsCount()
 		? QString()
-		: session().data().contactsLoaded().current()
-		? tr::lng_contacts_not_found(tr::now)
+		: session().data().chatsListLoaded()
+		? tr::lng_blocked_list_not_found(tr::now)
 		: tr::lng_contacts_loading(tr::now));
 	delegate()->peerListRefreshRows();
 }
@@ -1803,6 +1802,5 @@ void AddSpecialBoxSearchController::addChatsContacts() {
 	if (const auto folder = _peer->owner().folderLoaded(id)) {
 		filterAndAppend(folder->chatsList()->indexed());
 	}
-	filterAndAppend(_peer->owner().contactsNoChatsList());
 	delegate()->peerListSearchRefreshRows();
 }

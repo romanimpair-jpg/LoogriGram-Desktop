@@ -181,7 +181,6 @@ public:
 		bool forceNonPublicLink = false,
 		std::optional<TimeId> videoTimestamp = {});
 
-	void requestContacts();
 	void requestDialogs(Data::Folder *folder = nullptr);
 	void requestPinnedDialogs(Data::Folder *folder = nullptr);
 	void reloadPinnedDialogs(Data::Folder *folder = nullptr);
@@ -685,7 +684,6 @@ private:
 
 	base::flat_map<QString, StickersByEmoji> _stickersByEmoji;
 
-	mtpRequestId _contactsRequestId = 0;
 	mtpRequestId _contactsStatusesRequestId = 0;
 
 	struct SharedMediaRequest {

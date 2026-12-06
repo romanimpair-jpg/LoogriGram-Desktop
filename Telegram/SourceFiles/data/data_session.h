@@ -302,9 +302,6 @@ public:
 
 	void deleteConversationLocally(not_null<PeerData*> peer);
 
-	[[nodiscard]] rpl::variable<bool> &contactsLoaded() {
-		return _contactsLoaded;
-	}
 	[[nodiscard]] rpl::producer<Folder*> chatsListChanges() const {
 		return _chatsListChanged.events();
 	}
@@ -859,8 +856,9 @@ public:
 		Folder *folder = nullptr);
 	[[nodiscard]] not_null<const Dialogs::MainList*> chatsList(
 		Folder *folder = nullptr) const;
-	[[nodiscard]] not_null<Dialogs::IndexedList*> contactsList();
-	[[nodiscard]] not_null<Dialogs::IndexedList*> contactsNoChatsList();
+	// LoogriGram: no contacts (2026-12-07). contactsList and
+	// contactsNoChatsList (contacts we have no chat with), sorted by name,
+	// and contactsLoaded were the contact list, which is not kept.
 
 	struct ChatListEntryRefresh {
 		Dialogs::Key key;
@@ -953,7 +951,6 @@ private:
 	void setupMigrationViewer();
 	void setupChannelLeavingViewer();
 	void setupPeerNameViewer();
-	void setupUserIsContactViewer();
 
 	void checkLocalUsersWentOffline();
 
@@ -1114,7 +1111,6 @@ private:
 	base::weak_qptr<Ui::BoxContent> _exportSuggestion;
 	rpl::lifetime _exportUnlockLifetime;
 
-	rpl::variable<bool> _contactsLoaded = false;
 	rpl::variable<int> _groupFreeTranscribeLevel;
 	rpl::event_stream<Folder*> _chatsListLoadedEvents;
 	rpl::event_stream<Folder*> _chatsListChanged;
@@ -1157,8 +1153,6 @@ private:
 	rpl::event_stream<SentFromScheduled> _sentFromScheduled;
 
 	Dialogs::MainList _chatsList;
-	Dialogs::IndexedList _contactsList;
-	Dialogs::IndexedList _contactsNoChatsList;
 	bool _dialogsUnreadOnTop = false;
 
 	MsgId _localMessageIdCounter = StartClientMsgId;

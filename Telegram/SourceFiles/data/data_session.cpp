@@ -307,8 +307,6 @@ Session::Session(not_null<Main::Session*> session)
 	session,
 	FilterId(),
 	maxPinnedChatsLimitValue(nullptr))
-, _contactsList(Dialogs::SortMode::Name)
-, _contactsNoChatsList(Dialogs::SortMode::Name)
 , _ttlCheckTimer([=] { checkTTLs(); })
 , _mediaDestroyCheckTimer([=] { checkMediaDestroys(); })
 , _formattedDateTimer([=] { checkFormattedDateUpdates(); })
@@ -345,7 +343,6 @@ Session::Session(not_null<Main::Session*> session)
 	setupMigrationViewer();
 	setupChannelLeavingViewer();
 	setupPeerNameViewer();
-	setupUserIsContactViewer();
 
 	_chatsList.unreadStateChanges(
 	) | rpl::on_next([=] {
@@ -495,8 +492,6 @@ void Session::clear() {
 	_sentMessagesData.clear();
 	cSetRecentStickers(RecentStickerPack());
 	HistoryView::Element::ClearGlobal();
-	_contactsNoChatsList.clear();
-	_contactsList.clear();
 	for (const auto &[id, folder] : _folders) {
 		folder->clearChatsList();
 	}
@@ -595,8 +590,6 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 	using UpdateFlag = PeerUpdate::Flag;
 	auto flags = UpdateFlag::None | UpdateFlag::None;
 	data.match([&](const MTPDuserEmpty &data) {
-		const auto canShareThisContact = result->canShareThisContactFast();
-
 		result->setName(tr::lng_deleted(tr::now), QString(), QString(), QString());
 		result->setPhoto(MTP_userProfilePhotoEmpty());
 		result->setFlags(UserDataFlag::Deleted);
@@ -607,13 +600,8 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 		result->setBotInfoVersion(-1);
 		status = &emptyStatus;
 		result->setIsContact(false);
-		if (canShareThisContact != result->canShareThisContactFast()) {
-			flags |= UpdateFlag::CanShareContact;
-		}
 	}, [&](const MTPDuser &data) {
 		minimal = data.is_min();
-
-		const auto canShareThisContact = result->canShareThisContactFast();
 
 		const auto hasRequirePremiumToWrite
 			= data.is_contact_require_premium();
@@ -815,10 +803,6 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 		if (!minimal) {
 			result->setIsContact(data.is_contact()
 				|| data.is_mutual_contact());
-		}
-
-		if (canShareThisContact != result->canShareThisContactFast()) {
-			flags |= UpdateFlag::CanShareContact;
 		}
 
 		if (result->changeColor(data.vcolor())) {
@@ -1767,41 +1751,12 @@ void Session::setupPeerNameViewer() {
 		if (const auto history = historyLoaded(peer)) {
 			history->refreshChatListNameSortKey();
 		}
-		const auto &oldLetters = update.oldFirstLetters;
-		_contactsNoChatsList.peerNameChanged(peer, oldLetters);
-		_contactsList.peerNameChanged(peer, oldLetters);
 	}, _lifetime);
 }
 
-void Session::setupUserIsContactViewer() {
-	session().changes().peerUpdates(
-		PeerUpdate::Flag::IsContact
-	) | rpl::map([](const PeerUpdate &update) {
-		return update.peer->asUser();
-	}) | rpl::on_next([=](not_null<UserData*> user) {
-		const auto i = _contactViews.find(peerToUser(user->id));
-		if (i != _contactViews.end()) {
-			for (const auto &view : i->second) {
-				requestViewResize(view);
-			}
-		}
-		if (!user->isLoaded()) {
-			LOG(("API Error: "
-				"userIsContactChanged() called for a not loaded user!"));
-			return;
-		}
-		if (user->isContact()) {
-			const auto history = this->history(user->id);
-			_contactsList.addByName(history);
-			if (!history->inChatList()) {
-				_contactsNoChatsList.addByName(history);
-			}
-		} else if (const auto history = historyLoaded(user)) {
-			_contactsNoChatsList.remove(history);
-			_contactsList.remove(history);
-		}
-	}, _lifetime);
-}
+// LoogriGram: no contacts (2026-12-07). setupUserIsContactViewer kept the
+// contact lists current, and resized contact cards whose ADD CONTACT
+// button came and went with it.
 
 Session::~Session() = default;
 
@@ -4983,16 +4938,7 @@ void Session::registerContactItem(
 	if (!contactId) {
 		return;
 	}
-	const auto contact = userLoaded(contactId);
-	const auto canShare = contact ? contact->canShareThisContact() : false;
-
 	_contactItems[contactId].insert(item);
-
-	if (contact && canShare != contact->canShareThisContact()) {
-		session().changes().peerUpdated(
-			contact,
-			PeerUpdate::Flag::CanShareContact);
-	}
 
 	if (const auto i = _views.find(item); i != _views.end()) {
 		for (const auto &view : i->second) {
@@ -5009,21 +4955,12 @@ void Session::unregisterContactItem(
 	if (!contactId) {
 		return;
 	}
-	const auto contact = userLoaded(contactId);
-	const auto canShare = contact ? contact->canShareThisContact() : false;
-
 	const auto i = _contactItems.find(contactId);
 	if (i != _contactItems.end()) {
 		auto &items = i->second;
 		if (items.remove(item) && items.empty()) {
 			_contactItems.erase(i);
 		}
-	}
-
-	if (contact && canShare != contact->canShareThisContact()) {
-		session().changes().peerUpdated(
-			contact,
-			PeerUpdate::Flag::CanShareContact);
 	}
 }
 
@@ -5288,14 +5225,6 @@ not_null<const Dialogs::MainList*> Session::chatsList(
 	return folder ? folder->chatsList() : &_chatsList;
 }
 
-not_null<Dialogs::IndexedList*> Session::contactsList() {
-	return &_contactsList;
-}
-
-not_null<Dialogs::IndexedList*> Session::contactsNoChatsList() {
-	return &_contactsNoChatsList;
-}
-
 void Session::refreshChatListEntry(Dialogs::Key key) {
 	Expects(key.entry()->folderKnown());
 
@@ -5310,8 +5239,7 @@ void Session::refreshChatListEntry(Dialogs::Key key) {
 	if (creating && topic && topic->creating()) {
 		return;
 	} else if (event.existenceChanged) {
-		const auto mainRow = entry->addToChatList(0, mainList);
-		_contactsNoChatsList.remove(key, mainRow);
+		entry->addToChatList(0, mainList);
 	} else {
 		event.moved = entry->adjustByPosInChatList(0, mainList);
 	}
@@ -5405,11 +5333,6 @@ void Session::removeChatListEntry(Dialogs::Key key) {
 		.key = key,
 		.existenceChanged = true
 	});
-	if (_contactsList.contains(key)) {
-		if (!_contactsNoChatsList.contains(key)) {
-			_contactsNoChatsList.addByName(key);
-		}
-	}
 	if (const auto topic = key.topic()) {
 		Core::App().notifications().clearFromTopic(topic);
 	} else if (const auto history = key.history()) {

@@ -778,33 +778,8 @@ QString ApiWrap::exportDirectMessageLink(
 	return current + addedTimestamp;
 }
 
-void ApiWrap::requestContacts() {
-	if (_session->data().contactsLoaded().current() || _contactsRequestId) {
-		return;
-	}
-	_contactsRequestId = request(MTPcontacts_GetContacts(
-		MTP_long(0) // hash
-	)).done([=](const MTPcontacts_Contacts &result) {
-		_contactsRequestId = 0;
-		if (result.type() == mtpc_contacts_contactsNotModified) {
-			return;
-		}
-		Assert(result.type() == mtpc_contacts_contacts);
-		const auto &d = result.c_contacts_contacts();
-		_session->data().processUsers(d.vusers());
-		for (const auto &contact : d.vcontacts().v) {
-			if (contact.type() != mtpc_contact) continue;
-
-			const auto userId = UserId(contact.c_contact().vuser_id());
-			if (userId == _session->userId()) {
-				_session->user()->setIsContact(true);
-			}
-		}
-		_session->data().contactsLoaded() = true;
-	}).fail([=] {
-		_contactsRequestId = 0;
-	}).send();
-}
+// LoogriGram: no contacts (2026-12-07). requestContacts loaded the contact
+// list (contacts.getContacts) once the first chats had arrived.
 
 void ApiWrap::requestDialogs(Data::Folder *folder) {
 	if (folder && !_foldersLoadState.contains(folder)) {
@@ -915,7 +890,6 @@ void ApiWrap::requestMoreDialogsIfNeeded() {
 			requestMoreDialogs(folder);
 		}
 	}
-	requestContacts();
 }
 
 void ApiWrap::updateDialogsOffset(

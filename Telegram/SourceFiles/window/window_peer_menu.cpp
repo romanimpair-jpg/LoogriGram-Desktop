@@ -2789,7 +2789,6 @@ base::weak_qptr<Ui::BoxContent> ShowForwardMessagesBox(
 			if (const auto folder = session->data().folderLoaded(folderId)) {
 				addList(folder->chatsList()->indexed());
 			}
-			addList(session->data().contactsNoChatsList());
 		} else {
 			addList(session->data().chatsFilters().chatsList(id)->indexed());
 		}

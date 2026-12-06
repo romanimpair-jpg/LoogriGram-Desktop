@@ -1174,10 +1174,10 @@ not_null<SavedWindows::BatchResolve*> SavedWindows::ensureBatchResolve(
 	batch = std::make_unique<BatchResolve>();
 	const auto raw = batch.get();
 	const auto owner = &session->data();
+	// LoogriGram: no contacts (2026-12-07). This also waited for the
+	// contact list to load; the chat list's first slice is the wait now.
 	const auto maybeSend = crl::guard(this, [=] {
-		if (!raw->sent
-			&& raw->sliceSeen
-			&& session->data().contactsLoaded().current()) {
+		if (!raw->sent && raw->sliceSeen) {
 			sendBatchResolve(session);
 		}
 	});
@@ -1200,12 +1200,6 @@ not_null<SavedWindows::BatchResolve*> SavedWindows::ensureBatchResolve(
 			maybeSend();
 		}, raw->lifetime);
 	}
-	owner->contactsLoaded().value(
-	) | rpl::filter(
-		rpl::mappers::_1
-	) | rpl::take(1) | rpl::to_empty | rpl::on_next([=] {
-		maybeSend();
-	}, raw->lifetime);
 	maybeSend();
 	return raw;
 }
