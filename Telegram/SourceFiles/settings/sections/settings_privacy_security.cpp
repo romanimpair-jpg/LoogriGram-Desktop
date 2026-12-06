@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_sensitive_content.h"
 #include "api/api_websites.h"
 #include "apiwrap.h"
+#include "core/loogrigram_lang.h"
 #include "base/system_unlock.h"
 #include "base/timer_rpl.h"
 #include "boxes/edit_privacy_box.h"
@@ -86,10 +87,11 @@ QString PrivacyBase(Privacy::Key key, const Privacy::Rule &rule) {
 	switch (key) {
 	case Key::CallsPeer2Peer:
 		switch (rule.option) {
+		// LoogriGram: no contacts (2026-12-07). A stored My Contacts reads
+		// as Nobody here, as in EditPrivacyBox.
 		case Option::Everyone:
 			return tr::lng_edit_privacy_calls_p2p_everyone(tr::now);
 		case Option::Contacts:
-			return tr::lng_edit_privacy_calls_p2p_contacts(tr::now);
 		case Option::Nobody:
 			return tr::lng_edit_privacy_calls_p2p_nobody(tr::now);
 		}
@@ -98,10 +100,9 @@ QString PrivacyBase(Privacy::Key key, const Privacy::Rule &rule) {
 		switch (rule.option) {
 		case Option::Everyone:
 			return tr::lng_edit_privacy_everyone(tr::now);
-		case Option::Contacts:
-			return tr::lng_edit_privacy_contacts(tr::now);
 		case Option::CloseFriends:
 			return tr::lng_edit_privacy_close_friends(tr::now);
+		case Option::Contacts: // LoogriGram: reads as Nobody, see above.
 		case Option::Nobody:
 			return tr::lng_edit_privacy_nobody(tr::now);
 		}
@@ -975,6 +976,63 @@ void BuildTopPeersSection(SectionBuilder &builder) {
 	builder.addDividerText(tr::lng_settings_top_peers_about());
 }
 
+// LoogriGram: no contacts (2026-12-07, the user's choice). What is left of
+// them: deleting every contact the account still holds on the server, as
+// Android's Privacy and Security does. None are kept here, so it asks the
+// server for them (contacts.getContacts), deletes them all
+// (contacts.deleteContacts) and makes it forget every number ever imported
+// (contacts.resetSaved).
+void DeleteAllContacts(not_null<Main::Session*> session) {
+	const auto api = &session->api();
+	api->request(MTPcontacts_ResetSaved()).send();
+	api->request(MTPcontacts_GetContacts(
+		MTP_long(0) // hash
+	)).done([=](const MTPcontacts_Contacts &result) {
+		if (result.type() != mtpc_contacts_contacts) {
+			return;
+		}
+		auto users = QVector<MTPInputUser>();
+		const auto &data = result.c_contacts_contacts();
+		for (const auto &user : data.vusers().v) {
+			users.push_back(session->data().processUser(user)->inputUser());
+		}
+		if (users.isEmpty()) {
+			return;
+		}
+		api->request(MTPcontacts_DeleteContacts(
+			MTP_vector<MTPInputUser>(std::move(users))
+		)).done([=](const MTPUpdates &result) {
+			api->applyUpdates(result);
+		}).send();
+	}).send();
+}
+
+void BuildDeleteContactsSection(SectionBuilder &builder) {
+	const auto controller = builder.controller();
+	const auto session = builder.session();
+
+	builder.addSkip();
+	builder.addButton({
+		.id = u"privacy/delete_contacts"_q,
+		.title = LoogriGram::Lang::DeleteAllContacts(),
+		.st = &st::settingsAttentionButton,
+		.onClick = [=] {
+			controller->show(Ui::MakeConfirmBox({
+				.text = LoogriGram::Lang::DeleteAllContactsText(),
+				.confirmed = [=](Fn<void()> &&close) {
+					DeleteAllContacts(session);
+					close();
+				},
+				.confirmText = tr::lng_box_delete(),
+				.confirmStyle = &st::attentionBoxButton,
+			}));
+		},
+		.keywords = { u"contacts"_q, u"delete"_q },
+	});
+	builder.addSkip();
+	builder.addDivider();
+}
+
 void BuildSelfDestructionSection(
 		SectionBuilder &builder,
 		rpl::producer<> updateTrigger) {
@@ -1058,6 +1116,7 @@ void BuildPrivacySecuritySectionContent(SectionBuilder &builder) {
 	BuildBotsAndWebsitesSection(builder);
 	BuildConfirmationExtensions(builder);
 	BuildTopPeersSection(builder);
+	BuildDeleteContactsSection(builder);
 	BuildSelfDestructionSection(builder, trigger());
 }
 

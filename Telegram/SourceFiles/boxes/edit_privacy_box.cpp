@@ -204,15 +204,17 @@ EditPrivacyBox::Exceptions &EditPrivacyBox::exceptions(Exception exception) {
 }
 
 bool EditPrivacyBox::showExceptionLink(Exception exception) const {
+	// LoogriGram: a stored My Contacts shows as Nobody; see setupContent.
+	const auto option = (_value.option == Option::Contacts)
+		? Option::Nobody
+		: _value.option;
 	switch (exception) {
 	case Exception::Always:
-		return (_value.option == Option::Contacts)
-			|| (_value.option == Option::CloseFriends)
-			|| (_value.option == Option::Nobody);
+		return (option == Option::CloseFriends)
+			|| (option == Option::Nobody);
 	case Exception::Never:
-		return (_value.option == Option::Everyone)
-			|| (_value.option == Option::Contacts)
-			|| (_value.option == Option::CloseFriends);
+		return (option == Option::Everyone)
+			|| (option == Option::CloseFriends);
 	}
 	Unexpected("Invalid exception value.");
 }
@@ -281,17 +283,24 @@ void EditPrivacyBox::setupContent() {
 		this,
 		std::move(wrap)));
 
-	const auto group = std::make_shared<Ui::RadioenumGroup<Option>>(
-		_value.option);
+	// LoogriGram: no contacts (2026-12-07, the user's choice). My Contacts
+	// is not offered, not even when it is the stored option: that shows as
+	// Nobody, and goes back to the server as it was until another option is
+	// chosen, as on Android (PrivacyControlActivity.showsNobody).
+	const auto shown = (_value.option == Option::Contacts)
+		? Option::Nobody
+		: _value.option;
+	const auto group = std::make_shared<Ui::RadioenumGroup<Option>>(shown);
 	const auto toggle = Ui::CreateChild<rpl::event_stream<Option>>(content);
 	group->setChangedCallback([=](Option value) {
 		_value.option = value;
 		toggle->fire_copy(value);
 	});
-	auto optionValue = toggle->events_starting_with_copy(_value.option);
+	auto optionValue = toggle->events_starting_with_copy(shown);
 
 	const auto addOptionRow = [&](Option option) {
-		return (_controller->hasOption(option) || (_value.option == option))
+		return ((option != Option::Contacts)
+				&& (_controller->hasOption(option) || (shown == option)))
 			? AddOption(content, _controller.get(), group, option)
 			: nullptr;
 	};
@@ -402,8 +411,13 @@ void EditPrivacyBox::setupContent() {
 		const auto someAreDisallowed = (_value.option != Option::Everyone)
 			|| !_value.never.peers.empty();
 		_controller->confirmSave(someAreDisallowed, crl::guard(this, [=] {
-			_value.ignoreAlways = !showExceptionLink(Exception::Always);
-			_value.ignoreNever = !showExceptionLink(Exception::Never);
+			// LoogriGram: a stored My Contacts, untouched, keeps both of its
+			// lists; only the Always one shows, as for Nobody.
+			const auto contacts = (_value.option == Option::Contacts);
+			_value.ignoreAlways = !contacts
+				&& !showExceptionLink(Exception::Always);
+			_value.ignoreNever = !contacts
+				&& !showExceptionLink(Exception::Never);
 
 			_controller->saveAdditional();
 			_window->session().api().userPrivacy().save(

@@ -45,6 +45,15 @@ constexpr auto kSuggestPostAnytime = Entry{
 constexpr auto kHidePinnedMessages = Entry{ .en = "Hide pinned messages" };
 constexpr auto kAllPinnedMessages = Entry{ .en = "All pinned messages" };
 constexpr auto kPinnedMessages = Entry{ .en = "Pinned messages" };
+constexpr auto kDeleteAllContacts = Entry{ .en = "Delete All Contacts" };
+constexpr auto kDeleteAllContactsText = Entry{
+	.en = "This will remove all your contacts from the Telegram servers. "
+		"LoogriGram can't add contacts, so nothing will bring them back.",
+};
+constexpr auto kPrivacyPhoneNobodyFinds = Entry{
+	.en = "Users who add your number to their contacts won't see it on "
+		"Telegram.",
+};
 
 [[nodiscard]] QString Pick(const Entry &entry, const QString &languageId) {
 	// Nothing is translated yet, so the id is unused. When a locale is added,
@@ -137,6 +146,18 @@ QString AllPinnedMessages() {
 
 QString PinnedMessages() {
 	return Pick(kPinnedMessages, ::Lang::GetInstance().id());
+}
+
+rpl::producer<QString> DeleteAllContacts() {
+	return Value(kDeleteAllContacts);
+}
+
+QString DeleteAllContactsText() {
+	return Pick(kDeleteAllContactsText, ::Lang::GetInstance().id());
+}
+
+rpl::producer<QString> PrivacyPhoneNobodyFinds() {
+	return Value(kPrivacyPhoneNobodyFinds);
 }
 
 bool KeepCompiledString(const QByteArray &key) {

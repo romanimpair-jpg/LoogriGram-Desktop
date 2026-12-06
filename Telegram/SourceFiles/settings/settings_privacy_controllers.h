@@ -71,6 +71,7 @@ public:
 
 	rpl::producer<QString> title() const override;
 	rpl::producer<QString> optionsTitleKey() const override;
+	QString optionLabel(Option option) const override;
 	rpl::producer<TextWithEntities> warning() const override;
 	void prepareWarningLabel(not_null<Ui::FlatLabel*> warning) const override;
 	rpl::producer<QString> exceptionButtonTextKey(

@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_global_privacy.h"
 #include "api/api_peer_photo.h"
 #include "apiwrap.h"
+#include "core/loogrigram_lang.h"
 #include "base/call_delayed.h"
 #include "base/event_filter.h"
 #include "base/unixtime.h"
@@ -499,6 +500,16 @@ auto PhoneNumberPrivacyController::optionsTitleKey() const
 	return tr::lng_edit_privacy_phone_number_header();
 }
 
+// LoogriGram: no contacts (2026-12-07). My Contacts is offered only as
+// the answer to "Who can find me by my number", where the server has no
+// Nobody: it is labelled Nobody, as on Android - without contacts, nobody
+// else finds us by number.
+QString PhoneNumberPrivacyController::optionLabel(Option option) const {
+	return (option == Option::Contacts)
+		? tr::lng_edit_privacy_nobody(tr::now)
+		: EditPrivacyController::optionLabel(option);
+}
+
 auto PhoneNumberPrivacyController::warning() const
 -> rpl::producer<TextWithEntities> {
 	using namespace rpl::mappers;
@@ -508,9 +519,12 @@ auto PhoneNumberPrivacyController::warning() const
 		_addedByPhone.value(),
 		(_1 == Option::Nobody) && (_2 != Option::Everyone)
 	) | rpl::map([=](bool onlyContactsSee) {
+		// LoogriGram: "...will see it on Telegram only if they are your
+		// contacts" - nobody, now (2026-12-07).
 		return onlyContactsSee
-			? tr::lng_edit_privacy_phone_number_contacts(
-				tr::marked)
+			? (LoogriGram::Lang::PrivacyPhoneNobodyFinds()
+				| rpl::map(tr::marked)
+				| rpl::type_erased)
 			: rpl::combine(
 				tr::lng_edit_privacy_phone_number_warning(),
 				tr::lng_username_link()

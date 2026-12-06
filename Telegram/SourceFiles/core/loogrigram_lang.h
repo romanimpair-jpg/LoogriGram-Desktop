@@ -62,6 +62,12 @@ namespace LoogriGram::Lang {
 [[nodiscard]] QString HidePinnedMessages();
 [[nodiscard]] QString AllPinnedMessages();
 [[nodiscard]] QString PinnedMessages();
+// No contacts (2026-12-07): the one row left of them in Privacy and
+// Security, its confirmation, and what "Who can find me by my number" set
+// to Nobody means. Android carries the same three strings.
+[[nodiscard]] rpl::producer<QString> DeleteAllContacts();
+[[nodiscard]] QString DeleteAllContactsText();
+[[nodiscard]] rpl::producer<QString> PrivacyPhoneNobodyFinds();
 
 // Keys whose compiled text must survive the cloud language pack.
 //

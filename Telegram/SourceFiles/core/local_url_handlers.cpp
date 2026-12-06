@@ -953,28 +953,15 @@ bool ShowEditBirthday(
 			Ui::EditBirthdayBox(box, user->birthday(), save);
 
 			const auto container = box->verticalLayout();
-			const auto session = &user->session();
-			const auto key = Api::UserPrivacy::Key::Birthday;
-			session->api().userPrivacy().reload(key);
-			auto isExactlyContacts = session->api().userPrivacy().value(
-				key
-			) | rpl::map([=](const Api::UserPrivacy::Rule &value) {
-				return (value.option == Api::UserPrivacy::Option::Contacts)
-					&& value.always.peers.empty()
-					&& value.never.peers.empty();
-			}) | rpl::distinct_until_changed();
+			// LoogriGram: no contacts (2026-12-07). This said "Only your
+			// contacts can see your birthday" when that was the whole rule;
+			// it points to the setting whatever the rule, as on Android.
 			Ui::AddSkip(container);
 			const auto link = u"internal:edit_privacy_birthday:from_box"_q;
-			Ui::AddDividerText(container, rpl::conditional(
-				std::move(isExactlyContacts),
-				tr::lng_settings_birthday_contacts(
-					lt_link,
-					tr::lng_settings_birthday_contacts_link(tr::url(link)),
-					tr::marked),
-				tr::lng_settings_birthday_about(
-					lt_link,
-					tr::lng_settings_birthday_about_link(tr::url(link)),
-					tr::marked)));
+			Ui::AddDividerText(container, tr::lng_settings_birthday_about(
+				lt_link,
+				tr::lng_settings_birthday_about_link(tr::url(link)),
+				tr::marked));
 		}));
 
 	}
