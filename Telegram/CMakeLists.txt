@@ -221,8 +221,6 @@ PRIVATE
     boxes/peers/community_pending_requests_box.h
     boxes/peers/create_managed_bot_box.cpp
     boxes/peers/create_managed_bot_box.h
-    boxes/peers/edit_contact_box.cpp
-    boxes/peers/edit_contact_box.h
     boxes/peers/edit_forum_topic_box.cpp
     boxes/peers/edit_forum_topic_box.h
     boxes/peers/edit_discussion_link_box.cpp
@@ -495,8 +493,6 @@ PRIVATE
     core/deadlock_detector.h
     core/deep_links/deep_links_chats.cpp
     core/deep_links/deep_links_chats.h
-    core/deep_links/deep_links_contacts.cpp
-    core/deep_links/deep_links_contacts.h
     core/deep_links/deep_links_new.cpp
     core/deep_links/deep_links_new.h
     core/deep_links/deep_links_router.cpp

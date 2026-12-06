@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/qthelp_url.h"
 #include "core/deep_links/deep_links_chats.h"
-#include "core/deep_links/deep_links_contacts.h"
 #include "core/deep_links/deep_links_new.h"
 #include "core/deep_links/deep_links_settings.h"
 #include "core/application.h"
@@ -69,7 +68,7 @@ Router &Router::Instance() {
 
 Router::Router() {
 	RegisterSettingsHandlers(*this);
-	RegisterContactsHandlers(*this);
+	// LoogriGram: no contacts (2026-12-07): the tg://contacts links.
 	RegisterChatsHandlers(*this);
 	RegisterNewHandlers(*this);
 }

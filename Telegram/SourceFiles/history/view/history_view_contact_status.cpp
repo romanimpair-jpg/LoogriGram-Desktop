@@ -47,7 +47,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "base/timer.h"
 #include "base/unixtime.h"
-#include "boxes/peers/edit_contact_box.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
@@ -58,7 +57,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace HistoryView {
 namespace {
 
-constexpr auto kAddTooltipDelay = crl::time(1000);
 
 [[nodiscard]] bool BarCurrentlyHidden(not_null<PeerData*> peer) {
 	const auto settings = peer->barSettings();
@@ -209,17 +207,12 @@ private:
 
 class ContactStatus::Bar final : public Ui::RpWidget {
 public:
-	Bar(
-		QWidget *parent,
-		not_null<QWidget*> tooltipParent,
-		const QString &name);
+	Bar(QWidget *parent, const QString &name);
 
 	void showState(State state);
 
 	[[nodiscard]] rpl::producer<> unarchiveClicks() const;
-	[[nodiscard]] rpl::producer<> addClicks() const;
 	[[nodiscard]] rpl::producer<> blockClicks() const;
-	[[nodiscard]] rpl::producer<> shareClicks() const;
 	[[nodiscard]] rpl::producer<> reportClicks() const;
 	[[nodiscard]] rpl::producer<> closeClicks() const;
 	[[nodiscard]] rpl::producer<> requestInfoClicks() const;
@@ -228,27 +221,19 @@ public:
 private:
 	int resizeGetHeight(int newWidth) override;
 
-	void refreshAddText(int newWidth);
-	void showAddTooltip();
-	void hideAddTooltip();
-
-	const not_null<QWidget*> _tooltipParent;
+	// LoogriGram: no contacts (2026-12-07). The bar offered ADD CONTACT
+	// (with the name, and a tooltip when it was elided) and SHARE MY PHONE
+	// NUMBER (contacts.acceptContact); see PeerState.
 	QString _name;
-	object_ptr<Ui::FlatButton> _add;
 	object_ptr<Ui::FlatButton> _unarchive;
 	object_ptr<Ui::AbstractButton> _unarchiveIcon;
 	object_ptr<Ui::FlatButton> _block;
-	object_ptr<Ui::FlatButton> _share;
 	object_ptr<Ui::FlatButton> _report;
 	object_ptr<Ui::AbstractButton> _reportIcon;
 	object_ptr<Ui::IconButton> _close;
 	object_ptr<BgButton> _requestChatBg;
 	object_ptr<Ui::FlatLabel> _requestChatInfo;
 	object_ptr<Ui::RippleButton> _setBotPhoto;
-	base::unique_qptr<Ui::ImportantTooltip> _addTooltip;
-	base::Timer _addTooltipTimer;
-	bool _addWithName = false;
-	bool _addElided = false;
 	bool _narrow = false;
 
 };
@@ -274,17 +259,9 @@ void ContactStatus::BgButton::paintEvent(QPaintEvent *e) {
 	paintRipple(p, 0, 0);
 }
 
-ContactStatus::Bar::Bar(
-	QWidget *parent,
-	not_null<QWidget*> tooltipParent,
-	const QString &name)
+ContactStatus::Bar::Bar(QWidget *parent, const QString &name)
 : RpWidget(parent)
-, _tooltipParent(tooltipParent)
 , _name(name)
-, _add(
-	this,
-	QString(),
-	st::historyContactStatusButton)
 , _unarchive(
 	this,
 	tr::lng_new_contact_unarchive(tr::now).toUpper(),
@@ -294,10 +271,6 @@ ContactStatus::Bar::Bar(
 	this,
 	tr::lng_new_contact_block(tr::now).toUpper(),
 	st::historyContactStatusBlock)
-, _share(
-	this,
-	tr::lng_new_contact_share(tr::now).toUpper(),
-	st::historyContactStatusButton)
 , _report(
 	this,
 	QString(),
@@ -316,34 +289,17 @@ ContactStatus::Bar::Bar(
 	_unarchiveIcon->setAccessibleName(tr::lng_new_contact_unarchive(tr::now));
 	_reportIcon->setAccessibleName(tr::lng_report_spam(tr::now));
 	_requestChatInfo->setAttribute(Qt::WA_TransparentForMouseEvents);
-	_addTooltipTimer.setCallback([=] {
-		showAddTooltip();
-	});
-	_add->events(
-	) | rpl::on_next([=](not_null<QEvent*> e) {
-		const auto type = e->type();
-		if (type == QEvent::Enter) {
-			if (_addElided) {
-				_addTooltipTimer.callOnce(kAddTooltipDelay);
-			}
-		} else if (type == QEvent::Leave
-			|| type == QEvent::MouseButtonPress) {
-			hideAddTooltip();
-		}
-	}, _add->lifetime());
 }
 
 void ContactStatus::Bar::showState(State state) {
 	using Type = State::Type;
 	const auto type = state.type;
-	_add->setVisible(type == Type::AddOrBlock || type == Type::Add);
 	const auto unarchive = (type == Type::UnarchiveOrBlock)
 		|| (type == Type::UnarchiveOrReport);
 	_unarchive->setVisible(!_narrow && unarchive);
 	_unarchiveIcon->setVisible(_narrow && unarchive);
-	_block->setVisible(type == Type::AddOrBlock
+	_block->setVisible(type == Type::Block
 		|| type == Type::UnarchiveOrBlock);
-	_share->setVisible(type == Type::SharePhoneNumber);
 	_close->setVisible(
 		(!_narrow && type != Type::RequestChatInfo)
 		|| type == Type::SetBotPhoto);
@@ -354,7 +310,6 @@ void ContactStatus::Bar::showState(State state) {
 	_requestChatInfo->setVisible(type == Type::RequestChatInfo);
 	_requestChatBg->setVisible(type == Type::RequestChatInfo);
 	_setBotPhoto->setVisible(type == Type::SetBotPhoto);
-	_addWithName = (type == Type::Add);
 	_report->setText((type == Type::ReportSpam)
 		? tr::lng_report_spam_and_leave(tr::now).toUpper()
 		: tr::lng_report_spam(tr::now).toUpper());
@@ -378,16 +333,8 @@ rpl::producer<> ContactStatus::Bar::unarchiveClicks() const {
 	) | rpl::to_empty;
 }
 
-rpl::producer<> ContactStatus::Bar::addClicks() const {
-	return _add->clicks() | rpl::to_empty;
-}
-
 rpl::producer<> ContactStatus::Bar::blockClicks() const {
 	return _block->clicks() | rpl::to_empty;
-}
-
-rpl::producer<> ContactStatus::Bar::shareClicks() const {
-	return _share->clicks() | rpl::to_empty;
 }
 
 rpl::producer<> ContactStatus::Bar::reportClicks() const {
@@ -409,77 +356,7 @@ rpl::producer<> ContactStatus::Bar::setBotPhotoClicks() const {
 	return _setBotPhoto->clicks() | rpl::to_empty;
 }
 
-void ContactStatus::Bar::refreshAddText(int newWidth) {
-	const auto compose = [](const QString &name) {
-		return tr::lng_new_contact_add_name(tr::now, lt_user, name).toUpper();
-	};
-	auto text = tr::lng_new_contact_add(tr::now).toUpper();
-	auto elided = false;
-	if (_addWithName) {
-		const auto font = st::historyContactStatusButton.font;
-		const auto available = newWidth
-			- _close->width()
-			- 2 * st::historyContactStatusMinSkip;
-		const auto name = _name.toUpper();
-		text = compose(name);
-		if (available > 0 && font->width(text) > available) {
-			elided = true;
-			const auto rest = font->width(compose(QString()));
-			text = compose(font->elided(
-				name,
-				std::max(available - rest, 0),
-				Qt::ElideMiddle));
-			if (font->width(text) > available) {
-				text = font->elided(text, available);
-			}
-		}
-	}
-	_add->setText(text);
-	_addElided = elided;
-	if (!elided) {
-		hideAddTooltip();
-	}
-}
-
-void ContactStatus::Bar::showAddTooltip() {
-	if (!_addElided || !_add->isVisible()) {
-		return;
-	}
-	const auto parent = _tooltipParent.get();
-	if (!_addTooltip) {
-		_addTooltip = base::make_unique_q<Ui::ImportantTooltip>(
-			parent,
-			Ui::MakeNiceTooltipLabel(
-				parent,
-				rpl::single(TextWithEntities{ _name }),
-				std::max(
-					std::min(
-						st::boxWideWidth,
-						parent->width()
-							- 2 * st::historyContactStatusMinSkip),
-					st::defaultImportantTooltipLabel.minWidth
-						+ st::lineWidth),
-				st::defaultImportantTooltipLabel),
-			st::defaultImportantTooltip);
-		_addTooltip->setAttribute(Qt::WA_TransparentForMouseEvents);
-		_addTooltip->toggleFast(false);
-	}
-	_addTooltip->pointAt(
-		Ui::MapFrom(parent, _add.data(), _add->rect()),
-		RectPart::Bottom);
-	_addTooltip->raise();
-	_addTooltip->toggleAnimated(true);
-}
-
-void ContactStatus::Bar::hideAddTooltip() {
-	_addTooltipTimer.cancel();
-	if (_addTooltip) {
-		_addTooltip->toggleAnimated(false);
-	}
-}
-
 int ContactStatus::Bar::resizeGetHeight(int newWidth) {
-	refreshAddText(newWidth);
 	_close->moveToRight(0, 0, newWidth);
 	const auto narrow = (newWidth < _close->width() * 2);
 	if (_narrow != narrow) {
@@ -542,7 +419,7 @@ int ContactStatus::Bar::resizeGetHeight(int newWidth) {
 			closeWidth);
 		placeButton(button, newWidth, margin);
 	};
-	const auto &leftButton = _unarchive->isHidden() ? _add : _unarchive;
+	const auto &leftButton = _unarchive;
 	const auto &rightButton = _block->isHidden() ? _report : _block;
 	if (!leftButton->isHidden() && !rightButton->isHidden()) {
 		const auto leftWidth = buttonWidth(leftButton);
@@ -572,8 +449,7 @@ int ContactStatus::Bar::resizeGetHeight(int newWidth) {
 			placeButton(rightButton, newWidth - forLeft, closeWidth);
 		}
 	} else {
-		placeOne(_add);
-		placeOne(_share);
+		placeOne(_block);
 		placeOne(_report);
 	}
 	if (_requestChatInfo->isHidden()) {
@@ -665,7 +541,6 @@ ContactStatus::ContactStatus(
 : _controller(window)
 , _inner(Ui::CreateChild<Bar>(
 	parent.get(),
-	window->widget()->body(),
 	peer->shortName()))
 , _bar(parent, object_ptr<Bar>::fromRaw(_inner)) {
 	FinalizeSetBotPhotoFirstOpenState(peer);
@@ -684,7 +559,7 @@ auto ContactStatus::PeerState(not_null<PeerData*> peer)
 		auto changes = user->flagsValue(
 		) | rpl::filter([](FlagsChange flags) {
 			return flags.diff
-				& (Flag::Contact | Flag::MutualContact | Flag::Blocked);
+				& Flag::Blocked;
 		});
 		auto managedBotChanges = user->session().changes().peerFlagsValue(
 			user,
@@ -704,12 +579,6 @@ auto ContactStatus::PeerState(not_null<PeerData*> peer)
 				const auto &) -> State {
 			if (flags.value & Flag::Blocked) {
 				return { Type::None };
-			} else if (user->isContact()) {
-				if (settings.value & PeerBarSetting::ShareContact) {
-					return { Type::SharePhoneNumber };
-				} else {
-					return { Type::None };
-				}
 			} else if (settings.value & PeerBarSetting::RequestChat) {
 				return {
 					.type = Type::RequestChatInfo,
@@ -721,9 +590,7 @@ auto ContactStatus::PeerState(not_null<PeerData*> peer)
 			} else if (settings.value & PeerBarSetting::AutoArchived) {
 				return { Type::UnarchiveOrBlock };
 			} else if (settings.value & PeerBarSetting::BlockContact) {
-				return { Type::AddOrBlock };
-			} else if (settings.value & PeerBarSetting::AddContact) {
-				return { Type::Add };
+				return { Type::Block };
 			} else if (user->botManagerId()) {
 				if (const auto info = user->botInfo.get()) {
 					if (info->canEditInformation) {
@@ -783,22 +650,13 @@ void ContactStatus::setupState(not_null<PeerData*> peer, bool showInForum) {
 
 void ContactStatus::setupHandlers(not_null<PeerData*> peer) {
 	if (const auto user = peer->asUser()) {
-		setupAddHandler(user);
 		setupBlockHandler(user);
-		setupShareHandler(user);
 		setupSetBotPhotoHandler(user);
 	}
 	setupUnarchiveHandler(peer);
 	setupReportHandler(peer);
 	setupCloseHandler(peer);
 	setupRequestInfoHandler(peer);
-}
-
-void ContactStatus::setupAddHandler(not_null<UserData*> user) {
-	_inner->addClicks(
-	) | rpl::on_next([=] {
-		_controller->window().show(Box(EditContactBox, _controller, user));
-	}, _bar.lifetime());
 }
 
 void ContactStatus::setupBlockHandler(not_null<UserData*> user) {
@@ -810,38 +668,6 @@ void ContactStatus::setupBlockHandler(not_null<UserData*> user) {
 			user,
 			v::null,
 			Window::ClearChat{}));
-	}, _bar.lifetime());
-}
-
-void ContactStatus::setupShareHandler(not_null<UserData*> user) {
-	_inner->shareClicks(
-	) | rpl::on_next([=] {
-		const auto show = _controller->uiShow();
-		const auto share = [=](Fn<void()> &&close) {
-			user->setBarSettings(0);
-			user->session().api().request(MTPcontacts_AcceptContact(
-				user->inputUser()
-			)).done([=](const MTPUpdates &result) {
-				user->session().api().applyUpdates(result);
-				show->showToast(tr::lng_new_contact_share_done(
-					tr::now,
-					lt_user,
-					user->shortName()));
-			}).send();
-			close();
-		};
-		show->showBox(Ui::MakeConfirmBox({
-			.text = tr::lng_new_contact_share_sure(
-				tr::now,
-				lt_phone,
-				tr::marked(
-					Ui::FormatPhone(user->session().user()->phone())),
-				lt_user,
-				tr::bold(user->name()),
-				tr::marked),
-			.confirmed = share,
-			.confirmText = tr::lng_box_ok(),
-		}));
 	}, _bar.lifetime());
 }
 

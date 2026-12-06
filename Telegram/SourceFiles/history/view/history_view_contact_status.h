@@ -85,13 +85,14 @@ private:
 
 	struct State {
 		enum class Type {
+			// LoogriGram: no contacts (2026-12-07). Add, AddOrBlock (now
+			// Block) and SharePhoneNumber offered to add someone or to share
+			// our number with them.
 			None,
 			ReportSpam,
-			Add,
-			AddOrBlock,
+			Block,
 			UnarchiveOrBlock,
 			UnarchiveOrReport,
-			SharePhoneNumber,
 			RequestChatInfo,
 			SetBotPhoto,
 		};
@@ -103,9 +104,7 @@ private:
 
 	void setupState(not_null<PeerData*> peer, bool showInForum);
 	void setupHandlers(not_null<PeerData*> peer);
-	void setupAddHandler(not_null<UserData*> user);
 	void setupBlockHandler(not_null<UserData*> user);
-	void setupShareHandler(not_null<UserData*> user);
 	void setupUnarchiveHandler(not_null<PeerData*> peer);
 	void setupReportHandler(not_null<PeerData*> peer);
 	void setupCloseHandler(not_null<PeerData*> peer);

@@ -729,16 +729,6 @@ bool UserData::hasCalls() const {
 		&& (callsStatus() != CallsStatus::Unknown);
 }
 
-const TextWithEntities &UserData::note() const {
-	return _note;
-}
-
-void UserData::setNote(const TextWithEntities &note) {
-	if (_note != note) {
-		_note = note;
-		session().changes().peerUpdated(this, UpdateFlag::ContactNote);
-	}
-}
 
 namespace Data {
 
@@ -896,16 +886,8 @@ void ApplyUserUpdate(not_null<UserData*> user, const MTPDuserFull &update) {
 
 	user->owner().savedMusic().apply(user, update.vsaved_music());
 
-	if (const auto note = update.vnote()) {
-		user->setNote(TextWithEntities{
-			qs(note->data().vtext()),
-			Api::EntitiesFromMTP(
-				&user->session(),
-				note->data().ventities().v)
-		});
-	} else {
-		user->setNote(TextWithEntities());
-	}
+	// LoogriGram: no contacts (2026-12-07). A contact's note (vnote) was
+	// kept here, for the profile and the short info box.
 
 	user->setNoForwardsFlags(
 		update.is_noforwards_my_enabled(),

@@ -37,14 +37,6 @@ Result ShowNewChannel(const Context &ctx) {
 	return Result::Handled;
 }
 
-Result ShowAddContact(const Context &ctx) {
-	if (!ctx.controller) {
-		return Result::NeedsAuth;
-	}
-	ctx.controller->showAddContact();
-	return Result::Handled;
-}
-
 Result ShowNewBot(const Context &ctx) {
 	if (!ctx.controller) {
 		return Result::NeedsAuth;
@@ -125,10 +117,7 @@ void RegisterNewHandlers(Router &router) {
 		.action = CodeBlock{ ShowNewChannel },
 	});
 
-	router.add(u"new"_q, {
-		.path = u"contact"_q,
-		.action = CodeBlock{ ShowAddContact },
-	});
+	// LoogriGram: no contacts (2026-12-07): tg://new/contact.
 
 	router.add(u"newbot"_q, {
 		.path = QString(),

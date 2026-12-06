@@ -4590,8 +4590,8 @@ void InnerWidget::refreshEmpty() {
 		? ((_communityViewable.empty() && !_communityRequestableCount)
 			? EmptyState::Loading
 			: EmptyState::None)
-		: (!_filterId && data->contactsLoaded().current())
-		? EmptyState::NoContacts
+		: (!_filterId && data->chatsList()->loaded())
+		? EmptyState::NoChats
 		: (_filterId > 0) && data->chatsList()->loaded()
 		? EmptyState::EmptyFolder
 		: EmptyState::Loading;
@@ -4599,7 +4599,6 @@ void InnerWidget::refreshEmpty() {
 		_emptyState = state;
 		_empty.destroy();
 		_emptyList.destroy();
-		_emptyButton.destroy();
 		return;
 	} else if (_emptyState == state) {
 		const auto isEmptyVisible = (_state == WidgetState::Default)
@@ -4609,13 +4608,10 @@ void InnerWidget::refreshEmpty() {
 			_emptyList->setVisible(isEmptyVisible);
 			_empty->setVisible(false);
 		}
-		if (_emptyButton) {
-			_emptyButton->setVisible(isEmptyVisible);
-		}
 		return;
 	}
 	_emptyState = state;
-	auto phrase = (state == EmptyState::NoContacts)
+	auto phrase = (state == EmptyState::NoChats)
 		? tr::lng_no_chats()
 		: (state == EmptyState::EmptyFolder)
 		? tr::lng_no_chats_filter()
@@ -4624,9 +4620,10 @@ void InnerWidget::refreshEmpty() {
 		: (state == EmptyState::EmptySavedSublists)
 		? tr::lng_no_saved_sublists()
 		: tr::lng_contacts_loading();
-	auto link = (state == EmptyState::NoContacts)
-		? tr::lng_add_contact_button()
-		: (state == EmptyState::EmptyFolder)
+	// LoogriGram: no contacts (2026-12-07). An empty chat list linked to
+	// New Contact here, and had a New Message button opening the Contacts
+	// box.
+	auto link = (state == EmptyState::EmptyFolder)
 		? tr::lng_filters_context_edit()
 		: (state == EmptyState::EmptyForum)
 		? tr::lng_forum_create_topic()
@@ -4643,9 +4640,7 @@ void InnerWidget::refreshEmpty() {
 	});
 	_empty.create(this, std::move(full), st::dialogsEmptyLabel);
 	_empty->overrideLinkClickHandler([=] {
-		if (_emptyState == EmptyState::NoContacts) {
-			_controller->showAddContact();
-		} else if (_emptyState == EmptyState::EmptyFolder) {
+		if (_emptyState == EmptyState::EmptyFolder) {
 			editOpenedFilter();
 		} else if (_emptyState == EmptyState::EmptyForum) {
 			_controller->show(
@@ -4654,7 +4649,7 @@ void InnerWidget::refreshEmpty() {
 	});
 	_empty->setVisible(_state == WidgetState::Default);
 
-	if (state == EmptyState::NoContacts) {
+	if (state == EmptyState::NoChats) {
 		const auto isListVisible = (_state == WidgetState::Default)
 			&& !_openedFolder;
 		if (_openedFolder) {
@@ -4684,27 +4679,8 @@ void InnerWidget::refreshEmpty() {
 		if (_state == WidgetState::Default) {
 			icon.animate(anim::repeat::once);
 		}
-		_emptyButton.create(
-			this,
-			tr::lng_no_conversations_button(),
-			st::dialogEmptyButton);
-		_emptyButton->setVisible(isListVisible);
-		_emptyButton->setClickedCallback([=, window = _controller] {
-			window->show(PrepareContactsBox(window));
-		});
 		geometryValue() | rpl::on_next([=](const QRect &r) {
-			const auto top = r.height()
-				- _emptyButton->height()
-				- st::dialogEmptyButtonSkip;
-			_emptyButton->moveToLeft(st::dialogEmptyButtonSkip, top);
-		}, _emptyButton->lifetime());
-		geometryValue() | rpl::on_next([=](const QRect &r) {
-			const auto bottom = _emptyButton
-				? (_emptyButton->height() + st::dialogEmptyButtonSkip)
-				: 0;
-			_emptyList->moveToLeft(
-				0,
-				((r.height() - bottom) - _emptyList->height()) / 2);
+			_emptyList->moveToLeft(0, (r.height() - _emptyList->height()) / 2);
 		}, _emptyList->lifetime());
 
 		_empty->setVisible(!_emptyList->isVisible());
@@ -4721,10 +4697,6 @@ void InnerWidget::resizeEmpty() {
 	}
 	if (_emptyList) {
 		_emptyList->resizeToWidth(width());
-	}
-	if (_emptyButton) {
-		const auto skip = st::dialogEmptyButtonSkip;
-		_emptyButton->resizeToWidth(width() - 2 * skip);
 	}
 	if (_searchEmpty) {
 		_searchEmpty->resizeToWidth(width());
@@ -5965,10 +5937,7 @@ void InnerWidget::setupShortcuts() {
 				return true;
 			});
 
-		request->check(Command::ShowContacts) && request->handle([=] {
-			_controller->show(PrepareContactsBox(_controller));
-			return true;
-		});
+		// LoogriGram: no contacts (2026-12-07): Ctrl+J opened them.
 
 		if (session().supportMode() && row.key.history()) {
 			request->check(

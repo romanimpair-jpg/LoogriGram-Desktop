@@ -2973,10 +2973,6 @@ void SessionController::setActiveChatsFilter(
 	}
 }
 
-void SessionController::showAddContact() {
-	_window->show(Box<AddContactBox>(&session()));
-}
-
 void SessionController::showNewGroup() {
 	_window->show(Box<GroupInfoBox>(this, GroupInfoBox::Type::Group));
 }

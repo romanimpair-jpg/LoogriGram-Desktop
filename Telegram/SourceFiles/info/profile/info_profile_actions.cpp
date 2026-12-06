@@ -21,7 +21,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/choose_filter_box.h"
 #include "boxes/peer_list_box.h"
 #include "boxes/peers/add_bot_to_chat_box.h"
-#include "boxes/peers/edit_contact_box.h"
 #include "boxes/peers/edit_participants_box.h"
 #include "boxes/peers/edit_peer_info_box.h"
 #include "boxes/peers/verify_peers_box.h"
@@ -775,132 +774,6 @@ void SetupAboutPeerIdDrag(
 	return result;
 }
 
-void DeleteContactNote(
-		not_null<UserData*> user,
-		Fn<void(const QString &)> showError = nullptr) {
-	user->session().api().request(MTPcontacts_UpdateContactNote(
-		user->inputUser(),
-		MTP_textWithEntities(MTP_string(), MTP_vector<MTPMessageEntity>())
-	)).done([=] {
-		user->setNote(TextWithEntities());
-	}).fail([=](const MTP::Error &error) {
-		if (showError) {
-			showError(error.description());
-		}
-	}).send();
-}
-
-[[nodiscard]] object_ptr<Ui::SlideWrap<>> CreateNotes(
-		not_null<QWidget*> parent,
-		not_null<Window::SessionController*> controller,
-		not_null<UserData*> user) {
-	auto allNotesText = user->session().changes().peerFlagsValue(
-		user,
-		Data::PeerUpdate::Flag::FullInfo
-	) | rpl::map([=] {
-		return user->note();
-	});
-
-	auto notesText = rpl::duplicate(
-		allNotesText
-	) | rpl::filter([](const TextWithEntities &note) {
-		return !note.text.isEmpty();
-	});
-
-	auto result = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
-		parent,
-		object_ptr<Ui::VerticalLayout>(parent));
-	result->toggleOn(rpl::duplicate(
-		allNotesText
-	) | rpl::map([](const TextWithEntities &note) {
-		return !note.text.isEmpty();
-	}));
-	result->finishAnimating();
-
-	const auto notesContainer = result->entity();
-
-	const auto context = Ui::Text::MarkedContext{
-		.customEmojiFactory = user->owner().customEmojiManager().factory(
-			Data::CustomEmojiManager::SizeTag::Normal)
-	};
-
-	auto notesLine = CreateTextWithLabel(
-		notesContainer,
-		tr::lng_info_notes_label(TextWithEntities::Simple),
-		rpl::duplicate(notesText),
-		st::infoLabel,
-		st::infoLabeled,
-		st::infoProfileLabeledPadding);
-
-	std::move(
-		notesText
-	) | rpl::on_next([=, raw = notesLine.text](
-			TextWithEntities note) {
-		TextUtilities::ParseEntities(note, TextParseLinks);
-		raw->setMarkedText(note, context);
-	}, notesLine.text->lifetime());
-
-	notesLine.text->setContextMenuHook([=, raw = notesLine.text](
-			Ui::FlatLabel::ContextMenuRequest request) {
-		raw->fillContextMenu(request);
-		const auto addAction = Ui::Menu::CreateAddActionCallback(
-			request.menu);
-		addAction({
-			.text = tr::lng_edit_note(tr::now),
-			.handler = [=] {
-				controller->window().show(
-					Box(EditContactNoteBox, controller, user));
-			},
-		});
-		addAction({
-			.text = tr::lng_delete_note(tr::now),
-			.handler = [=] {
-				DeleteContactNote(user, [=](const QString &error) {
-					controller->showToast(error);
-				});
-			},
-			.isAttention = true,
-		});
-	});
-
-	rpl::merge(
-		notesLine.wrap->events(),
-		notesLine.subtext->events()
-	) | rpl::on_next([=, raw = notesLine.text](not_null<QEvent*> e) {
-		if (e->type() == QEvent::ContextMenu) {
-			const auto ce = static_cast<QContextMenuEvent*>(e.get());
-			QCoreApplication::postEvent(
-				raw,
-				new QContextMenuEvent(
-					ce->reason(),
-					ce->pos(),
-					ce->globalPos()));
-		}
-	}, notesLine.wrap->lifetime());
-
-	const auto subtextLabel = Ui::CreateChild<Ui::FlatLabel>(
-		notesLine.wrap->entity(),
-		tr::lng_info_notes_private(tr::now),
-		st::infoLabel);
-	subtextLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
-
-	rpl::combine(
-		notesLine.wrap->entity()->widthValue(),
-		notesLine.subtext->geometryValue()
-	) | rpl::on_next([=, skip = st::lineWidth * 5](
-			int width,
-			const QRect &subtextGeometry) {
-		subtextLabel->moveToRight(
-			0,
-			subtextGeometry.y() + skip,
-			width);
-	}, subtextLabel->lifetime());
-
-	notesContainer->add(std::move(notesLine.wrap));
-
-	return result;
-}
-
 [[nodiscard]] object_ptr<Ui::SlideWrap<>> CreateBirthday(
 		not_null<QWidget*> parent,
 		not_null<UserData*> user) {
@@ -1059,7 +932,6 @@ public:
 private:
 	[[nodiscard]] Section makePersonalChannel(not_null<UserData*> user);
 	[[nodiscard]] Section makeInfo();
-	[[nodiscard]] Section makeAddAsContact(not_null<UserData*> user);
 	void addMainApp(not_null<UserData*> user);
 	void addManagedBotFooter(not_null<UserData*> managerUser);
 	[[nodiscard]] Section makeReportOrDeleteReaction();
@@ -1093,9 +965,6 @@ public:
 
 private:
 	void addInviteToGroupAction(not_null<UserData*> user);
-	void addShareContactAction(not_null<UserData*> user);
-	void addEditContactAction(not_null<UserData*> user);
-	void addDeleteContactAction(not_null<UserData*> user);
 	void addBotCommandActions(not_null<UserData*> user);
 	void addFastButtonsMode(not_null<UserData*> user);
 	void addReportAction();
@@ -1534,8 +1403,8 @@ Section DetailsFiller::makeInfo() {
 			tracker.track(result->add(
 				CreateWorkingHours(result, user), {}, style::al_justify));
 
-			tracker.track(result->add(
-				CreateNotes(result, controller, user), {}, style::al_justify));
+			// LoogriGram: no contacts (2026-12-07). A contact's note was shown
+			// here, with Edit and Delete in its menu.
 
 			auto locationText = user->session().changes().peerFlagsValue(
 				user,
@@ -2053,29 +1922,6 @@ void DetailsFiller::addMainApp(not_null<UserData*> user) {
 		std::move(setup));
 }
 
-Section DetailsFiller::makeAddAsContact(not_null<UserData*> user) {
-	const auto parent = _stack->layout();
-	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
-		parent,
-		object_ptr<Ui::VerticalLayout>(parent));
-	const auto raw = wrap.data();
-	AddMainButton(
-		raw->entity(),
-		tr::lng_info_add_as_contact(),
-		CanAddContactValue(user),
-		[=, controller = _controller->parentController()] {
-			controller->uiShow()->show(
-				Box(EditContactBox, controller, user));
-		},
-		nullptr,
-		nullptr);
-	raw->toggleOn(CanAddContactValue(user));
-	return Section{
-		.widget = std::move(wrap),
-		.shown = raw->toggledValue(),
-	};
-}
-
 // LoogriGram: addBotVerify quoted a verifier bot's note under the details of
 // a user or channel it had verified. Only Telegram's own verification is
 // honoured, as on Android (873fe3ab there): 8dada12a1c took the verifier's
@@ -2170,13 +2016,9 @@ Section DetailsFiller::makeReportReactionSection(
 		parent,
 		object_ptr<Ui::VerticalLayout>(parent));
 	const auto raw = wrap.data();
-	auto shown = user
-		? rpl::combine(
-			Info::Profile::IsContactValue(user),
-			forceHidden->value(),
-			!rpl::mappers::_1 && !rpl::mappers::_2
-		) | rpl::type_erased
-		: (forceHidden->value() | rpl::map(!rpl::mappers::_1));
+	// LoogriGram: no contacts (2026-12-07). This was hidden for a contact;
+	// contacts are nobody special now.
+	auto shown = forceHidden->value() | rpl::map(!rpl::mappers::_1);
 	const auto sent = [=] {
 		*forceHidden = true;
 	};
@@ -2457,7 +2299,7 @@ void DetailsFiller::buildSections() {
 	}
 	_stack->add(makeInfo());
 	if (const auto user = _peer->asUser()) {
-		_stack->add(makeAddAsContact(user));
+		// LoogriGram: no contacts (2026-12-07): an "Add to contacts" button.
 		if (const auto info = user->botInfo.get()) {
 			if (info->hasMainApp) {
 				addMainApp(user);
@@ -2519,42 +2361,6 @@ void ActionsFiller::addInviteToGroupAction(not_null<UserData*> user) {
 		InviteToChatAbout(user) | rpl::filter(notEmpty));
 	Ui::AddSkip(about->entity());
 	about->finishAnimating();
-}
-
-void ActionsFiller::addShareContactAction(not_null<UserData*> user) {
-	const auto controller = _controller->parentController();
-	AddActionButton(
-		_wrap,
-		tr::lng_info_share_contact(),
-		CanShareContactValue(user),
-		[=] { Window::PeerMenuShareContactBox(controller, user); },
-		&st::infoIconShare);
-}
-
-void ActionsFiller::addEditContactAction(not_null<UserData*> user) {
-	const auto controller = _controller->parentController();
-	const auto edit = [=] {
-		if (controller->showFrozenError()) {
-			return;
-		}
-		controller->window().show(Box(EditContactBox, controller, user));
-	};
-	AddActionButton(
-		_wrap,
-		tr::lng_info_edit_contact(),
-		IsContactValue(user),
-		edit,
-		&st::infoIconEdit);
-}
-
-void ActionsFiller::addDeleteContactAction(not_null<UserData*> user) {
-	const auto controller = _controller->parentController();
-	AddActionButton(
-		_wrap,
-		tr::lng_info_delete_contact(),
-		IsContactValue(user),
-		[=] { Window::PeerMenuDeleteContact(controller, user); },
-		&st::infoIconDelete);
 }
 
 void ActionsFiller::addFastButtonsMode(not_null<UserData*> user) {
@@ -2782,11 +2588,7 @@ void ActionsFiller::fillUserActions(not_null<UserData*> user) {
 	if (user->isBot()) {
 		addInviteToGroupAction(user);
 	}
-	addShareContactAction(user);
-	if (!user->isSelf()) {
-		addEditContactAction(user);
-		addDeleteContactAction(user);
-	}
+	// LoogriGram: no contacts (2026-12-07): Share, Edit and Delete Contact.
 	if (CanReportBot(user)) {
 		addBotCommandActions(user);
 		_wrap->add(CreateSkipWidget(_wrap, st::infoBlockButtonSkip));

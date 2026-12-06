@@ -1045,12 +1045,8 @@ void TopBar::setupUserpicButton(
 		if (_topicIconView) {
 			return false;
 		}
-		if (const auto user = peer->asUser()) {
-			return user->isContact()
-				&& !user->isSelf()
-				&& !user->isInaccessible()
-				&& !user->isServiceUser();
-		}
+		// LoogriGram: no contacts (2026-12-07). A contact could be given a
+		// photo of our choosing, or suggested one; see the menu below.
 		if (const auto chat = peer->asChat()) {
 			return chat->canEditInformation();
 		}
@@ -1060,20 +1056,8 @@ void TopBar::setupUserpicButton(
 		return false;
 	};
 
-	const auto canSuggestPhoto = [=, peer = _peer] {
-		if (const auto user = peer->asUser()) {
-			return !user->isSelf()
-				&& !user->isBot()
-				&& user->owner().history(user)->lastServerMessage();
-		}
-		return false;
-	};
-
 	const auto hasMenu = [=] {
 		if (canChangePhoto()) {
-			return true;
-		}
-		if (canSuggestPhoto()) {
 			return true;
 		}
 		if (canReport()) {
@@ -1265,62 +1249,21 @@ void TopBar::setupUserpicButton(
 				if (!(*menu)->empty()) {
 					(*menu)->addSeparator(&st::expandedMenuSeparator);
 				}
-				const auto isUser = _peer->asUser();
-				if (isUser) {
-					(*menu)->addAction(
-						tr::lng_profile_set_photo_for(tr::now),
-						[=] { chooseFile(ChosenType::Set); },
-						&st::menuIconPhotoSet);
-					addFromClipboard(
-						menu->get(),
-						ChosenType::Set,
-						tr::lng_profile_set_photo_for_from_clipboard);
-					if (canSuggestPhoto()) {
-						(*menu)->addAction(
-							tr::lng_profile_suggest_photo(tr::now),
-							[=] {
-								chooseFile(
-									ChosenType::Suggest);
-							},
-							&st::menuIconPhotoSuggest);
-						addFromClipboard(
-								menu->get(),
-								ChosenType::Suggest,
-								tr::lng_profile_suggest_photo_from_clipboard);
-					}
-				} else {
-					const auto channel = _peer->asChannel();
-					const auto isChannel = channel && !channel->isMegagroup();
-					(*menu)->addAction(
-						isChannel
-							? tr::lng_profile_set_photo_for_channel(tr::now)
-							: tr::lng_profile_set_photo_for_group(tr::now),
-						[=] { chooseFile(ChosenType::Set); },
-						&st::menuIconPhotoSet);
-					addFromClipboard(
-						menu->get(),
-						ChosenType::Set,
-						tr::lng_profile_set_photo_for_from_clipboard);
-				}
-				if (controller && isUser) {
-					const auto done = [=](UserpicBuilder::Result data) {
-						auto result = Api::PeerPhoto::UserPhoto{
-							base::take(data.image),
-							data.id,
-							std::move(data.colors),
-						};
-						_peer->session().api().peerPhoto().upload(
-							_peer,
-							std::move(result));
-					};
-					UserpicBuilder::AddEmojiBuilderAction(
-						controller,
-						menu->get(),
-						_peer->session().api().peerPhoto().emojiListValue(
-							Api::PeerPhoto::EmojiListType::Profile),
-						done,
-						false);
-				}
+				// LoogriGram: no contacts (2026-12-07). A contact's profile
+				// offered Set Photo For and Suggest Photo here, with an emoji
+				// userpic builder; only a group or channel gets a photo here now.
+				const auto channel = _peer->asChannel();
+				const auto isChannel = channel && !channel->isMegagroup();
+				(*menu)->addAction(
+					isChannel
+						? tr::lng_profile_set_photo_for_channel(tr::now)
+						: tr::lng_profile_set_photo_for_group(tr::now),
+					[=] { chooseFile(ChosenType::Set); },
+					&st::menuIconPhotoSet);
+				addFromClipboard(
+					menu->get(),
+					ChosenType::Set,
+					tr::lng_profile_set_photo_for_from_clipboard);
 			}
 			if (!(*menu)->empty()) {
 				(*menu)->popup(QCursor::pos());

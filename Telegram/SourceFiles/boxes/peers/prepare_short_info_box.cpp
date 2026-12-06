@@ -210,8 +210,7 @@ void ProcessFullPhoto(
 			| UpdateFlag::PhoneNumber
 			| UpdateFlag::Username
 			| UpdateFlag::About
-			| UpdateFlag::Birthday
-			| UpdateFlag::ContactNote)
+			| UpdateFlag::Birthday)
 	) | rpl::map([=] {
 		const auto user = peer->asUser();
 		const auto username = peer->username();
@@ -241,7 +240,6 @@ void ProcessFullPhoto(
 				? Info::Profile::UsernameUrl(peer, username, true)
 				: QString()),
 			.birthday = user ? user->birthday() : Data::Birthday(),
-			.note = user ? user->note() : TextWithEntities(),
 			.isBio = (user && !user->isBot()),
 		};
 	});

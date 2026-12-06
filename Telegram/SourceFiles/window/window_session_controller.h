@@ -548,7 +548,6 @@ public:
 	};
 	void showCalendar(ShowCalendarDescriptor &&descriptor);
 
-	void showAddContact();
 	void showNewGroup();
 	void showNewChannel();
 

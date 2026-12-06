@@ -93,15 +93,10 @@ struct LinkWithUrl {
 	not_null<PeerData*> peer);
 [[nodiscard]] rpl::producer<bool> NotificationsEnabledValue(
 	not_null<Data::Thread*> thread);
-[[nodiscard]] rpl::producer<bool> IsContactValue(not_null<UserData*> user);
 [[nodiscard]] bool CanReportBot(not_null<UserData*> user);
 [[nodiscard]] rpl::producer<QString> InviteToChatButton(
 	not_null<UserData*> user);
 [[nodiscard]] rpl::producer<QString> InviteToChatAbout(
-	not_null<UserData*> user);
-[[nodiscard]] rpl::producer<bool> CanShareContactValue(
-	not_null<UserData*> user);
-[[nodiscard]] rpl::producer<bool> CanAddContactValue(
 	not_null<UserData*> user);
 [[nodiscard]] rpl::producer<Data::Birthday> BirthdayValue(
 	not_null<UserData*> user);

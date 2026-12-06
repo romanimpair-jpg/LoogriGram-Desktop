@@ -7,7 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_contact.h"
 
-#include "boxes/add_contact_box.h"
 #include "core/click_handler_types.h" // ClickHandlerContext
 #include "data/data_media_types.h"
 #include "data/data_session.h"
@@ -71,38 +70,6 @@ ClickHandlerPtr SendMessageClickHandler(not_null<PeerData*> peer) {
 		clickHandlerPtr->setDragText(user->phone().isEmpty()
 			? peer->name()
 			: Ui::FormatPhone(user->phone()));
-	}
-	return clickHandlerPtr;
-}
-
-ClickHandlerPtr AddContactClickHandler(not_null<HistoryItem*> item) {
-	const auto session = &item->history()->session();
-	const auto sharedContact = [=, fullId = item->fullId()] {
-		if (const auto item = session->data().message(fullId)) {
-			if (const auto media = item->media()) {
-				return media->sharedContact();
-			}
-		}
-		return (const Data::SharedContact *)nullptr;
-	};
-	const auto clickHandlerPtr = std::make_shared<ContactClickHandler>([=](
-			ClickContext context) {
-		const auto my = context.other.value<ClickHandlerContext>();
-		if (const auto controller = my.sessionWindow.get()) {
-			if (controller->session().uniqueId() != session->uniqueId()) {
-				return;
-			}
-			if (const auto contact = sharedContact()) {
-				controller->show(Box<AddContactBox>(
-					session,
-					contact->firstName,
-					contact->lastName,
-					contact->phoneNumber));
-			}
-		}
-	});
-	if (const auto contact = sharedContact()) {
-		clickHandlerPtr->setDragText(Ui::FormatPhone(contact->phoneNumber));
 	}
 	return clickHandlerPtr;
 }
@@ -255,6 +222,19 @@ QSize Contact::countOptimalSize() {
 	}
 
 	const auto vcardBoxFactory = _vcardBoxFactory;
+	// LoogriGram: no contacts (2026-12-07). A card of someone not in our
+	// contacts had an ADD CONTACT button, and the VIEW button of a card with
+	// no account behind it opened the add-contact box too; it shows the
+	// card's details now, as clicking the card does.
+	const auto details = vcardBoxFactory
+		? std::make_shared<LambdaClickHandler>([=](
+				const ClickContext &context) {
+			const auto my = context.other.value<ClickHandlerContext>();
+			if (const auto controller = my.sessionWindow.get()) {
+				controller->uiShow()->show(Box(vcardBoxFactory));
+			}
+		})
+		: nullptr;
 	_buttons.clear();
 	if (_contact) {
 		const auto message = tr::lng_contact_send_message(tr::now).toUpper();
@@ -263,31 +243,17 @@ QSize Contact::countOptimalSize() {
 			st::semiboldFont->width(message),
 			SendMessageClickHandler(_contact),
 		});
-		if (!_contact->isContact()) {
-			const auto add = tr::lng_contact_add(tr::now).toUpper();
-			_buttons.push_back({
-				add,
-				st::semiboldFont->width(add),
-				AddContactClickHandler(_parent->data()),
-			});
-		}
 		_mainButton.link = _buttons.front().link;
-	} else if (vcardBoxFactory) {
+	} else if (details) {
 		const auto view = tr::lng_contact_details_button(tr::now).toUpper();
 		_buttons.push_back({
 			view,
 			st::semiboldFont->width(view),
-			AddContactClickHandler(_parent->data()),
+			details,
 		});
 	}
-	if (vcardBoxFactory) {
-		_mainButton.link = std::make_shared<LambdaClickHandler>([=](
-				const ClickContext &context) {
-			const auto my = context.other.value<ClickHandlerContext>();
-			if (const auto controller = my.sessionWindow.get()) {
-				controller->uiShow()->show(Box(vcardBoxFactory));
-			}
-		});
+	if (details) {
+		_mainButton.link = details;
 	}
 
 	const auto padding = inBubblePadding() + innerMargin();

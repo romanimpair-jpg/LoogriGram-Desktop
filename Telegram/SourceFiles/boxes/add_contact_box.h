@@ -59,45 +59,8 @@ void ShowAddParticipantsError(
 	not_null<PeerData*> chat,
 	not_null<UserData*> user);
 
-class AddContactBox : public Ui::BoxContent {
-public:
-	AddContactBox(QWidget*, not_null<Main::Session*> session);
-	AddContactBox(
-		QWidget*,
-		not_null<Main::Session*> session,
-		QString fname,
-		QString lname,
-		QString phone);
-
-protected:
-	void prepare() override;
-
-	void paintEvent(QPaintEvent *e) override;
-	void resizeEvent(QResizeEvent *e) override;
-
-	void setInnerFocus() override;
-
-private:
-	void submit();
-	void retry();
-	void save();
-	void updateButtons();
-
-	const not_null<Main::Session*> _session;
-
-	object_ptr<Ui::InputField> _first;
-	object_ptr<Ui::InputField> _last;
-	object_ptr<Ui::PhoneInput> _phone;
-
-	bool _retrying = false;
-	bool _invertOrder = false;
-
-	uint64 _contactId = 0;
-
-	mtpRequestId _addRequest = 0;
-	QString _sentName;
-
-};
+// LoogriGram: no contacts (2026-12-07). AddContactBox, the New Contact box
+// (a name and a number), was here.
 
 class GroupInfoBox : public Ui::BoxContent {
 public:

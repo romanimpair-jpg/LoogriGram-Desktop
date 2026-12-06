@@ -814,10 +814,7 @@ void PeerShortInfoBox::prepareRows() {
 		birthdayLabel(),
 		birthdayValue() | rpl::map(tr::marked),
 		tr::lng_mediaview_copy(tr::now));
-	addInfoLine(
-		tr::lng_info_notes_label(),
-		noteValue(),
-		_st.labeled);
+	// LoogriGram: no contacts (2026-12-07): a contact's note.
 }
 
 void PeerShortInfoBox::resizeEvent(QResizeEvent *e) {
@@ -927,8 +924,3 @@ rpl::producer<TextWithEntities> PeerShortInfoBox::aboutValue() const {
 	}) | rpl::distinct_until_changed();
 }
 
-rpl::producer<TextWithEntities> PeerShortInfoBox::noteValue() const {
-	return _fields.value() | rpl::map([](const PeerShortInfoFields &fields) {
-		return fields.note;
-	}) | rpl::distinct_until_changed();
-}

@@ -293,7 +293,7 @@ private:
 	enum class EmptyState : uchar {
 		None,
 		Loading,
-		NoContacts,
+		NoChats,
 		EmptyFolder,
 		EmptyForum,
 		EmptySavedSublists,
@@ -739,7 +739,6 @@ private:
 	SearchState _searchEmptyState;
 	object_ptr<Ui::FlatLabel> _empty = { nullptr };
 	object_ptr<Ui::VerticalLayout> _emptyList = { nullptr };
-	object_ptr<Ui::RoundButton> _emptyButton = { nullptr };
 
 	Ui::DraggingScrollManager _draggingScroll;
 

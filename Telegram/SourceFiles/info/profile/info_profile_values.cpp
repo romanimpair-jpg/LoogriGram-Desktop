@@ -353,15 +353,6 @@ rpl::producer<bool> NotificationsEnabledValue(not_null<PeerData*> peer) {
 	}) | rpl::distinct_until_changed();
 }
 
-rpl::producer<bool> IsContactValue(not_null<UserData*> user) {
-	return user->session().changes().peerFlagsValue(
-		user,
-		UpdateFlag::IsContact
-	) | rpl::map([=] {
-		return user->isContact();
-	});
-}
-
 bool CanReportBot(not_null<UserData*> user) {
 	return user->isBot()
 		&& !user->isSelf()
@@ -415,25 +406,6 @@ bool CanReportBot(not_null<UserData*> user) {
 				? tr::lng_profile_add_bot_as_admin_about(tr::now)
 				: tr::lng_profile_invite_to_group_about(tr::now));
 	});
-}
-
-rpl::producer<bool> CanShareContactValue(not_null<UserData*> user) {
-	return user->session().changes().peerFlagsValue(
-		user,
-		UpdateFlag::CanShareContact
-	) | rpl::map([=] {
-		return user->canShareThisContact();
-	});
-}
-
-rpl::producer<bool> CanAddContactValue(not_null<UserData*> user) {
-	using namespace rpl::mappers;
-	if (user->isBot() || user->isSelf() || user->isInaccessible()) {
-		return rpl::single(false);
-	}
-	return IsContactValue(
-		user
-	) | rpl::map(!_1);
 }
 
 rpl::producer<Data::Birthday> BirthdayValue(not_null<UserData*> user) {

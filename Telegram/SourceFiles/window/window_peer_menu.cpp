@@ -44,7 +44,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/peers/add_bot_to_chat_box.h"
 #include "boxes/peers/add_participants_box.h"
 #include "boxes/peers/edit_forum_topic_box.h"
-#include "boxes/peers/edit_contact_box.h"
 #include "boxes/peers/prepare_short_info_box.h"
 #include "calls/calls_instance.h"
 #include "inline_bots/bot_attach_web_view.h" // InlineBots::PeerType.
@@ -319,12 +318,8 @@ private:
 	void addToggleTopicClosed();
 	void addExportChat();
 	void addReport();
-	void addNewContact();
-	void addShareContact();
-	void addEditContact();
 	void addBotToGroup();
 	void addNewMembers();
-	void addDeleteContact();
 	void addTTLSubmenu(bool addSeparator);
 	void addCreateTopic();
 	void addViewAsMessages();
@@ -1130,58 +1125,6 @@ void Filler::addReport() {
 	}, &st::menuIconReport);
 }
 
-void Filler::addNewContact() {
-	const auto user = _peer->asUser();
-	if (!user
-		|| user->isContact()
-		|| user->isSelf()
-		|| user->isInaccessible()
-		|| user->isBot()) {
-		return;
-	}
-	const auto controller = _controller;
-	const auto edit = [=] {
-		if (controller->showFrozenError()) {
-			return;
-		}
-		controller->show(Box(EditContactBox, controller, user));
-	};
-	_addAction(
-		tr::lng_info_add_as_contact(tr::now),
-		edit,
-		&st::menuIconInvite);
-}
-
-void Filler::addShareContact() {
-	const auto user = _peer->asUser();
-	if (!user || !user->canShareThisContact()) {
-		return;
-	}
-	const auto controller = _controller;
-	_addAction(
-		tr::lng_info_share_contact(tr::now),
-		[=] { PeerMenuShareContactBox(controller, user); },
-		&st::menuIconShare);
-}
-
-void Filler::addEditContact() {
-	const auto user = _peer->asUser();
-	if (!user || !user->isContact() || user->isSelf()) {
-		return;
-	}
-	const auto controller = _controller;
-	const auto edit = [=] {
-		if (controller->showFrozenError()) {
-			return;
-		}
-		controller->show(Box(EditContactBox, controller, user));
-	};
-	_addAction(
-		tr::lng_info_edit_contact(tr::now),
-		edit,
-		&st::menuIconEdit);
-}
-
 void Filler::addBotToGroup() {
 	const auto user = _peer->asUser();
 	if (!user) {
@@ -1217,20 +1160,6 @@ void Filler::addNewMembers() {
 			: tr::lng_channel_add_users(tr::now)),
 		callback,
 		&st::menuIconInvite);
-}
-
-void Filler::addDeleteContact() {
-	const auto user = _peer->asUser();
-	if (!user || !user->isContact() || user->isSelf()) {
-		return;
-	}
-	const auto controller = _controller;
-	_addAction({
-		.text = tr::lng_info_delete_contact(tr::now),
-		.handler = [=] { PeerMenuDeleteContact(controller, user); },
-		.icon = &st::menuIconDeleteAttention,
-		.isAttention = true,
-	});
 }
 
 void Filler::addDeleteTopic() {
@@ -1829,11 +1758,9 @@ void Filler::fillContextMenuActions() {
 	addToggleUnreadMark();
 	addToggleTopicClosed();
 	addToggleFolder();
-	if (const auto user = _peer->asUser()) {
-		if (!user->isContact()) {
-			addBlockUser();
-		}
-	}
+	// LoogriGram: no contacts (2026-12-07). Block was offered here to anyone
+	// but a contact; contacts are nobody special now.
+	addBlockUser();
 	addBanFromChannel();
 	addClearHistory();
 	addDeleteChat();
@@ -1865,9 +1792,8 @@ void Filler::fillHistoryActions() {
 void Filler::fillProfileActions() {
 	addTTLSubmenu(true);
 	addSupportInfo();
-	addNewContact();
-	addShareContact();
-	addEditContact();
+	// LoogriGram: no contacts (2026-12-07, the user's request). Add, Share,
+	// Edit and Delete Contact were offered here.
 	addBotToGroup();
 	addNewMembers();
 	addViewStatistics();
@@ -1885,7 +1811,6 @@ void Filler::fillProfileActions() {
 	addBanFromChannel();
 	addReport();
 	addLeaveChat();
-	addDeleteContact();
 	addDeleteTopic();
 }
 
@@ -2052,46 +1977,6 @@ void PeerMenuExportTopic(
 	});
 }
 
-void PeerMenuDeleteContact(
-		not_null<Window::SessionController*> controller,
-		not_null<UserData*> user) {
-	if (controller->showFrozenError()) {
-		return;
-	}
-	const auto text = tr::lng_sure_delete_contact(
-		tr::now,
-		lt_contact,
-		user->name());
-	const auto deleteSure = [=](Fn<void()> &&close) {
-		close();
-		user->session().api().request(MTPcontacts_DeleteContacts(
-			MTP_vector<MTPInputUser>(1, user->inputUser())
-		)).done([=](const MTPUpdates &result) {
-			user->session().api().applyUpdates(result);
-		}).send();
-	};
-	auto box = Box([=](not_null<Ui::GenericBox*> box) {
-		Ui::AddSkip(box->verticalLayout());
-		Ui::IconWithTitle(
-			box->verticalLayout(),
-			Ui::CreateChild<Ui::UserpicButton>(
-				box,
-				user,
-				st::mainMenuUserpic),
-			Ui::CreateChild<Ui::FlatLabel>(
-				box,
-				tr::lng_info_delete_contact(tr::bold),
-				box->getDelegate()->style().title));
-		Ui::ConfirmBox(box, {
-			.text = text,
-			.confirmed = deleteSure,
-			.confirmText = tr::lng_box_delete(),
-			.confirmStyle = &st::attentionBoxButton,
-		});
-	});
-	controller->show(std::move(box), Ui::LayerOption::CloseOther);
-}
-
 void PeerMenuDeleteTopicWithConfirmation(
 		not_null<Window::SessionNavigation*> navigation,
 		not_null<Data::ForumTopic*> topic) {
@@ -2149,88 +2034,6 @@ void PeerMenuDeleteTopic(
 		not_null<Window::SessionNavigation*> navigation,
 		not_null<Data::ForumTopic*> topic) {
 	PeerMenuDeleteTopic(navigation, topic->peer(), topic->rootId());
-}
-
-void PeerMenuShareContactBox(
-		not_null<Window::SessionNavigation*> navigation,
-		not_null<UserData*> user) {
-	if (navigation->showFrozenError()) {
-		return;
-	}
-	// There is no async to make weak from controller.
-	const auto weak = std::make_shared<base::weak_qptr<Ui::BoxContent>>();
-	auto callback = [=](not_null<Data::Thread*> thread) {
-		const auto peer = thread->peer();
-		if (!Data::CanSend(thread, ChatRestriction::SendOther)) {
-			navigation->parentController()->show(
-				Ui::MakeInformBox(tr::lng_forward_share_cant()));
-			return;
-		} else if (peer->isSelf()) {
-			auto action = Api::SendAction(thread);
-			action.clearDraft = false;
-			user->session().api().shareContact(user, action);
-			navigation->showToast(tr::lng_share_done(tr::now));
-			if (auto strong = *weak) {
-				strong->closeBox();
-			}
-			return;
-		}
-		const auto title = thread->asTopic()
-			? thread->asTopic()->title()
-			: peer->name();
-		auto recipient = peer->isUser()
-			? title
-			: ('\xAB' + title + '\xBB');
-		struct State {
-			base::weak_ptr<Data::Thread> weak;
-			Fn<void(Api::SendOptions)> share;
-		};
-		const auto state = std::make_shared<State>();
-		state->weak = thread;
-		state->share = [=](Api::SendOptions options) {
-			const auto strong = state->weak.get();
-			if (!strong) {
-				state->share = nullptr;
-				return;
-			}
-
-			auto action = Api::SendAction(strong, options);
-			action.clearDraft = false;
-
-			navigation->showThread(
-				strong,
-				ShowAtTheEndMsgId,
-				Window::SectionShow::Way::ClearStack);
-			strong->session().api().shareContact(user, action);
-			state->share = nullptr;
-		};
-
-		navigation->parentController()->show(
-			Ui::MakeConfirmBox({
-				.text = tr::lng_forward_share_contact(
-					tr::now,
-					lt_recipient,
-					recipient),
-				.confirmed = [state](Fn<void()> &&close) {
-					state->share({});
-					close();
-				},
-				.confirmText = tr::lng_forward_send(),
-			}));
-	};
-	*weak = navigation->parentController()->show(
-		Box<PeerListBox>(
-			std::make_unique<ChooseRecipientBoxController>(
-				ChooseRecipientArgs{
-					.session = &navigation->session(),
-					.callback = std::move(callback),
-					.moneyRestrictionError = WriteMoneyRestrictionError,
-				}),
-			[](not_null<PeerListBox*> box) {
-				box->addButton(tr::lng_cancel(), [=] {
-					box->closeBox();
-				});
-			}));
 }
 
 void PeerMenuCreatePoll(

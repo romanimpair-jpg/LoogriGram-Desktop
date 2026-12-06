@@ -7,7 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/phone_click_handler.h"
 
-#include "boxes/add_contact_box.h"
 #include "core/click_handler_types.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -310,22 +309,6 @@ void PhoneClickHandler::onClick(ClickContext context) const {
 
 	const auto phone = _text;
 
-#if 0
-	const auto maybeContact = [&]() -> PeerData* {
-		const auto &chats = controller->session().data().contactsList();
-		for (const auto &row : chats->all()) {
-			if (const auto history = row->history()) {
-				if (const auto user = history->peer->asUser()) {
-					if (Trim(user->phone()) == Trim(phone)) {
-						return user;
-					}
-				}
-			}
-		}
-		return nullptr;
-	}();
-#endif
-
 	menu->addAction(tr::lng_profile_copy_phone(tr::now), [=] {
 		TextUtilities::SetClipboardText(
 			TextForMimeData::Simple(phone.trimmed()));
@@ -337,19 +320,8 @@ void PhoneClickHandler::onClick(ClickContext context) const {
 		phone,
 		controller);
 
-	if (Trim(phone) != Trim(controller->session().user()->phone())) {
-		menu->addAction(
-			tr::lng_info_add_as_contact(tr::now),
-			[=, raw = base::make_weak(resolvePhoneAction.get())] {
-				controller->show(
-					Box<AddContactBox>(
-						&controller->session(),
-						raw ? raw->firstName() : QString(),
-						raw ? raw->lastName() : QString(),
-						Trim(phone)));
-			},
-			&st::menuIconInvite);
-	}
+	// LoogriGram: no contacts (2026-12-07): "Add as contact", filled in with
+	// the name the number resolved to.
 
 	menu->addSeparator(&st::popupMenuExpandedSeparator.menu.separator);
 

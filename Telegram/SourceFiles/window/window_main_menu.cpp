@@ -737,12 +737,7 @@ void MainMenu::setupMenu() {
 			}
 		});
 
-		addAction(
-			tr::lng_menu_contacts(),
-			{ &st::menuIconUserShow }
-		)->setClickedCallback([=] {
-			controller->show(PrepareContactsBox(controller));
-		});
+		// LoogriGram: no contacts (2026-12-07): "Contacts", the contact list.
 		addAction(
 			tr::lng_menu_calls(),
 			{ &st::menuIconPhone }
@@ -756,12 +751,7 @@ void MainMenu::setupMenu() {
 			controller->showPeerHistory(controller->session().user());
 		});
 	} else {
-		addAction(
-			tr::lng_profile_add_contact(),
-			{ &st::menuIconProfile }
-		)->setClickedCallback([=] {
-			controller->showAddContact();
-		});
+		// LoogriGram: no contacts (2026-12-07): "Add contact".
 		addAction(
 			rpl::single(u"Fix chats order"_q),
 			{ &st::menuIconPin }

@@ -293,8 +293,6 @@ public:
 
 	std::unique_ptr<BotInfo> botInfo;
 
-	[[nodiscard]] const TextWithEntities &note() const;
-	void setNote(const TextWithEntities &note);
 
 private:
 	auto unavailableReasons() const
@@ -328,7 +326,6 @@ private:
 	static constexpr auto kInaccessibleAccessHashOld
 		= 0xFFFFFFFFFFFFFFFFULL;
 
-	TextWithEntities _note;
 
 };
 

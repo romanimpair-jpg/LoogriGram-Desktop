@@ -99,12 +99,6 @@ void PeerMenuExportTopic(
 	not_null<Window::SessionNavigation*> navigation,
 	not_null<PeerData*> peer,
 	MsgId topicRootId);
-void PeerMenuDeleteContact(
-	not_null<Window::SessionController*> controller,
-	not_null<UserData*> user);
-void PeerMenuShareContactBox(
-	not_null<Window::SessionNavigation*> navigation,
-	not_null<UserData*> user);
 void PeerMenuAddChannelMembers(
 	not_null<Window::SessionNavigation*> navigation,
 	not_null<ChannelData*> channel);

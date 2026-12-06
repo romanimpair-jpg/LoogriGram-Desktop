@@ -122,7 +122,6 @@ const auto CommandByName = base::flat_map<QString, Command>{
 	{ u"last_folder"_q                   , Command::ShowFolderLast },
 
 	{ u"show_archive"_q                  , Command::ShowArchive },
-	{ u"show_contacts"_q                 , Command::ShowContacts },
 
 	{ u"read_chat"_q                     , Command::ReadChat },
 
@@ -514,7 +513,6 @@ void Manager::fillDefaults() {
 	set(u"ctrl+0"_q                  , Command::ChatSelf);
 
 	set(u"ctrl+9"_q                  , Command::ShowArchive);
-	set(u"ctrl+j"_q                  , Command::ShowContacts);
 
 	set(u"ctrl+r"_q                  , Command::ReadChat);
 

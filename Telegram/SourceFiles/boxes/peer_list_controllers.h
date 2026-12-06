@@ -36,8 +36,9 @@ namespace Window {
 class SessionController;
 } // namespace Window
 
-[[nodiscard]] object_ptr<Ui::BoxContent> PrepareContactsBox(
-	not_null<Window::SessionController*> sessionController);
+// LoogriGram: no contacts (2026-12-07). PrepareContactsBox was the Contacts
+// box (main menu, Ctrl+J, tg://contacts): the list, sorted by name or by
+// last seen, and Add Contact.
 // LoogriGram: PeerListStories drew story rings on user rows here, and on
 // the members lists in ParticipantsBoxController. Stories are removed.
 
