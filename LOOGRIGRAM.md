@@ -88,8 +88,12 @@ paid-reaction handling (`3669f1693f`, `4b9d78c77a`), **`g9698c59`**
 "Added"), **`gb87ee1f`** (full build 43043669755, green, 2026-11-11)
 the AI summaries' removal (`7a7e00adcb`; see "Removed"), and
 **`g5cabec5`** (full build 43763147483, green, 2026-11-16) the join
-requests' badge and notification (`698099a4e9`; see "Added"); that one
-is the Latest release.
+requests' badge and notification (`698099a4e9`; see "Added"). The
+Latest release is `gd49ecac`, the contacts removal (above).
+
+**tg:// links** register under our own names, on every launch
+(`4666eabcc8`, 2026-12-07; see "Branding"). Committed, not yet in a
+release.
 
 ---
 
@@ -622,6 +626,21 @@ over an official client's own shortcut of that name. An old "Telegram.lnk"
 that starts this exe is removed. The round-video encoder's TELEGRAM mark,
 drawn outside the visible circle, stays: a LOOGRIGRAM one would single out
 videos sent from this fork.
+
+`tg://` and `tonsite://` are registered under our own names since
+`4666eabcc8` (2026-12-07): ProgIDs `loogrigram.tg` / `loogrigram.tonsite`
+and `Software\LoogriGram\Capabilities`. Upstream's `tdesktop.*` and
+`Software\TelegramDesktop` (the Qt application name, which stays
+upstream's) are the official client's too, so whichever registered last
+owned both: tg:// links opened the portable official client, and Windows'
+default apps listed LoogriGram only as a second name for its entry.
+`run()` now registers on every launch, not when `AppVersion` grows,
+which our updates never do; lib_base rewrites only values that differ. A
+handler picked in Windows' default apps (UserChoice) still wins, and the
+experimental "Skip URL scheme register" turns the per-launch claim off.
+The official client's keys are left alone. Android has no counterpart to
+make: its manifest declares `tg`, and the OS asks which app to use when
+another one declares it too.
 
 Four files carry the artwork, all ours:
 
