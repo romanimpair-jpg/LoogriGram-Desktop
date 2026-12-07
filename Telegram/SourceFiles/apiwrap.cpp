@@ -4794,48 +4794,6 @@ void ApiWrap::sendAlbumIfReady(not_null<SendingAlbum*> album) {
 	});
 }
 
-void ApiWrap::reloadContactSignupSilent() {
-	if (_contactSignupSilentRequestId) {
-		return;
-	}
-	const auto requestId = request(MTPaccount_GetContactSignUpNotification(
-	)).done([=](const MTPBool &result) {
-		_contactSignupSilentRequestId = 0;
-		const auto silent = mtpIsTrue(result);
-		_contactSignupSilent = silent;
-		_contactSignupSilentChanges.fire_copy(silent);
-	}).fail([=] {
-		_contactSignupSilentRequestId = 0;
-	}).send();
-	_contactSignupSilentRequestId = requestId;
-}
-
-rpl::producer<bool> ApiWrap::contactSignupSilent() const {
-	return _contactSignupSilent
-		? _contactSignupSilentChanges.events_starting_with_copy(
-			*_contactSignupSilent)
-		: (_contactSignupSilentChanges.events() | rpl::type_erased);
-}
-
-std::optional<bool> ApiWrap::contactSignupSilentCurrent() const {
-	return _contactSignupSilent;
-}
-
-void ApiWrap::saveContactSignupSilent(bool silent) {
-	request(base::take(_contactSignupSilentRequestId)).cancel();
-
-	const auto requestId = request(MTPaccount_SetContactSignUpNotification(
-		MTP_bool(silent)
-	)).done([=] {
-		_contactSignupSilentRequestId = 0;
-		_contactSignupSilent = silent;
-		_contactSignupSilentChanges.fire_copy(silent);
-	}).fail([=] {
-		_contactSignupSilentRequestId = 0;
-	}).send();
-	_contactSignupSilentRequestId = requestId;
-}
-
 auto ApiWrap::botCommonGroups(not_null<UserData*> bot) const
 -> std::optional<std::vector<not_null<PeerData*>>> {
 	const auto i = _botCommonGroups.find(bot);

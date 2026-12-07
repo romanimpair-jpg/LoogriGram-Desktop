@@ -404,10 +404,6 @@ public:
 		uint64 randomId = 0,
 		FullMsgId itemId = FullMsgId());
 
-	void reloadContactSignupSilent();
-	rpl::producer<bool> contactSignupSilent() const;
-	std::optional<bool> contactSignupSilentCurrent() const;
-	void saveContactSignupSilent(bool silent);
 
 	[[nodiscard]] auto botCommonGroups(not_null<UserData*> bot) const
 		-> std::optional<std::vector<not_null<PeerData*>>>;
@@ -799,9 +795,6 @@ private:
 	Fn<void(const Data::WallPaper &)> _wallPaperDone;
 	Fn<void()> _wallPaperFail;
 
-	mtpRequestId _contactSignupSilentRequestId = 0;
-	std::optional<bool> _contactSignupSilent;
-	rpl::event_stream<bool> _contactSignupSilentChanges;
 
 	base::flat_map<
 		not_null<UserData*>,

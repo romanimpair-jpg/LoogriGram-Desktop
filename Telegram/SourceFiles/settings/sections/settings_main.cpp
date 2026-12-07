@@ -589,7 +589,6 @@ void Main::setupContent() {
 	Ui::ResizeFitChild(this, content);
 
 	session->api().cloudPassword().reload();
-	session->api().reloadContactSignupSilent();
 	session->api().sensitiveContent().reload();
 	session->api().globalPrivacy().reload();
 	session->data().cloudThemes().refresh();

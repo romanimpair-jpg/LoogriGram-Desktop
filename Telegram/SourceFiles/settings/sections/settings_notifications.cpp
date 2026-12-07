@@ -1243,33 +1243,15 @@ void BuildEventNotificationsSection(SectionBuilder &builder) {
 	builder.addSubsectionTitle({
 		.id = u"notifications/events"_q,
 		.title = tr::lng_settings_events_title(),
-		.keywords = { u"events"_q, u"joined"_q, u"pinned"_q },
+		.keywords = { u"events"_q, u"pinned"_q },
 	});
 
-	const auto session = builder.session();
 	const auto &settings = Core::App().settings();
 
-	auto joinSilent = rpl::single(
-		session->api().contactSignupSilentCurrent().value_or(false)
-	) | rpl::then(session->api().contactSignupSilent());
-
-	const auto joined = builder.addButton({
-		.id = u"notifications/events/joined"_q,
-		.title = tr::lng_settings_events_joined(),
-		.icon = { &st::menuIconInvite },
-		.toggled = std::move(joinSilent) | rpl::map([](bool s) { return !s; }),
-		.keywords = { u"joined"_q, u"contacts"_q, u"signup"_q },
-	});
-	if (joined) {
-		joined->toggledChanges(
-		) | rpl::filter([=](bool enabled) {
-			const auto silent = session->api().contactSignupSilentCurrent();
-			return (enabled == silent.value_or(false));
-		}) | rpl::on_next([=](bool enabled) {
-			session->api().saveContactSignupSilent(!enabled);
-		}, joined->lifetime());
-	}
-
+	// LoogriGram: no contacts (2026-12-07). "Contact joined Telegram"
+	// switched the server's notice of it (account.setContactSignUpNotification);
+	// nothing is imported for anyone to join, as on Android. A "joined
+	// Telegram" message already in a chat still shows.
 	const auto pinned = builder.addButton({
 		.id = u"notifications/events/pinned"_q,
 		.title = tr::lng_settings_events_pinned(),

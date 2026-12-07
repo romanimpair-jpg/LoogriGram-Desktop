@@ -34,61 +34,16 @@ using namespace Builder;
 [[nodiscard]] rpl::producer<QString> FromLabel(NotifyFrom from) {
 	switch (from) {
 	case NotifyFrom::None:
+	case NotifyFrom::Contacts: // LoogriGram: reads as off, see AddToggleRow.
 		return tr::lng_notification_reactions_from_nobody();
-	case NotifyFrom::Contacts:
-		return tr::lng_notification_reactions_from_contacts();
 	case NotifyFrom::All:
 		return tr::lng_notification_reactions_from_all();
 	}
 	Unexpected("Value in FromLabel.");
 }
 
-void ShowFromBox(
-		not_null<Window::SessionController*> controller,
-		NotifyFrom current,
-		Fn<void(NotifyFrom)> done) {
-	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		box->setTitle(tr::lng_notification_reactions_from());
-
-		const auto initial = (current == NotifyFrom::None)
-			? int(NotifyFrom::All)
-			: int(current);
-		const auto group = std::make_shared<Ui::RadiobuttonGroup>(initial);
-
-		const auto addOption = [&](NotifyFrom value, const QString &label) {
-			box->addRow(
-				object_ptr<Ui::Radiobutton>(
-					box,
-					group,
-					int(value),
-					label,
-					st::defaultBoxCheckbox),
-				st::boxOptionListPadding
-					+ QMargins(
-						st::boxPadding.left(),
-						0,
-						st::boxPadding.right(),
-						st::boxOptionListSkip));
-		};
-		addOption(
-			NotifyFrom::All,
-			tr::lng_notification_reactions_from_all(tr::now));
-		addOption(
-			NotifyFrom::Contacts,
-			tr::lng_notification_reactions_from_contacts(tr::now));
-		box->addButton(tr::lng_box_ok(), [=] {
-			done(NotifyFrom(group->current()));
-			box->closeBox();
-		});
-		box->addButton(tr::lng_cancel(), [=] {
-			box->closeBox();
-		});
-	}));
-}
-
 void AddToggleRow(
 		not_null<Ui::VerticalLayout*> container,
-		not_null<Window::SessionController*> controller,
 		rpl::producer<QString> title,
 		const style::icon *icon,
 		rpl::producer<NotifyFrom> fromValue,
@@ -105,14 +60,14 @@ void AddToggleRow(
 		container,
 		std::move(title),
 		icon,
-		fromCurrent() != NotifyFrom::None,
+		fromCurrent() == NotifyFrom::All,
 		std::move(status));
 
 	std::move(
 		forToggle
 	) | rpl::on_next([=](NotifyFrom from) {
 		checkView->setChecked(
-			from != NotifyFrom::None,
+			from == NotifyFrom::All,
 			anim::type::normal);
 	}, button->lifetime());
 
@@ -122,14 +77,14 @@ void AddToggleRow(
 		updateFrom(enabled ? NotifyFrom::All : NotifyFrom::None);
 	}, toggleButton->lifetime());
 
+	// LoogriGram: no contacts (2026-12-07). Clicking the row chose who
+	// from, everyone or My Contacts; the row is one switch now, on meaning
+	// everyone, as on Android. A stored My Contacts reads as off and stays
+	// on the server as it is until switched on.
 	button->setClickedCallback([=] {
-		if (fromCurrent() == NotifyFrom::None) {
-			updateFrom(NotifyFrom::All);
-			return;
-		}
-		ShowFromBox(controller, fromCurrent(), [=](NotifyFrom from) {
-			updateFrom(from);
-		});
+		updateFrom((fromCurrent() == NotifyFrom::All)
+			? NotifyFrom::None
+			: NotifyFrom::All);
 	});
 }
 
@@ -146,7 +101,6 @@ void BuildNotificationsReactionsContent(SectionBuilder &builder) {
 
 		AddToggleRow(
 			ctx.container,
-			ctx.controller,
 			tr::lng_notification_reactions_messages_full(),
 			&st::menuIconMarkUnread,
 			rs.messagesFrom(),
@@ -161,7 +115,6 @@ void BuildNotificationsReactionsContent(SectionBuilder &builder) {
 
 		AddToggleRow(
 			ctx.container,
-			ctx.controller,
 			tr::lng_notification_reactions_poll_votes_full(),
 			&st::menuIconCreatePoll,
 			rs.pollVotesFrom(),

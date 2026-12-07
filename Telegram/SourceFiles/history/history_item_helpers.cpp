@@ -860,7 +860,9 @@ void CheckReactionNotificationSchedule(
 	}
 	const auto from = item->history()->session().api()
 		.reactionsNotifySettings().messagesFromCurrent();
-	if (from == Api::ReactionsNotifyFrom::None) {
+	// LoogriGram: no contacts (2026-12-07). From My Contacts notified only
+	// about contacts; a stored one reads as off in Settings, so it is off.
+	if (from != Api::ReactionsNotifyFrom::All) {
 		return;
 	}
 	for (const auto &[emoji, reactions] : item->recentReactions()) {
@@ -870,10 +872,6 @@ void CheckReactionNotificationSchedule(
 			}
 			const auto user = reaction.peer->asUser();
 			if (!user || ranges::contains(wasUsers, user)) {
-				continue;
-			}
-			if (from == Api::ReactionsNotifyFrom::Contacts
-				&& !user->isContact()) {
 				continue;
 			}
 			using Status = PeerData::BlockStatus;
@@ -906,7 +904,9 @@ void CheckPollVoteNotificationSchedule(
 	}
 	const auto from = item->history()->session().api()
 		.reactionsNotifySettings().pollVotesFromCurrent();
-	if (from == Api::ReactionsNotifyFrom::None) {
+	// LoogriGram: no contacts (2026-12-07). From My Contacts notified only
+	// about contacts; a stored one reads as off in Settings, so it is off.
+	if (from != Api::ReactionsNotifyFrom::All) {
 		return;
 	}
 	for (const auto &answer : poll->answers) {
@@ -915,10 +915,6 @@ void CheckPollVoteNotificationSchedule(
 			if (!user
 				|| user->isSelf()
 				|| ranges::contains(wasRecentVoters, voter)) {
-				continue;
-			}
-			if (from == Api::ReactionsNotifyFrom::Contacts
-				&& !user->isContact()) {
 				continue;
 			}
 			using Status = PeerData::BlockStatus;
