@@ -138,7 +138,13 @@ jobs:
       #
       # LoogriGram: now the build store's rule for the build tree - a tree
       # saved under another salt is never restored.
-      OUT_CACHE_SALT: "6"
+      #
+      # LoogriGram: raised to 7 (2026-12-07): runner image 20261129 serviced
+      # the pinned 14.44.35207 toolset in place, so the folder name stayed and
+      # every precompiled header in the stored tree failed with C1853 ("from
+      # a different version of the compiler", run 47796912065). The store
+      # records the compiler's own banner now (build_store.py, "cl").
+      OUT_CACHE_SALT: "7"
 
     defaults:
       run:

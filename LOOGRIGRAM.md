@@ -28,8 +28,9 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 Open items are in "Open and known" below. None of them block anything.
 
 **Contacts removed 2026-12-07**, on both clients (see "Removed"): desktop
-`8870cfd66a..144d2ac2ee`, "No contacts, step 1" to "step 8". Not built yet:
-desktop has no compile mode, so the next full build is their first compile.
+`8870cfd66a..144d2ac2ee`, "No contacts, step 1" to "step 8". Their first
+full build (run 47796912065) failed before compiling them - stale
+precompiled headers, see "The build store" - so they are still uncompiled.
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -814,7 +815,10 @@ checksums.
   something else. It no longer depends on `prepare.py`'s hash: ninja
   recompiles what includes a rebuilt library, whose files are newer.
 - **Machine state** per version: image, MSVC and SDK, cmake, ninja, perl,
-  python, git, gh, tar, zstd. A restore reports compiler, SDK and build-tool
+  python, git, gh, tar, zstd, and since 2026-12-07 the compiler's own
+  banner (`cl`): image 20261129 serviced the pinned 14.44.35207 toolset in
+  place, the folder name stayed, and every precompiled header in the
+  stored tree failed with C1853 (run 47796912065; salt raised to 7). A restore reports compiler, SDK and build-tool
   differences as warnings, the rest as notices, and goes on - the user's
   rule: a failed build then says where to look, a good one needs nothing.
   "Choose the compiler and SDK." likewise warns and takes the image's own

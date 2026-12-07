@@ -52,7 +52,8 @@ PART_SIZE = 1900 * 1024 * 1024
 CHUNK = 8 * 1024 * 1024
 QT = re.compile(r'^[qQ]t[_-]')
 PART_NAME = re.compile(r'^(?P<entry>.+)-(?P<id>\d{8}T\d{6}Z-[^.]+)\.tar\.zst\.\d{2}$')
-WARN_KEYS = ('VCToolsVersion', 'WindowsSDKVersion', 'cmake', 'ninja', 'perl', 'python')
+WARN_KEYS = ('VCToolsVersion', 'cl', 'WindowsSDKVersion', 'cmake', 'ninja', 'perl',
+             'python')
 NOTES = ('The Windows build\'s own cache: built libraries, the app\'s build '
          'tree and mirrored build tools, restored and updated by every build '
          '(.github/scripts/build_store.py). Not an app release - the in-app '
@@ -348,6 +349,19 @@ def machine(zstd):
             if value:
                 found[key] = value
         found['python'] = sys.version.split()[0]
+        # LoogriGram: the compiler's own banner, from stderr ("Microsoft (R)
+        # C/C++ Optimizing Compiler Version 19.44.x for x64"; stdout has only
+        # the usage line). VCToolsVersion is the toolset folder's name, which
+        # an image update kept while servicing the compiler inside it - and
+        # precompiled headers refuse any other compiler build (C1853).
+        try:
+            cl = subprocess.run(['cl'], capture_output=True, text=True,
+                                timeout=60)
+            banner = cl.stderr.strip().splitlines()
+            if banner:
+                found['cl'] = banner[0].strip()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
         _MACHINE = found
     return _MACHINE
 
