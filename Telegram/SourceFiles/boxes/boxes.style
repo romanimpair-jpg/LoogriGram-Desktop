@@ -49,19 +49,6 @@ contactsStatusTop: 23px;
 contactsStatusFont: font(fsize);
 contactsCheckPosition: point(8px, 16px);
 
-contactsSortButton: IconButton(defaultIconButton) {
-	width: 48px;
-	height: 54px;
-	icon: icon{{ "contacts_alphabet", boxTitleCloseFg }};
-	iconOver: icon{{ "contacts_alphabet", boxTitleCloseFgOver }};
-	iconPosition: point(10px, -1px);
-	rippleAreaPosition: point(1px, 6px);
-	rippleAreaSize: 42px;
-	ripple: defaultRippleAnimationBgOver;
-}
-contactsSortOnlineIcon: icon{{ "contacts_online", boxTitleCloseFg }};
-contactsSortOnlineIconOver: icon{{ "contacts_online", boxTitleCloseFgOver }};
-
 contactsSortHeaderHeight: 29px;
 contactsSortHeaderFont: font(13px);
 contactsSortHeaderPosition: point(16px, 7px);
@@ -405,24 +392,6 @@ boxAttentionDividerLabel: FlatLabel(boxDividerLabel) {
 	textFg: boxTextFgError;
 }
 
-contactsWithStories: PeerList(peerListBox) {
-	padding: margins(0px, 0px, 0px, 0px);
-	item: PeerListItem(peerListBoxItem) {
-		height: 52px;
-		photoPosition: point(18px, 5px);
-		namePosition: point(70px, 7px);
-		statusPosition: point(70px, 27px);
-
-		checkbox: RoundImageCheckbox(defaultPeerListCheckbox) {
-			imageRadius: 21px;
-			imageSmallRadius: 18px;
-			check: RoundCheckbox(defaultPeerListCheck) {
-				size: 0px;
-			}
-		}
-		nameFgChecked: contactsNameFg;
-	}
-}
 requestsAcceptButton: RoundButton(defaultActiveButton) {
 	width: -32px;
 	height: 28px;
