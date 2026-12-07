@@ -64,6 +64,8 @@ Your session and settings are stored in a `tdata` folder next to the executable,
 
 The app checks this repository's releases when it starts and then every hour while it runs, and offers new builds from the main menu. The check is an anonymous request to GitHub and carries nothing about your account. Releases are verified only by GitHub's HTTPS, not by a signature.
 
+Each time it starts, LoogriGram makes itself the app for `tg://` links, which t.me web pages use to open a chat in the app. If you also have another Telegram app, Windows lists both in its Default apps settings under the TG link type, and whichever you pick there keeps those links.
+
 ## Building
 
 Builds run on GitHub Actions and are started by hand. See [`.github/workflows/win.yml`](.github/workflows/win.yml). The fork's work lives on the `patches` branch, and `dev` holds the upstream baseline it was forked from. [`LOOGRIGRAM.md`](LOOGRIGRAM.md) on `patches` holds the maintainer notes: build details, pitfalls, and the reasons behind each change.
