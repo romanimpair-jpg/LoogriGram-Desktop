@@ -137,7 +137,8 @@ void SetCrashAnnotationsGL() {
 base::options::toggle OptionSkipUrlSchemeRegister({
 	.id = kOptionSkipUrlSchemeRegister,
 	.name = "Skip URL scheme register",
-	.description = "Don't re-register tg:// URL scheme on autoupdate.",
+	// LoogriGram: run() registers the scheme on every launch.
+	.description = "Don't re-register tg:// URL scheme on launch.",
 });
 
 } // namespace
@@ -314,8 +315,13 @@ void Application::run() {
 
 	refreshGlobalProxy(); // Depends on app settings being read.
 
+	// LoogriGram: tg:// is claimed on every launch. Upstream registers it
+	// only when AppVersion grows, which our updates never do, so it was
+	// registered once, on the first launch, and an official client beside
+	// this one took it back on each of its own updates. A handler picked in
+	// Windows' default apps still wins over this.
+	autoRegisterUrlScheme();
 	if (const auto old = Local::oldSettingsVersion(); old < AppVersion) {
-		autoRegisterUrlScheme();
 		Platform::NewVersionLaunched(old);
 	}
 
@@ -1917,13 +1923,19 @@ void Application::RegisterUrlScheme() {
 		? u"-workdir \"%1\""_q.arg(cWorkingDir())
 		: QString();
 
+	// LoogriGram: our own ProgIDs (loogrigram.tg, loogrigram.tonsite) and
+	// Capabilities key (Software\LoogriGram). Upstream's tdesktop.* and
+	// Software\TelegramDesktop (the Qt application name, still upstream's)
+	// are an official client's too: whichever of the two registered last
+	// took both entries, so Windows' default apps could not hand these
+	// links to LoogriGram.
 	base::Platform::RegisterUrlScheme(base::Platform::UrlSchemeDescriptor{
 		.executable = Platform::ExecutablePathForShortcuts(),
 		.arguments = arguments,
 		.protocol = u"tg"_q,
 		.protocolName = u"Telegram Link"_q,
-		.shortAppName = u"tdesktop"_q,
-		.longAppName = QCoreApplication::applicationName(),
+		.shortAppName = u"loogrigram"_q,
+		.longAppName = AppName.utf16(),
 		.displayAppName = AppName.utf16(),
 		.displayAppDescription = AppName.utf16(),
 	});
@@ -1933,8 +1945,8 @@ void Application::RegisterUrlScheme() {
 		.arguments = arguments,
 		.protocol = u"tonsite"_q,
 		.protocolName = u"TonSite Link"_q,
-		.shortAppName = u"tdesktop"_q,
-		.longAppName = QCoreApplication::applicationName(),
+		.shortAppName = u"loogrigram"_q,
+		.longAppName = AppName.utf16(),
 		.displayAppName = AppName.utf16(),
 		.displayAppDescription = AppName.utf16(),
 	});
