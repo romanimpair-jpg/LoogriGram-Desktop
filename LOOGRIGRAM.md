@@ -28,9 +28,10 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 Open items are in "Open and known" below. None of them block anything.
 
 **Contacts removed 2026-12-07**, on both clients (see "Removed"): desktop
-`8870cfd66a..144d2ac2ee`, "No contacts, step 1" to "step 8". Their first
-full build (run 47796912065) failed before compiling them - stale
-precompiled headers, see "The build store" - so they are still uncompiled.
+`8870cfd66a..144d2ac2ee`, "No contacts, step 1" to "step 8", plus a
+missing include (`d49ecac6ce`). Released as `gd49ecac` (full build
+47849634718, green); the two runs before it failed on stale precompiled
+headers (see "The build store") and on that include.
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
