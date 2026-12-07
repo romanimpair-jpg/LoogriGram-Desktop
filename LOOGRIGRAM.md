@@ -89,10 +89,12 @@ paid-reaction handling (`3669f1693f`, `4b9d78c77a`), **`g9698c59`**
 the AI summaries' removal (`7a7e00adcb`; see "Removed"), and
 **`g5cabec5`** (full build 43763147483, green, 2026-11-16) the join
 requests' badge and notification (`698099a4e9`; see "Added"). The
-Latest release is `gd49ecac`, the contacts removal (above).
+contacts removal followed as `gd49ecac` (above).
 
-**tg:// links** register under our own names, on every launch
-(`4666eabcc8`, 2026-12-07; see "Branding"). Committed, not yet in a
+**`gdf391a1`** (full build 47877536151, green, 2026-12-07) shipped tg://
+links registered under our own names, on every launch (`4666eabcc8`;
+see "Branding"); read back from the registry after the update, `tg` and
+`loogrigram.tg` open `app\LoogriGram.exe`. That one is the Latest
 release.
 
 ---
