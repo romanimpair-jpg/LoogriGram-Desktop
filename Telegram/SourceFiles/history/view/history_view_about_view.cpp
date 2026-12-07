@@ -393,10 +393,8 @@ auto GenerateNewPeerInfo(
 		push(std::make_unique<MediaGenericTextPart>(
 			tr::bold(user->name()),
 			st::newPeerTitleMargin));
-		push(std::make_unique<TextPartColored>(
-			tr::lng_new_contact_not_contact(tr::now, tr::marked),
-			st::newPeerSubtitleMargin,
-			fadedFg));
+		// LoogriGram: no contacts (2026-12-07). "Not a contact" was written
+		// under the name; everyone is one now, as on Android.
 
 		auto entries = std::vector<AttributeTable::Entry>();
 		const auto country = user->phoneCountryCode();

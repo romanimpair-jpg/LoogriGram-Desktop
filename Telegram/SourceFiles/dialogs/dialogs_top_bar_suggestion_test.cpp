@@ -81,47 +81,8 @@ void Widget::setupTopBarSuggestionTestHotkeys() {
 				MTP_string("Test Location")));
 	};
 
-	const auto installBirthdayTest = [=, this] {
-		using RightIcon = TopBarSuggestionContent::RightIcon;
-		const auto content = Ui::CreateChild<TopBarSuggestionContent>(
-			this);
-		content->setRightIcon(RightIcon::Close);
-		const auto user = session().user();
-		content->setContent(
-			tr::lng_dialogs_suggestions_birthday_contact_title(
-				tr::now,
-				lt_text,
-				{ user->shortName() },
-				tr::rich),
-			tr::lng_dialogs_suggestions_birthday_contact_about(
-				tr::now,
-				TextWithEntities::Simple));
-		content->setLeadingWidget(Ui::CreateChild<Ui::UserpicButton>(
-			content,
-			user,
-			st::uploadUserpicButton));
-		content->setHideCallback(hideAndCleanup);
-		content->setNarrowExpandCallback(ExpandChatsListCallback(this));
-		content->setCollapseProgress(_childListShown.value());
-		_prepareTopBarSnapshot.events(
-		) | rpl::on_next([content] {
-			content->prepareCollapseSnapshot();
-		}, content->lifetime());
-		const auto wrap = Ui::CreateChild<
-			Ui::SlideWrap<Ui::RpWidget>>(
-				this,
-				object_ptr<Ui::RpWidget>::fromRaw(content));
-		install(wrap);
-	};
-
-	const auto regularShortcut = new QShortcut(
-		QKeySequence(u"Ctrl+Shift+T"_q),
-		this);
-	QObject::connect(
-		regularShortcut,
-		&QShortcut::activated,
-		this,
-		installBirthdayTest);
+	// LoogriGram: no contacts (2026-12-07). Ctrl+Shift+T previewed the
+	// contact's birthday suggestion; see PromoSuggestions.
 
 	const auto authShortcut = new QShortcut(
 		QKeySequence(u"Ctrl+Shift+A"_q),

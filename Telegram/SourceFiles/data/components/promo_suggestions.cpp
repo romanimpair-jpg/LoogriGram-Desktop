@@ -58,11 +58,6 @@ PromoSuggestions::PromoSuggestions(
 PromoSuggestions::~PromoSuggestions() = default;
 
 void PromoSuggestions::refreshTopPromotion() {
-	if (_contactBirthdaysLastDayRequest != -1
-		&& _contactBirthdaysLastDayRequest != QDate::currentDate().day()) {
-		_refreshed.fire({});
-	}
-
 	const auto now = base::unixtime::now();
 	const auto next = (_topPromotionNextRequestTime != 0)
 		? _topPromotionNextRequestTime
@@ -154,15 +149,9 @@ void PromoSuggestions::refreshTopPromotion() {
 				changedCustom = true;
 			}
 
-			const auto changedContactBirthdaysLastDayRequest =
-				_contactBirthdaysLastDayRequest != -1
-					&& _contactBirthdaysLastDayRequest
-						!= QDate::currentDate().day();
-
 			if (changedPendingSuggestions
 				|| changedDismissedSuggestions
-				|| changedCustom
-				|| changedContactBirthdaysLastDayRequest) {
+				|| changedCustom) {
 				_refreshed.fire({});
 			}
 		});
@@ -221,18 +210,6 @@ void PromoSuggestions::setTopPromoted(
 }
 
 bool PromoSuggestions::current(const QString &key) const {
-	if (key == u"BIRTHDAY_CONTACTS_TODAY"_q) {
-		if (_dismissedSuggestions.contains(key)) {
-			return false;
-		} else {
-			const auto known
-				= PromoSuggestions::knownBirthdaysToday();
-			if (!known) {
-				return true;
-			}
-			return !known->empty();
-		}
-	}
 	return !_dismissedSuggestions.contains(key)
 		&& ranges::contains(_pendingSuggestions, key);
 }
@@ -283,69 +260,11 @@ std::optional<CustomSuggestion> PromoSuggestions::custom() const {
 		: std::nullopt;
 }
 
-void PromoSuggestions::requestContactBirthdays(Fn<void()> done, bool force) {
-	if ((_contactBirthdaysLastDayRequest != -1)
-		&& (_contactBirthdaysLastDayRequest == QDate::currentDate().day())
-		&& !force) {
-		return done();
-	}
-	if (_contactBirthdaysRequestId) {
-		_session->api().request(_contactBirthdaysRequestId).cancel();
-	}
-	_contactBirthdaysRequestId = _session->api().request(
-		MTPcontacts_GetBirthdays()
-	).done([=](const MTPcontacts_ContactBirthdays &result) {
-		_contactBirthdaysRequestId = 0;
-		_contactBirthdaysLastDayRequest = QDate::currentDate().day();
-		auto users = UserIds();
-		auto today = UserIds();
-		_session->data().processUsers(result.data().vusers());
-		for (const auto &tlContact : result.data().vcontacts().v) {
-			const auto peerId = tlContact.data().vcontact_id().v;
-			if (const auto user = _session->data().user(peerId)) {
-				const auto &data = tlContact.data().vbirthday().data();
-				user->setBirthday(Data::Birthday(
-					data.vday().v,
-					data.vmonth().v,
-					data.vyear().value_or_empty()));
-				if (user->isSelf()
-					|| user->isInaccessible()
-					|| user->isBlocked()) {
-					continue;
-				}
-				if (Data::IsBirthdayToday(user->birthday())) {
-					today.push_back(peerToUser(user->id));
-				}
-				users.push_back(peerToUser(user->id));
-			}
-		}
-		_contactBirthdays = std::move(users);
-		_contactBirthdaysToday = std::move(today);
-		done();
-	}).fail([=](const MTP::Error &error) {
-		_contactBirthdaysRequestId = 0;
-		_contactBirthdaysLastDayRequest = QDate::currentDate().day();
-		_contactBirthdays = {};
-		_contactBirthdaysToday = {};
-		done();
-	}).send();
-}
-
-std::optional<UserIds> PromoSuggestions::knownContactBirthdays() const {
-	if ((_contactBirthdaysLastDayRequest == -1)
-		|| (_contactBirthdaysLastDayRequest != QDate::currentDate().day())) {
-		return std::nullopt;
-	}
-	return _contactBirthdays;
-}
-
-std::optional<UserIds> PromoSuggestions::knownBirthdaysToday() const {
-	if ((_contactBirthdaysLastDayRequest == -1)
-		|| (_contactBirthdaysLastDayRequest != QDate::currentDate().day())) {
-		return std::nullopt;
-	}
-	return _contactBirthdaysToday;
-}
+// LoogriGram: no contacts (2026-12-07). requestContactBirthdays,
+// knownContactBirthdays and knownBirthdaysToday fetched our contacts'
+// birthdays (contacts.getBirthdays) for the "birthday today" suggestion
+// over the chat list, which went before; nothing called them. Android
+// lost the same with its BirthdayController.
 
 QString PromoSuggestions::SugValidatePassword() {
 	static const auto key = u"VALIDATE_PASSWORD"_q;
