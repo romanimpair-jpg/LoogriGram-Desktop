@@ -68,6 +68,8 @@ namespace LoogriGram::Lang {
 [[nodiscard]] rpl::producer<QString> DeleteAllContacts();
 [[nodiscard]] QString DeleteAllContactsText();
 [[nodiscard]] rpl::producer<QString> PrivacyPhoneNobodyFinds();
+// The folder type that replaced Contacts and Non-Contacts, as Android's.
+[[nodiscard]] QString PrivateChats();
 
 // Keys whose compiled text must survive the cloud language pack.
 //

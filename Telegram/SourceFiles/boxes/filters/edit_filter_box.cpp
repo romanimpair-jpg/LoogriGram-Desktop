@@ -93,7 +93,10 @@ not_null<FilterChatsPreview*> SetupChatsPreview(
 			rules.title(),
 			rules.iconEmoji(),
 			rules.colorIndex(),
-			(rules.flags() & ~flag),
+			// LoogriGram: removing Private Chats clears both of its flags.
+			(rules.flags() & ~((flag == Flag::Contacts)
+				? (Flag::Contacts | Flag::NonContacts)
+				: Flags(flag))),
 			rules.always(),
 			rules.pinned(),
 			rules.never());
@@ -457,9 +460,9 @@ void CreateIconSelector(
 	const auto icon = Ui::ComputeDefaultFilterIcon(filter);
 	switch (icon) {
 	case Icon::Private:
-		return (filter.flags() & Data::ChatFilter::Flag::NonContacts)
-			? tr::lng_filters_name_people(tr::now)
-			: tr::lng_filters_include_contacts(tr::now);
+		// LoogriGram: no contacts (2026-12-07). A folder of contacts only was
+		// named "Contacts"; Private Chats always means both flags.
+		return tr::lng_filters_name_people(tr::now);
 	case Icon::Groups:
 		return tr::lng_filters_include_groups(tr::now);
 	case Icon::Channels:

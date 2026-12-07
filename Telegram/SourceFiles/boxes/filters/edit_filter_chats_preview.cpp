@@ -24,8 +24,7 @@ using Flag = Data::ChatFilter::Flag;
 constexpr auto kAllTypes = {
 	Flag::NewChats,
 	Flag::ExistingChats,
-	Flag::Contacts,
-	Flag::NonContacts,
+	Flag::Contacts, // LoogriGram: and Flag::NonContacts, as Private Chats.
 	Flag::Groups,
 	Flag::Channels,
 	Flag::Bots,
@@ -62,7 +61,8 @@ void FilterChatsPreview::updateData(
 		return result;
 	};
 	for (const auto flag : kAllTypes) {
-		if (flags & flag) {
+		if ((flags & flag)
+			|| ((flag == Flag::Contacts) && (flags & Flag::NonContacts))) {
 			_removeFlag.push_back({
 				flag,
 				makeButton([=] { removeFlag(flag); }) });

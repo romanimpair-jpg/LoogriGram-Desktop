@@ -339,14 +339,16 @@ const base::flat_set<not_null<History*>> &ChatFilter::never() const {
 bool ChatFilter::contains(
 		not_null<History*> history,
 		bool ignoreFakeUnread) const {
-	const auto flag = [&] {
+	const auto flag = [&]() -> Flags {
 		const auto peer = history->peer;
 		if (const auto user = peer->asUser()) {
+			// LoogriGram: no contacts (2026-12-07, the user's choice). The
+			// folder types Contacts and Non-Contacts are one, Private Chats: a
+			// chat with a person belongs to a folder holding either flag, as
+			// on Android. The server keeps the two flags as stored.
 			return user->isBot()
-				? Flag::Bots
-				: user->isContact()
-				? Flag::Contacts
-				: Flag::NonContacts;
+				? Flags(Flag::Bots)
+				: (Flag::Contacts | Flag::NonContacts);
 		} else if (peer->isChat()) {
 			return Flag::Groups;
 		} else if (const auto channel = peer->asChannel()) {

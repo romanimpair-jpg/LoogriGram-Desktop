@@ -50,6 +50,7 @@ constexpr auto kDeleteAllContactsText = Entry{
 	.en = "This will remove all your contacts from the Telegram servers. "
 		"LoogriGram can't add contacts, so nothing will bring them back.",
 };
+constexpr auto kPrivateChats = Entry{ .en = "Private Chats" };
 constexpr auto kPrivacyPhoneNobodyFinds = Entry{
 	.en = "Users who add your number to their contacts won't see it on "
 		"Telegram.",
@@ -158,6 +159,10 @@ QString DeleteAllContactsText() {
 
 rpl::producer<QString> PrivacyPhoneNobodyFinds() {
 	return Value(kPrivacyPhoneNobodyFinds);
+}
+
+QString PrivateChats() {
+	return Pick(kPrivateChats, ::Lang::GetInstance().id());
 }
 
 bool KeepCompiledString(const QByteArray &key) {

@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/filters/edit_filter_chats_list.h"
 
+#include "core/loogrigram_lang.h"
 #include "core/ui_integration.h"
 #include "data/data_chat_filters.h"
 #include "data/data_premium_limits.h"
@@ -33,8 +34,9 @@ using Flags = Data::ChatFilter::Flags;
 constexpr auto kAllTypes = {
 	Flag::NewChats,
 	Flag::ExistingChats,
+	// LoogriGram: Flag::Contacts is the Private Chats row, standing for
+	// Flag::NonContacts too (2026-12-07); see TypeController.
 	Flag::Contacts,
-	Flag::NonContacts,
 	Flag::Groups,
 	Flag::Channels,
 	Flag::Bots,
@@ -108,6 +110,7 @@ private:
 
 	const not_null<Main::Session*> _session;
 	Flags _options;
+	Flags _private;
 
 	rpl::event_stream<> _selectionChanged;
 	rpl::event_stream<RowSelectionChange> _rowSelectionChanges;
@@ -244,7 +247,8 @@ TypeController::TypeController(
 	Flags options,
 	Flags selected)
 : _session(session)
-, _options(options) {
+, _options(options)
+, _private(selected & (Flag::Contacts | Flag::NonContacts)) {
 }
 
 Main::Session &TypeController::session() const {
@@ -265,7 +269,13 @@ Flags TypeController::collectSelectedOptions() const {
 	for (const auto flag : kAllTypes) {
 		if (const auto row = delegate()->peerListFindRow(TypeId(flag))) {
 			if (row->checked()) {
-				result |= flag;
+				// LoogriGram: Private Chats sets both flags; a folder stored
+				// with only one of them keeps just that one.
+				result |= (flag != Flag::Contacts)
+					? Flags(flag)
+					: _private
+					? _private
+					: (Flag::Contacts | Flag::NonContacts);
 			}
 		}
 	}
@@ -300,7 +310,7 @@ auto TypeController::rowSelectionChanges() const
 	switch (flag) {
 	case Flag::NewChats: return tr::lng_filters_type_new(tr::now);
 	case Flag::ExistingChats: return tr::lng_filters_type_existing(tr::now);
-	case Flag::Contacts: return tr::lng_filters_type_contacts(tr::now);
+	case Flag::Contacts: return LoogriGram::Lang::PrivateChats();
 	case Flag::NonContacts:
 		return tr::lng_filters_type_non_contacts(tr::now);
 	case Flag::Groups: return tr::lng_filters_type_groups(tr::now);
@@ -515,7 +525,8 @@ object_ptr<Ui::RpWidget> EditFilterChatsListController::prepareTypesList() {
 	_typesDelegate->setContent(content);
 	controller->setDelegate(_typesDelegate);
 	for (const auto flag : kAllTypes) {
-		if (_selected & flag) {
+		if ((_selected & flag)
+			|| ((flag == Flag::Contacts) && (_selected & Flag::NonContacts))) {
 			if (const auto row = _typesDelegate->peerListFindRow(TypeId(flag))) {
 				content->changeCheckState(row, true, anim::type::instant);
 				this->delegate()->peerListSetForeignRowChecked(
