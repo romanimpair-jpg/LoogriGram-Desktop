@@ -36,7 +36,6 @@ public:
 	Result writeProfileMusicSlice(const Data::ProfileMusicSlice &data) override;
 	Result writeProfileMusicEnd() override;
 
-	Result writeContactsList(const Data::ContactsList &data) override;
 
 	Result writeSessionsList(const Data::SessionsList &data) override;
 

@@ -687,22 +687,8 @@ struct PersonalInfo {
 
 PersonalInfo ParsePersonalInfo(const MTPDusers_userFull &data);
 
-struct TopPeer {
-	Peer peer;
-	float64 rating = 0.;
-};
-
-struct ContactsList {
-	std::vector<ContactInfo> list;
-	std::vector<TopPeer> correspondents;
-	std::vector<TopPeer> inlineBots;
-	std::vector<TopPeer> phoneCalls;
-};
-
-ContactsList ParseContactsList(const MTPcontacts_Contacts &data);
-ContactsList ParseContactsList(const MTPVector<MTPSavedContact> &data);
-std::vector<int> SortedContactsIndices(const ContactsList &data);
-bool AppendTopPeers(ContactsList &to, const MTPcontacts_TopPeers &data);
+// LoogriGram: no contacts (2026-12-07). TopPeer, ContactsList and their
+// parsing held the exported contacts list and frequent contacts.
 
 struct Session {
 	int applicationId = 0;

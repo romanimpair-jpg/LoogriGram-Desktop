@@ -125,20 +125,14 @@ Stats AbstractWriter::produceTestExample(
 	check(writeUserpicsSlice(userpicsSlice2));
 	check(writeUserpicsEnd());
 
-	auto contacts = Data::ContactsList();
-	auto topUser = Data::TopPeer();
+	// LoogriGram: no contacts (2026-12-07). The sample contacts list and
+	// top peers went with the export's contacts list.
 	auto user = personal.user;
 	auto peerUser = Data::Peer{ user };
-	topUser.peer = peerUser;
-	topUser.rating = 0.5;
-	auto topChat = Data::TopPeer();
 	auto chat = Data::Chat();
 	chat.bareId = counter();
 	chat.title = "Group chat";
 	auto peerChat = Data::Peer{ chat };
-	topChat.peer = peerChat;
-	topChat.rating = 0.25;
-	auto topBot = Data::TopPeer();
 	auto bot = Data::User();
 	bot.info.date = date();
 	bot.isBot = true;
@@ -147,23 +141,11 @@ Stats AbstractWriter::produceTestExample(
 	bot.info.userId = counter();
 	bot.username = "botfather";
 	auto peerBot = Data::Peer{ bot };
-	topBot.peer = peerBot;
-	topBot.rating = 0.125;
 
 	auto peers = std::map<PeerId, Data::Peer>();
 	peers.emplace(peerUser.id(), peerUser);
 	peers.emplace(peerBot.id(), peerBot);
 	peers.emplace(peerChat.id(), peerChat);
-
-	contacts.correspondents.push_back(topUser);
-	contacts.correspondents.push_back(topChat);
-	contacts.inlineBots.push_back(topBot);
-	contacts.inlineBots.push_back(topBot);
-	contacts.phoneCalls.push_back(topUser);
-	contacts.list.push_back(user.info);
-	contacts.list.push_back(bot.info);
-
-	check(writeContactsList(contacts));
 
 	auto sessions = Data::SessionsList();
 	auto session = Data::Session();

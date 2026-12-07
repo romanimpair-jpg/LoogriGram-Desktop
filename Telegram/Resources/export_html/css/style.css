@@ -422,12 +422,6 @@ div.toast_shown {
 .section.chats {
     background-image: url(../images/section_chats.png);
 }
-.section.contacts {
-    background-image: url(../images/section_contacts.png);
-}
-.section.frequent {
-    background-image: url(../images/section_frequent.png);
-}
 .section.photos {
     background-image: url(../images/section_photos.png);
 }
@@ -495,12 +489,6 @@ div.toast_shown {
 }
 .section.chats {
     background-image: url(../images/section_chats@2x.png);
-}
-.section.contacts {
-    background-image: url(../images/section_contacts@2x.png);
-}
-.section.frequent {
-    background-image: url(../images/section_frequent@2x.png);
 }
 .section.photos {
     background-image: url(../images/section_photos@2x.png);

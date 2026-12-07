@@ -39,7 +39,6 @@ struct ProcessingState {
 		PersonalInfo,
 		Userpics,
 		ProfileMusic,
-		Contacts,
 		Sessions,
 		OtherData,
 		Dialogs,

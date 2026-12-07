@@ -440,14 +440,6 @@ struct ApiWrap::StartProcess {
 	StartInfo info;
 };
 
-struct ApiWrap::ContactsProcess {
-	FnMut<void(Data::ContactsList&&)> done;
-
-	Data::ContactsList result;
-
-	int topPeersOffset = 0;
-};
-
 struct ApiWrap::UserpicsProcess {
 	FnMut<bool(Data::UserpicsInfo&&)> start;
 	Fn<bool(DownloadProgress)> fileProgress;
@@ -1021,7 +1013,6 @@ void ApiWrap::startMainSession(FnMut<void()> done) {
 
 	using Flag = MTPaccount_InitTakeoutSession::Flag;
 	const auto flags = Flag(0)
-		| (_settings->types & Type::Contacts ? Flag::f_contacts : Flag(0))
 		| (hasFiles ? Flag::f_files : Flag(0))
 		| ((hasFiles && sizeLimit < kFileMaxSize)
 			? Flag::f_file_max_size
@@ -1464,97 +1455,6 @@ void ApiWrap::finishProfileMusic() {
 	Expects(_profileMusicProcess != nullptr);
 
 	base::take(_profileMusicProcess)->finish();
-}
-
-void ApiWrap::requestContacts(FnMut<void(Data::ContactsList&&)> done) {
-	Expects(_contactsProcess == nullptr);
-
-	_contactsProcess = std::make_unique<ContactsProcess>();
-	_contactsProcess->done = std::move(done);
-	mainRequest(MTPcontacts_GetSaved(
-	)).done([=](const MTPVector<MTPSavedContact> &result) {
-		_contactsProcess->result = Data::ParseContactsList(result);
-
-		const auto resolve = [=](int index, const auto &resolveNext) -> void {
-			if (index == _contactsProcess->result.list.size()) {
-				return requestTopPeersSlice();
-			}
-			const auto &contact = _contactsProcess->result.list[index];
-			mainRequest(MTPcontacts_ResolvePhone(
-				MTP_string(qs(contact.phoneNumber))
-			)).done([=](const MTPcontacts_ResolvedPeer &result) {
-				auto &contact = _contactsProcess->result.list[index];
-				contact.userId = result.data().vpeer().match([&](
-						const MTPDpeerUser &user) {
-					return UserId(user.vuser_id());
-				}, [](const auto &) {
-					return UserId();
-				});
-				resolveNext(index + 1, resolveNext);
-			}).fail([=](const MTP::Error &) {
-				resolveNext(index + 1, resolveNext);
-				return true;
-			}).send();
-		};
-
-		if (base::options::lookup<bool>("show-peer-id-below-about").value()) {
-			resolve(0, resolve);
-		} else {
-			requestTopPeersSlice();
-		}
-
-	}).send();
-}
-
-void ApiWrap::requestTopPeersSlice() {
-	Expects(_contactsProcess != nullptr);
-
-	using Flag = MTPcontacts_GetTopPeers::Flag;
-	mainRequest(MTPcontacts_GetTopPeers(
-		MTP_flags(Flag::f_correspondents
-			| Flag::f_bots_inline
-			| Flag::f_phone_calls),
-		MTP_int(_contactsProcess->topPeersOffset),
-		MTP_int(kTopPeerSliceLimit),
-		MTP_long(0) // hash
-	)).done([=](const MTPcontacts_TopPeers &result) {
-		Expects(_contactsProcess != nullptr);
-
-		if (!Data::AppendTopPeers(_contactsProcess->result, result)) {
-			error("Unexpected data in ApiWrap::requestTopPeersSlice.");
-			return;
-		}
-
-		const auto offset = _contactsProcess->topPeersOffset;
-		const auto loaded = result.match(
-		[](const MTPDcontacts_topPeersNotModified &data) {
-			return true;
-		}, [](const MTPDcontacts_topPeersDisabled &data) {
-			return true;
-		}, [&](const MTPDcontacts_topPeers &data) {
-			for (const auto &category : data.vcategories().v) {
-				const auto loaded = category.match(
-				[&](const MTPDtopPeerCategoryPeers &data) {
-					return offset + data.vpeers().v.size() >= data.vcount().v;
-				});
-				if (!loaded) {
-					return false;
-				}
-			}
-			return true;
-		});
-
-		if (loaded) {
-			auto process = base::take(_contactsProcess);
-			process->done(std::move(process->result));
-		} else {
-			_contactsProcess->topPeersOffset = std::max(std::max(
-				_contactsProcess->result.correspondents.size(),
-				_contactsProcess->result.inlineBots.size()),
-				_contactsProcess->result.phoneCalls.size());
-			requestTopPeersSlice();
-		}
-	}).send();
 }
 
 void ApiWrap::requestSessions(FnMut<void(Data::SessionsList&&)> done) {

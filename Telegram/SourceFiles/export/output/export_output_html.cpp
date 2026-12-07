@@ -47,8 +47,7 @@ constexpr auto kGroupWidthMin = 100;
 constexpr auto kGroupSkip = 4;
 
 constexpr auto kChatsPriority = 0;
-constexpr auto kContactsPriority = 2;
-constexpr auto kFrequentContactsPriority = 3;
+// LoogriGram: 2 and 3 were the contacts list and frequent contacts.
 constexpr auto kUserpicsPriority = 4;
 constexpr auto kProfileMusicPriority = 6;
 constexpr auto kSessionsPriority = 7;
@@ -5430,8 +5429,6 @@ Result HtmlWriter::start(
 		"images/media_voice.png",
 		"images/section_calls.png",
 		"images/section_chats.png",
-		"images/section_contacts.png",
-		"images/section_frequent.png",
 		"images/section_music.png",
 		"images/section_other.png",
 		"images/section_photos.png",
@@ -5737,129 +5734,6 @@ void HtmlWriter::pushProfileMusicSection() {
 		"music",
 		_profileMusicCount,
 		profileMusicFilePath());
-}
-
-Result HtmlWriter::writeContactsList(const Data::ContactsList &data) {
-	Expects(_summary != nullptr);
-
-	if (const auto result = writeSavedContacts(data); !result) {
-		return result;
-	} else if (const auto result = writeFrequentContacts(data); !result) {
-		return result;
-	}
-	return Result::Success();
-}
-
-Result HtmlWriter::writeSavedContacts(const Data::ContactsList &data) {
-	if (data.list.empty()) {
-		return Result::Success();
-	}
-
-	const auto filename = "lists/contacts.html";
-	const auto file = fileWithRelativePath(filename);
-	auto block = file->pushHeader(
-		"Contacts",
-		mainFileRelativePath());
-	block.append(file->pushDiv("page_body list_page"));
-	block.append(file->pushAbout(_environment.aboutContacts));
-	block.append(file->pushDiv("entry_list"));
-	for (const auto index : Data::SortedContactsIndices(data)) {
-		const auto &contact = data.list[index];
-		auto userpic = UserpicData{
-			Data::ContactColorIndex(contact),
-			kEntryUserpicSize
-		};
-		userpic.firstName = contact.firstName;
-		userpic.lastName = contact.lastName;
-		if (contact.userId) {
-			const auto raw = contact.userId.bare & PeerId::kChatTypeMask;
-			userpic.tooltip = (u"ID: "_q + QString::number(raw)).toUtf8();
-		}
-		block.append(file->pushListEntry(
-			userpic,
-			ComposeName(userpic, "Deleted Account"),
-			Data::FormatPhoneNumber(contact.phoneNumber),
-			Data::FormatDateTime(contact.date)));
-	}
-	if (const auto result = file->writeBlock(block); !result) {
-		return result;
-	} else if (const auto closed = file->close(); !closed) {
-		return closed;
-	}
-
-	pushSection(
-		kContactsPriority,
-		"Contacts",
-		"contacts",
-		data.list.size(),
-		filename);
-	return Result::Success();
-}
-
-Result HtmlWriter::writeFrequentContacts(const Data::ContactsList &data) {
-	const auto size = data.correspondents.size()
-		+ data.inlineBots.size()
-		+ data.phoneCalls.size();
-	if (!size) {
-		return Result::Success();
-	}
-
-	const auto filename = "lists/frequent.html";
-	const auto file = fileWithRelativePath(filename);
-	auto block = file->pushHeader(
-		"Frequent contacts",
-		mainFileRelativePath());
-	block.append(file->pushDiv("page_body list_page"));
-	block.append(file->pushAbout(_environment.aboutFrequent));
-	block.append(file->pushDiv("entry_list"));
-	const auto writeList = [&](
-			const std::vector<Data::TopPeer> &peers,
-			Data::Utf8String category) {
-		for (const auto &top : peers) {
-			const auto name = [&]() -> Data::Utf8String {
-				if (top.peer.chat()) {
-					return top.peer.name();
-				} else if (top.peer.user()->isSelf) {
-					return "Saved messages";
-				} else {
-					return top.peer.user()->info.firstName;
-				}
-			}();
-			const auto lastName = [&]() -> Data::Utf8String {
-				if (top.peer.user() && !top.peer.user()->isSelf) {
-					return top.peer.user()->info.lastName;
-				}
-				return {};
-			}();
-			auto userpic = UserpicData{
-				Data::PeerColorIndex(top.peer.id()),
-				kEntryUserpicSize
-			};
-			userpic.firstName = name;
-			userpic.lastName = lastName;
-			block.append(file->pushListEntry(
-				userpic,
-				ComposeName(userpic, "Deleted Account"),
-				"Rating: " + Data::NumberToString(top.rating),
-				category));
-		}
-	};
-	writeList(data.correspondents, "people");
-	writeList(data.inlineBots, "inline bots");
-	writeList(data.phoneCalls, "calls");
-	if (const auto result = file->writeBlock(block); !result) {
-		return result;
-	} else if (const auto closed = file->close(); !closed) {
-		return closed;
-	}
-
-	pushSection(
-		kFrequentContactsPriority,
-		"Frequent contacts",
-		"frequent",
-		size,
-		filename);
-	return Result::Success();
 }
 
 Result HtmlWriter::writeSessionsList(const Data::SessionsList &data) {

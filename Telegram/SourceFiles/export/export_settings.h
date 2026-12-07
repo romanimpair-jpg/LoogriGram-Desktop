@@ -48,7 +48,10 @@ struct Settings {
 	enum class Type {
 		PersonalInfo        = 0x001,
 		Userpics            = 0x002,
-		Contacts            = 0x004,
+		// LoogriGram: 0x004 was Contacts, the contacts list and frequent
+		// contacts (2026-12-07, the user's choice: no contacts anywhere, and
+		// Android has no export). Dropped from saved settings when they are
+		// read back, as 0x800 is.
 		Sessions            = 0x008,
 		OtherData           = 0x010,
 		PersonalChats       = 0x020,
@@ -68,7 +71,6 @@ struct Settings {
 		AnyChatsMask        = PersonalChats | BotChats | GroupsChannelsMask,
 		NonChatsMask        = (PersonalInfo
 			| Userpics
-			| Contacts
 			| ProfileMusic
 			| Sessions),
 		AllMask             = NonChatsMask | OtherData | AnyChatsMask,
@@ -105,7 +107,6 @@ struct Settings {
 	static inline Types DefaultTypes() {
 		return Type::PersonalInfo
 			| Type::Userpics
-			| Type::Contacts
 			| Type::ProfileMusic
 			| Type::PersonalChats
 			| Type::PrivateGroups;
@@ -121,8 +122,6 @@ struct Settings {
 struct Environment {
 	QString internalLinksDomain;
 	QByteArray aboutTelegram;
-	QByteArray aboutContacts;
-	QByteArray aboutFrequent;
 	QByteArray aboutSessions;
 	QByteArray aboutWebSessions;
 	QByteArray aboutChats;

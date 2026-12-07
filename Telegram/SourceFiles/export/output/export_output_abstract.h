@@ -16,7 +16,6 @@ struct UserpicsInfo;
 struct UserpicsSlice;
 struct ProfileMusicInfo;
 struct ProfileMusicSlice;
-struct ContactsList;
 struct SessionsList;
 struct DialogsInfo;
 struct DialogInfo;
@@ -64,8 +63,6 @@ public:
 		const Data::ProfileMusicSlice &data) = 0;
 	[[nodiscard]] virtual Result writeProfileMusicEnd() = 0;
 
-	[[nodiscard]] virtual Result writeContactsList(
-		const Data::ContactsList &data) = 0;
 
 	[[nodiscard]] virtual Result writeSessionsList(
 		const Data::SessionsList &data) = 0;

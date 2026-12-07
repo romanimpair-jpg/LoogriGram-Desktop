@@ -182,11 +182,8 @@ void SettingsWidget::setupFullExportOptions(
 		tr::lng_export_option_info(tr::now),
 		Type::PersonalInfo | Type::Userpics,
 		tr::lng_export_option_info_about(tr::now));
-	addOptionWithAbout(
-		container,
-		tr::lng_export_option_contacts(tr::now),
-		Type::Contacts,
-		tr::lng_export_option_contacts_about(tr::now));
+	// LoogriGram: no contacts (2026-12-07): "Contacts list", with the
+	// frequent contacts (the user's choice; Android has no export).
 	addOptionWithAbout(
 		container,
 		tr::lng_export_option_profile_music(tr::now),

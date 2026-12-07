@@ -83,7 +83,6 @@ private:
 	void exportPersonalInfo();
 	void exportUserpics();
 	void exportProfileMusic();
-	void exportContacts();
 	void exportSessions();
 	void exportOtherData();
 	void exportDialogs();
@@ -99,7 +98,6 @@ private:
 	ProcessingState statePersonalInfo() const;
 	ProcessingState stateUserpics(const DownloadProgress &progress) const;
 	ProcessingState stateProfileMusic(const DownloadProgress &progress) const;
-	ProcessingState stateContacts() const;
 	ProcessingState stateSessions() const;
 	ProcessingState stateOtherData() const;
 	ProcessingState stateDialogs(const DownloadProgress &progress) const;
@@ -330,9 +328,6 @@ void ControllerObject::fillExportSteps() {
 	if (_settings.types & Type::ProfileMusic) {
 		_steps.push_back(Step::ProfileMusic);
 	}
-	if (_settings.types & Type::Contacts) {
-		_steps.push_back(Step::Contacts);
-	}
 	if (_settings.types & Type::Sessions) {
 		_steps.push_back(Step::Sessions);
 	}
@@ -365,9 +360,6 @@ void ControllerObject::fillSubstepsInSteps(const ApiWrap::StartInfo &info) {
 	}
 	if (_settings.types & Settings::Type::ProfileMusic) {
 		push(Step::ProfileMusic, 1);
-	}
-	if (_settings.types & Settings::Type::Contacts) {
-		push(Step::Contacts, 1);
 	}
 	if (_settings.types & Settings::Type::Sessions) {
 		push(Step::Sessions, 1);
@@ -408,7 +400,6 @@ void ControllerObject::exportNext() {
 	case Step::PersonalInfo: return exportPersonalInfo();
 	case Step::Userpics: return exportUserpics();
 	case Step::ProfileMusic: return exportProfileMusic();
-	case Step::Contacts: return exportContacts();
 	case Step::Sessions: return exportSessions();
 	case Step::OtherData: return exportOtherData();
 	case Step::Dialogs: return exportDialogs();
@@ -501,16 +492,6 @@ void ControllerObject::exportProfileMusic() {
 		return true;
 	}, [=] {
 		if (ioCatchError(_writer->writeProfileMusicEnd())) {
-			return;
-		}
-		exportNext();
-	});
-}
-
-void ControllerObject::exportContacts() {
-	setState(stateContacts());
-	_api.requestContacts([=](Data::ContactsList &&result) {
-		if (ioCatchError(_writer->writeContactsList(result))) {
 			return;
 		}
 		exportNext();
@@ -647,10 +628,6 @@ ProcessingState ControllerObject::stateProfileMusic(
 		result.bytesLoaded = progress.ready;
 		result.bytesCount = progress.total;
 	});
-}
-
-ProcessingState ControllerObject::stateContacts() const {
-	return prepareState(Step::Contacts);
 }
 
 ProcessingState ControllerObject::stateSessions() const {

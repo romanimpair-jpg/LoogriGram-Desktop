@@ -21,7 +21,6 @@ struct UserpicsInfo;
 struct UserpicsSlice;
 struct ProfileMusicInfo;
 struct ProfileMusicSlice;
-struct ContactsList;
 struct SessionsList;
 struct DialogsInfo;
 struct DialogInfo;
@@ -85,7 +84,6 @@ public:
 		Fn<bool(Data::ProfileMusicSlice&&)> slice,
 		FnMut<void()> finish);
 
-	void requestContacts(FnMut<void(Data::ContactsList&&)> done);
 
 	void requestSessions(FnMut<void(Data::SessionsList&&)> done);
 
@@ -114,7 +112,6 @@ public:
 private:
 	class LoadedFileCache;
 	struct StartProcess;
-	struct ContactsProcess;
 	struct UserpicsProcess;
 	struct ProfileMusicProcess;
 	struct OtherDataProcess;
@@ -138,7 +135,6 @@ private:
 	void requestLeftChannelsCount();
 	void finishStartProcess();
 
-	void requestTopPeersSlice();
 
 	void handleUserpicsSlice(const MTPphotos_Photos &result);
 	void loadUserpicsFiles(Data::UserpicsSlice &&slice);
@@ -314,7 +310,6 @@ private:
 
 	std::unique_ptr<StartProcess> _startProcess;
 	std::unique_ptr<LoadedFileCache> _fileCache;
-	std::unique_ptr<ContactsProcess> _contactsProcess;
 	std::unique_ptr<UserpicsProcess> _userpicsProcess;
 	std::unique_ptr<ProfileMusicProcess> _profileMusicProcess;
 	std::unique_ptr<OtherDataProcess> _otherDataProcess;

@@ -73,12 +73,6 @@ Result HtmlAndJsonWriter::writeProfileMusicEnd() {
 	});
 }
 
-Result HtmlAndJsonWriter::writeContactsList(const Data::ContactsList &data) {
-	return invoke([&](WriterPtr w) {
-		return w->writeContactsList(data);
-	});
-}
-
 Result HtmlAndJsonWriter::writeSessionsList(const Data::SessionsList &data) {
 	return invoke([&](WriterPtr w) {
 		return w->writeSessionsList(data);

@@ -86,9 +86,6 @@ Content ContentFromState(
 			state.bytesName,
 			state.bytesRandomId);
 		break;
-	case Step::Contacts:
-		pushMain(tr::lng_export_option_contacts(tr::now));
-		break;
 	case Step::ProfileMusic:
 		pushMain(tr::lng_export_option_profile_music(tr::now));
 		pushBytes(

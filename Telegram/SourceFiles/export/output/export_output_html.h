@@ -63,7 +63,6 @@ public:
 	Result writeProfileMusicSlice(const Data::ProfileMusicSlice &data) override;
 	Result writeProfileMusicEnd() override;
 
-	Result writeContactsList(const Data::ContactsList &data) override;
 
 	Result writeSessionsList(const Data::SessionsList &data) override;
 
@@ -103,8 +102,6 @@ private:
 		const QString &path) const;
 	[[nodiscard]] QString messagesFile(int index) const;
 
-	[[nodiscard]] Result writeSavedContacts(const Data::ContactsList &data);
-	[[nodiscard]] Result writeFrequentContacts(const Data::ContactsList &data);
 
 	[[nodiscard]] Result writeSessions(const Data::SessionsList &data);
 	[[nodiscard]] Result writeWebSessions(const Data::SessionsList &data);
