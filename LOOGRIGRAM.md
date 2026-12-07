@@ -28,7 +28,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 Open items are in "Open and known" below. None of them block anything.
 
 **Contacts removed 2026-12-07**, on both clients (see "Removed"): desktop
-`8870cfd66a..6687d947e3`, "No contacts, step 1" to "step 7". Not built yet:
+`8870cfd66a..144d2ac2ee`, "No contacts, step 1" to "step 8". Not built yet:
 desktop has no compile mode, so the next full build is their first compile.
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
@@ -352,7 +352,7 @@ All deleted, not gated. Roughly in the order they were done.
   `Element::bottomInfoAnchor`, which the scheduled section's processing-video
   tooltip points at.
 - **Contacts** (2026-12-07, the user's request: "remove add contact button
-  from profiles (and all contacts stuff from everywhere else)"; steps 1-7,
+  from profiles (and all contacts stuff from everywhere else)"; steps 1-8,
   mirroring Android's steps 1-12, whose notes hold the decisions). Nothing
   adds, edits, shares or lists a contact: the profile's and the peer menu's
   Add, Share, Edit and Delete Contact, contact notes, the photo menu's Set
@@ -384,8 +384,10 @@ All deleted, not gated. Roughly in the order they were done.
     (`contacts.getContacts`, then `deleteContacts` on everyone, and
     `resetSaved`). Received cards still show, with Message, and VIEW opens
     their details; bots asking for our number still get it.
-  - Export's "Contacts list" option is untouched: Android has no export,
-    so it is the user's call (asked 2026-12-07).
+  - The data export's "Contacts list" (contacts and frequent contacts) is
+    gone too, the user's call, as Android has no export (step 8): its type
+    bit 0x004 is dropped from saved export settings when they are read
+    back, as Stories' 0x800 is.
 
 Left on purpose, being different features: the **promoted / proxy-sponsor
 channel** (`Data::PromoSuggestions`, `help.getPromoData`,
