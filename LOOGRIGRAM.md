@@ -27,6 +27,10 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 
 Open items are in "Open and known" below. None of them block anything.
 
+**Contacts removed 2026-12-07**, on both clients (see "Removed"): desktop
+`8870cfd66a..6687d947e3`, "No contacts, step 1" to "step 7". Not built yet:
+desktop has no compile mode, so the next full build is their first compile.
+
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
 both directions, matching Android - `12f173a996` (a free suggestion shows with
@@ -347,6 +351,41 @@ All deleted, not gated. Roughly in the order they were done.
   `effectIconGeometry` survives as
   `Element::bottomInfoAnchor`, which the scheduled section's processing-video
   tooltip points at.
+- **Contacts** (2026-12-07, the user's request: "remove add contact button
+  from profiles (and all contacts stuff from everywhere else)"; steps 1-7,
+  mirroring Android's steps 1-12, whose notes hold the decisions). Nothing
+  adds, edits, shares or lists a contact: the profile's and the peer menu's
+  Add, Share, Edit and Delete Contact, contact notes, the photo menu's Set
+  Photo For and Suggest Photo (a contact's only), the chat bar's ADD CONTACT
+  and SHARE MY PHONE NUMBER (a stranger's bar shows BLOCK alone), a card's
+  ADD CONTACT, a number's "Add as contact", `AddContactBox`,
+  `EditContactBox`, the Contacts box (main menu, Ctrl+J, `tg://contacts`,
+  `tg://new/contact`), `Data::Session`'s contact lists and
+  `ApiWrap::requestContacts`. The server's contact flag stays, as data: a
+  server-side contact's name updates are skipped, and the premium
+  inference reads it.
+  - *Pickers* built on `ContactsBoxController` (new group, add members,
+    call invites, a community's suggestions) list the people we have
+    private chats with, newest first: `PrivateChatUsers`, as Android's
+    `getPrivateChatUsers`. "Contacts loaded" was also the startup signal
+    for the dictionaries' download and the saved windows' batch resolve;
+    both wait for the main chat list now, or saved windows would never
+    reopen.
+  - *My Contacts* is offered nowhere. A stored one shows as Nobody and is
+    saved back with both exception lists until changed; "Who can find me
+    by my number" labels the server's contacts value Nobody. Folders have
+    one Private Chats type (both flags; a stored single flag is kept).
+    Reaction and poll vote notifications are one switch each, a stored My
+    Contacts reading as off.
+  - Gone too: "Contact joined Telegram", the birthday hints' "Only your
+    contacts...", the intro card's "Not a contact", the dead contacts'
+    birthday fetch in `PromoSuggestions`, 17 styles and 22 icons.
+  - Left: **Delete All Contacts** in Privacy and Security
+    (`contacts.getContacts`, then `deleteContacts` on everyone, and
+    `resetSaved`). Received cards still show, with Message, and VIEW opens
+    their details; bots asking for our number still get it.
+  - Export's "Contacts list" option is untouched: Android has no export,
+    so it is the user's call (asked 2026-12-07).
 
 Left on purpose, being different features: the **promoted / proxy-sponsor
 channel** (`Data::PromoSuggestions`, `help.getPromoData`,
@@ -606,9 +645,11 @@ own.
 
 Our strings live in `core/loogrigram_lang.cpp` as accessors (`GhostMode()`,
 the updater row, `TranscribeTrialsOver`, `PaidMessagesLocked`, the pinned
-messages pill's three), never as `lang.strings` keys — see "Never add or
-remove keys in `lang.strings`". Keys a removal leaves unused stay put
-(`lng_pinned_previous` did), so no salt is raised for them.
+messages pill's three, and the contacts removal's `DeleteAllContacts`,
+`DeleteAllContactsText`, `PrivacyPhoneNobodyFinds` and `PrivateChats`),
+never as `lang.strings` keys — see "Never add or remove keys in
+`lang.strings`". Keys a removal leaves unused stay put (`lng_pinned_previous`
+did, and the contacts removal's dozens), so no salt is raised for them.
 
 ---
 
