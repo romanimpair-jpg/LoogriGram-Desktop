@@ -97,6 +97,29 @@ see "Branding"); read back from the registry after the update, `tg` and
 `loogrigram.tg` open `app\LoogriGram.exe`. That one is the Latest
 release.
 
+**Security fixes, 2026-12-09, not built yet.** A CVE audit of both clients
+against upstream; the user asked for "all of the reasonably painless" fixes.
+- `0995cc52e4` ports upstream 7.2.9's fix for **CVE-2026-107181**: a tg://
+  link with a `;` in it injected records into the single-instance socket,
+  and an `interpret:` record made the app upload a local file - the tdata
+  keys, say - without asking. It reached us because tg:// is ours since
+  `gdf391a1`. The interpret helper and `build/updates.py` are deleted.
+- `d536700dd5` updates libraries (see "Frozen dependencies"): OpenSSL
+  3.5.10, FFmpeg n6.1.7, libheif 1.23.7, libde265 1.1.3, lcms2 2.20,
+  libjxl's brotli 1.2.1, and the libvpx and Qt 5 security patches from
+  later desktop-app/patches revisions. Its first build rebuilds those
+  stages, Qt 5 included.
+- `b62ff323e8` moves rlottie to desktop-app's `upstream-fixes` branch,
+  nine fixes; one matches ZDI-26-757 (CVE-2026-111105). The same day's
+  "Add some hardening." on the `tdesktop` branch conflicts with them in
+  three files and is not taken: merging them needs a repository to host
+  the result, or upstream's move to tlottie.
+
+Left for later, each a bigger change: Qt 6, the only way to fix the Qt 5.15
+CVEs we can reach (CVE-2026-116337, -8168, -16762, -101201); FFmpeg 8.1;
+the WebRTC M159 rebase; and upstream's hardening without CVE numbers
+(links, SVG, MTProto validation, 2026-10-23 onwards).
+
 ---
 
 ## Settled rules — do not re-litigate
@@ -758,6 +781,18 @@ days. So, since `dd0ea5658d`:
 - The store and `deps-msys2-20260908` are pre-releases with
   `--latest=false`; the in-app updater reads `/releases/latest` and never
   sees them.
+- **Changed on purpose for security (2026-12-09, `d536700dd5`)**, the user's
+  call: OpenSSL 3.2.1 -> 3.5.10, FFmpeg n6.1.6 -> n6.1.7, libheif 1.23.1 ->
+  1.23.7, libde265 1.1.1 -> 1.1.3, lcms2 2.16 -> 2.20, libjxl's brotli
+  1.2.0 -> 1.2.1 (its submodules are no longer shallow for it). The patches
+  stage stays at `c2cc44f` and overlays exactly two things from later
+  revisions: `libvpx/` from `4f7bfe7` (0007-0013, for our libvpx 1.14.1) and
+  qtbase_5.15.19 0048-0051 from `8b1791a`, the last revision with Qt 5
+  patches - not the rest of that revision, which carried unrelated Qt
+  changes. Each set was checked to apply to its exact sources, and
+  `ffmpeg.patch` applies unchanged to n6.1.7. `prepare.py` has no
+  cross-stage dependencies: tg_owt is not rebuilt, and relies on OpenSSL
+  keeping 3.x ABI-compatible, as upstream did.
 
 - **Everything else** (`eb81ed044d`, 2026-10-04), read from the logs of
   34206584631 and of `g7b24c5a` (run 35459450326): `runs-on:
