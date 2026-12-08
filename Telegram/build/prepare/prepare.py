@@ -455,10 +455,21 @@ if customRunCommand:
         finish(1)
     finish(0)
 
+# LoogriGram: security patches taken from later upstream revisions of this
+# repository (2026-12-09), the rest stays at the frozen c2cc44f. From
+# 4f7bfe7, libvpx 0007-0013 for our libvpx 1.14.1: VP9 reference and
+# superframe bounds, VP8 decoder flush, VP8 encoder init clean-up
+# (CVE-2025-5262), multi-resolution bounds, postprocessing allocation. From
+# 8b1791a, the last revision with Qt 5 patches, qtbase 0048-0051: XML
+# recursion in readElementText (CVE-2026-78253) and QDom destruction
+# (CVE-2026-19248), qUncompress allocation, dash expansion per render. Each
+# applies cleanly on the frozen set.
 stage('patches', """
     git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
+    git checkout 4f7bfe7f831859ab0d7e5955fda39acece29d783 -- libvpx
+    git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch
 mac:
     git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
     cd qt6_highsierra
@@ -641,8 +652,10 @@ mac:
     cmake --install build
 """)
 
+# LoogriGram: 3.5.10 LTS, as upstream (2026-12-09). 3.2 went out of support on
+# 2025-11-23 with about 49 CVEs open against 3.2.1; the build is unchanged.
 stage('openssl3', """
-    git clone -b openssl-3.2.1 https://github.com/openssl/openssl openssl3
+    git clone -b openssl-3.5.10 https://github.com/openssl/openssl openssl3
     cd openssl3
 win32:
     perl Configure no-shared no-tests debug-VC-WIN32 /FS
@@ -921,8 +934,10 @@ mac:
     cmake --install . --config MinSizeRel
 """)
 
+# LoogriGram: v1.1.3 for CVE-2026-88373 (2026-12-09). Upstream dropped
+# libde265 instead, decoding HEIC through FFmpeg 8.1.
 stage('libde265', """
-    git clone -b v1.1.1 https://github.com/strukturag/libde265.git
+    git clone -b v1.1.3 https://github.com/strukturag/libde265.git
     cd libde265
 win:
     cmake . ^
@@ -992,8 +1007,10 @@ mac:
     cmake --install build
 """)
 
+# LoogriGram: v1.23.7 (2026-12-09), the version upstream ships, for the 21
+# CVEs filed against 1.23.1 between September and December 2026.
 stage('libheif', """
-    git clone -b v1.23.1 https://github.com/strukturag/libheif.git
+    git clone -b v1.23.7 https://github.com/strukturag/libheif.git
     cd libheif
 win:
     %THIRDPARTY_DIR%\\msys64\\usr\\bin\\sed.exe -i 's/LIBHEIF_EXPORTS/LIBDE265_STATIC_BUILD/g' libheif/CMakeLists.txt
@@ -1052,9 +1069,17 @@ mac:
     cmake --install . --config MinSizeRel
 """)
 
+# LoogriGram: libjxl's own brotli moves from 1.2.0 to 1.2.1 for CVE-2026-111497
+# (2026-12-09), as upstream did in a8de5f928b - which is also why the
+# submodules are no longer shallow.
 stage('libjxl', """
-    git clone -b v0.12.0 --recursive --shallow-submodules https://github.com/libjxl/libjxl.git
+    git clone -b v0.12.0 --recursive https://github.com/libjxl/libjxl.git
     cd libjxl
+    cd third_party
+    cd brotli
+    git checkout v1.2.1
+    cd ..
+    cd ..
 """ + setVar("cmake_defines", """
     -DBUILD_SHARED_LIBS=OFF
     -DBUILD_TESTING=OFF
@@ -1157,8 +1182,9 @@ mac:
     make install
 """)
 
+# LoogriGram: lcms2.20, as upstream (2026-12-09), for CVE-2026-41254.
 stage('liblcms2', """
-    git clone -b lcms2.16 https://github.com/mm2/Little-CMS.git liblcms2
+    git clone -b lcms2.20 https://github.com/mm2/Little-CMS.git liblcms2
     cd liblcms2
 win:
 depends:python/Scripts/activate.bat
@@ -1200,8 +1226,11 @@ stage('regex', """
     git clone -b boost-1.83.0 https://github.com/boostorg/regex.git
 """)
 
+# LoogriGram: n6.1.7 (2026-12-09), the same branch: 673 fuzzing and security
+# fixes since n6.1.6, about 109 of them in decoders and demuxers we build. The
+# frozen ffmpeg.patch applies to it unchanged. Upstream moved to 8.1 instead.
 stage('ffmpeg', """
-    git clone -b n6.1.6 https://github.com/FFmpeg/FFmpeg.git ffmpeg
+    git clone -b n6.1.7 https://github.com/FFmpeg/FFmpeg.git ffmpeg
     cd ffmpeg
 win:
 depends:patches/ffmpeg.patch
