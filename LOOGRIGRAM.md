@@ -124,6 +124,19 @@ WebRTC M159 jump - 18 security and trust fixes on the same WebRTC, the pin
 upstream itself shipped before M159. Android's copy got the same fixes by
 hand (`7e99f624c`).
 
+**Upstream hardening, part 1, not built yet** (`953af9605b`): the 19 of
+upstream's fixes without CVE numbers that change nothing users see and
+applied to our tree as they were - 16 found by Anthropic's OSS Scanner -
+each marked with a `LoogriGram:` line naming its upstream commit. Still to
+do in this step: 12 more that conflict here and need porting by hand
+(`fa38a568e7` web-auth tokens, `005d704b02` + `28b5eb189c` FrameGenerator
+bounds, `0cbf790866` decoder use-after-free, `d8646f3c81` service message
+updates, `5be601e2ab`, `26d1e70e2d`, `f7351f7e7e`, `261b57a8d1`,
+`b9ea621e19`, `8a40d9403f`, `ed9579460e`); the ones inside `lib_ui`, which
+need a fork of it; and the visible ones, which are the user's call. Four
+more (`616c3c388f`, `a9dd0046a5`, `f308fcc998`, `902149b86e`) belong to the
+TON wallet, which we don't have.
+
 Left for later, each a bigger change, in the user's order: everything that
 needs a fork of one of Telegram's libraries to carry security commits
 (tgcalls' seven, rlottie's hardening, `lib_ui`'s), Android's prebuilt
