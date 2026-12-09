@@ -94,11 +94,13 @@ contacts removal followed as `gd49ecac` (above).
 **`gdf391a1`** (full build 47877536151, green, 2026-12-07) shipped tg://
 links registered under our own names, on every launch (`4666eabcc8`;
 see "Branding"); read back from the registry after the update, `tg` and
-`loogrigram.tg` open `app\LoogriGram.exe`. That one is the Latest
-release.
+`loogrigram.tg` open `app\LoogriGram.exe`. It was the Latest release until
+`g8b88960`, below.
 
-**Security fixes, 2026-12-09, not built yet.** A CVE audit of both clients
-against upstream; the user asked for "all of the reasonably painless" fixes.
+**Security fixes, 2026-12-09**, released as **`g8b88960`** (full build
+48183908086, green, 2h55m: it rebuilt the updated libraries and Qt 5). That
+one is the Latest release. A CVE audit of both clients against upstream; the
+user asked for "all of the reasonably painless" fixes.
 - `0995cc52e4` ports upstream 7.2.9's fix for **CVE-2026-107181**: a tg://
   link with a `;` in it injected records into the single-instance socket,
   and an `interpret:` record made the app upload a local file - the tdata
