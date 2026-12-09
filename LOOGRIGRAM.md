@@ -98,8 +98,8 @@ see "Branding"); read back from the registry after the update, `tg` and
 `g8b88960`, below.
 
 **Security fixes, 2026-12-09**, released as **`g8b88960`** (full build
-48183908086, green, 2h55m: it rebuilt the updated libraries and Qt 5). That
-one is the Latest release. A CVE audit of both clients against upstream; the
+48183908086, green, 2h55m: it rebuilt the updated libraries and Qt 5). It
+was the Latest release until `g42a8360`, below. A CVE audit of both clients against upstream; the
 user asked for "all of the reasonably painless" fixes.
 - `0995cc52e4` ports upstream 7.2.9's fix for **CVE-2026-107181**: a tg://
   link with a `;` in it injected records into the single-instance socket,
@@ -117,18 +117,19 @@ user asked for "all of the reasonably painless" fixes.
   three files and is not taken: merging them needs a repository to host
   the result, or upstream's move to tlottie.
 
-**WebRTC security fixes, 2026-12-09, not built yet**, one batch with
+**WebRTC security fixes, 2026-12-09**, released as **`g42a8360`** (full
+build 48269561289, green), the Latest release; one batch with
 Android's (parity; see "Settled rules" for the rule behind both):
 `3c6ba7ff72` moves tg_owt to `a9d098a`, upstream's last commit before its
 WebRTC M159 jump - 18 security and trust fixes on the same WebRTC, the pin
 upstream itself shipped before M159. Android's copy got the same fixes by
 hand (`7e99f624c`).
 
-**Upstream hardening, part 1, not built yet** (`953af9605b`): the 19 of
+**Upstream hardening, part 1, in full build 48278697515** (`953af9605b`): the 19 of
 upstream's fixes without CVE numbers that change nothing users see and
 applied to our tree as they were - 16 found by Anthropic's OSS Scanner -
 each marked with a `LoogriGram:` line naming its upstream commit.
-**Part 2, not built yet** (`1a5def6828`): five that conflicted, ported by
+**Part 2, in the same build** (`1a5def6828`): five that conflicted, ported by
 hand - service message updates (`d8646f3c81`), inline media frame sizes
 (`f7351f7e7e`) and the FrameGenerator chain behind video stickers
 (`4701791ae6`, `0c3edbd7f1`, `005d704b02`; upstream's performance refactor
