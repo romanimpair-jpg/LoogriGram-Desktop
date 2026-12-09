@@ -159,6 +159,31 @@ and reads handshake replies as their exact types. The other way, Android
 needed nothing for the service-message check (`d8646f3c81`): an edit there
 builds a new message object, typed by the message it carries.
 
+**Upstream hardening, part 3, not built yet** (`b75d880bff`): the visible
+fixes the user chose on 2026-12-09 - all ten offered but `40a6dbfccb`,
+whose content check runs only on Linux. Cherry-picked: `c3b0b02b68`,
+`e15f36a932`, `c67d345ae2`, `a96ec747d1`, `eaab67ee31`; ported by hand:
+`a04bb4d660`, `ee4fbc8f05`, `6bf2ed974b`, `83196be6ec` (the commit says
+how). Still owed from them: the `lib_ui` halves of `a04bb4d660` and of
+`6bf2ed974b` (`487fe9c`; its two helpers live in
+`iv_markdown_prepare_native_richtext.cpp` until `lib_ui` takes it), and
+`52e7023776`, the unusual-scheme confirmation that `a04bb4d660`'s
+`ui_integration` half refines. The README has had a Security section since
+(`dev` and `patches`). Android's counterparts: `c39be4ab7`.
+
+**Not looked at yet: 66 more scanner-found fixes.** Upstream's `dev` has
+109 commits crediting the OSS Scanner; on 2026-12-09, 66 of them appeared
+nowhere in these notes, the handoff or our commits (the first audit was in
+chat only). Among them: `2f2b4307fe` (invalid coordinates; only its helper
+is in, `f59e525cf1`), `98b4476dcc` (authenticate both ends of the
+single-instance socket), `52e7023776`, the Qt SVG patches `9e92714446` and
+`c0f9482030`, bidi controls in names (`31fe90fa79` and `lib_base`'s
+`3ac733b1d9`), download name checks (`c9680cda79`, `22da6216c8`,
+`f8ffc3d607`, `7d0548b9ba`), `3acb64cf48` (WPL playlists), `2e45b90b51`
+(homograph warnings), and some forty lifetime fixes for topics, messages
+and windows destroyed under the UI. `git log --grep='OSS Scanner'
+upstream/dev`, checked against this file, lists them again.
+
 Left for later, each a bigger change, in the user's order: everything that
 needs a fork of one of Telegram's libraries to carry security commits
 (tgcalls' seven, rlottie's hardening, `lib_ui`'s), Android's prebuilt
