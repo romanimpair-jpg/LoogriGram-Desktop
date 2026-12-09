@@ -141,10 +141,12 @@ base), `ed9579460e` (POSIX only), and four TON wallet ones (`616c3c388f`,
 `a9dd0046a5`, `f308fcc998`, `902149b86e`). Deferred, each needing newer
 upstream code first: `b9ea621e19` (CDN parts bound, on newer download
 scheduling) and `261b57a8d1` (media viewer image bounds, tied to a newer
-text recognition cache). Also open: our own updater reads the release list
-without a size bound (its download is capped at 512 MB) - low risk, GitHub
-over TLS - and the `lib_ui` fixes, which need a fork of it, and the visible
-ones, which are the user's call.
+text recognition cache). Our own updater read the release information and
+the download whole, the 512 MB cap applying only while unpacking; since
+`49a4b20373` (not built yet) they stop at 1 MB and 512 MB (Android's:
+`cd0a48bce`). Also
+open: the `lib_ui` fixes, which need a fork of it, and the visible ones,
+which are the user's call.
 
 Android's tgnet took the two MTProto reply checks that apply to it, and
 upstream Android's own tgnet security fixes from 13.0.0 to 13.4.4
