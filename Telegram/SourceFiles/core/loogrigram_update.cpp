@@ -66,6 +66,11 @@ constexpr auto kMinimumSize = 32 * 1024 * 1024;
 // memory.
 constexpr auto kMaximumSize = 512 * 1024 * 1024;
 
+// The release information is a few kilobytes. GitHub over TLS is trusted, but
+// neither reply is read into memory without a bound: the download stops at
+// kMaximumSize too, since the packed build can't be larger than the unpacked.
+constexpr auto kMaximumReleaseInfoSize = 1024 * 1024;
+
 constexpr auto kInflateChunk = 1024 * 1024;
 
 bool Started/* = false*/;
@@ -279,6 +284,11 @@ void DownloadAndApply(
 		&QNetworkReply::downloadProgress,
 		reply,
 		[=](qint64 ready, qint64 total) {
+			if (ready > kMaximumSize) {
+				LOG(("Update Error: download past %1 bytes.").arg(kMaximumSize));
+				reply->abort();
+				return;
+			}
 			// total is -1 while the length is unknown, and the asset is
 			// served through a redirect that may not carry one at all. The
 			// row shows a spinner without a percentage in that case, so
@@ -315,6 +325,17 @@ void CheckLatestRelease(not_null<State*> state, bool manual) {
 	state->state = UpdateState::Checking;
 
 	const auto reply = state->manager.get(PrepareRequest(kLatestReleaseUrl));
+	QObject::connect(
+		reply,
+		&QNetworkReply::downloadProgress,
+		reply,
+		[=](qint64 ready, qint64) {
+			if (ready > kMaximumReleaseInfoSize) {
+				LOG(("Update Error: release information past %1 bytes."
+					).arg(kMaximumReleaseInfoSize));
+				reply->abort();
+			}
+		});
 	QObject::connect(reply, &QNetworkReply::finished, reply, [=] {
 		reply->deleteLater();
 		if (reply->error() != QNetworkReply::NoError) {
