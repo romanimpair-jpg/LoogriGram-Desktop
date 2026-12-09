@@ -33,10 +33,13 @@ QString filedialogNextFilename(
 
 namespace File {
 
+[[nodiscard]] bool IsUrlSchemeAllowed(const QString &scheme);
+void ShowUnsupportedUrl();
+
 // Those functions are async wrappers to Platform::File::Unsafe* calls.
 void OpenUrl(const QString &url);
 void OpenEmailLink(const QString &email);
-void OpenWith(const QString &filepath);
+void OpenWith(const QString &filepath, Fn<void()> fallback);
 void Launch(const QString &filepath);
 void ShowInFolder(const QString &filepath);
 

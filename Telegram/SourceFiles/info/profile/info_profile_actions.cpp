@@ -1905,9 +1905,15 @@ void DetailsFiller::addMainApp(not_null<UserData*> user) {
 		lt_terms,
 		tr::lng_profile_open_app_terms(tr::url(url)),
 		tr::marked);
-	auto setup = [url](not_null<Ui::FlatLabel*> label) {
+	auto setup = [controller](not_null<Ui::FlatLabel*> label) {
 		label->setClickHandlerFilter([=](const auto &...) {
-			UrlClickHandler::Open(url);
+			// LoogriGram: The address is checked first (upstream
+			// 83196be6ec), ported 2026-12-09.
+			HiddenUrlClickHandler::OpenTranslated(
+				tr::lng_mini_apps_tos_url,
+				QVariant::fromValue(ClickHandlerContext{
+					.sessionWindow = controller,
+				}));
 			return false;
 		});
 	};
@@ -2467,7 +2473,12 @@ void ActionsFiller::addBotCommandActions(not_null<UserData*> user) {
 			}
 		}
 		if (!sendBotCommand(u"privacy"_q)) {
-			openUrl(tr::lng_profile_bot_privacy_url(tr::now));
+			// LoogriGram: The address is checked first (upstream
+			// 83196be6ec), ported 2026-12-09.
+			HiddenUrlClickHandler::OpenTranslatedWithIv(
+				&user->session(),
+				tr::lng_profile_bot_privacy_url,
+				makeOtherContext());
 		}
 	};
 	AddActionButton(

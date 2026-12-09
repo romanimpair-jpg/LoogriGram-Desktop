@@ -30,6 +30,11 @@ namespace InlineBots {
 struct WebViewContext;
 } // namespace InlineBots
 
+namespace tr {
+template <typename ...Tags>
+struct phrase;
+} // namespace tr
+
 namespace Main {
 class Session;
 } // namespace Main
@@ -74,6 +79,13 @@ public:
 	QString dragText() const override;
 
 	static void Open(QString url, QVariant context = {});
+	// LoogriGram: Upstream's, for links whose address comes from a
+	// translation (83196be6ec), ported 2026-12-09.
+	static void OpenTranslated(tr::phrase<> phrase, QVariant context = {});
+	static void OpenTranslatedWithIv(
+		not_null<Main::Session*> session,
+		tr::phrase<> phrase,
+		QVariant context = {});
 	void onClick(ClickContext context) const override {
 		const auto button = context.button;
 		if (button == Qt::LeftButton || button == Qt::MiddleButton) {

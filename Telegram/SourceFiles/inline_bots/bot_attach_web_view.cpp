@@ -2048,6 +2048,18 @@ void WebViewInstance::botVerifyAge(int age) {
 	}
 }
 
+// LoogriGram: Upstream's, so the terms link's address is checked first
+// (83196be6ec), ported 2026-12-09.
+void WebViewInstance::botOpenTermsOfService() {
+	HiddenUrlClickHandler::OpenTranslated(
+		tr::lng_mini_apps_tos_url,
+		QVariant::fromValue(ClickHandlerContext{
+			.sessionWindow = _context.controller,
+			.show = uiShow(),
+			.peer = _bot,
+		}));
+}
+
 void WebViewInstance::botOpenPrivacyPolicy() {
 	const auto bot = _bot;
 	const auto weak = _context.controller;
@@ -2098,7 +2110,12 @@ void WebViewInstance::botOpenPrivacyPolicy() {
 		}
 	}
 	if (!sendCommand()) {
-		openUrl(tr::lng_profile_bot_privacy_url(tr::now));
+		// LoogriGram: The address is checked first (upstream 83196be6ec),
+		// ported 2026-12-09.
+		HiddenUrlClickHandler::OpenTranslatedWithIv(
+			_session,
+			tr::lng_profile_bot_privacy_url,
+			makeOtherContext(false));
 	}
 }
 
