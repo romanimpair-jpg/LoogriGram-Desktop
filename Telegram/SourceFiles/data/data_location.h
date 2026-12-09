@@ -11,6 +11,11 @@ namespace Data {
 
 struct FileOrigin;
 
+// LoogriGram: Upstream's coordinate check from 2f2b4307fe, which the data
+// export's fix (0257b6f695) calls, ported 2026-12-09. The rest of that
+// commit is not taken yet.
+[[nodiscard]] bool ValidGeoCoordinates(float64 lat, float64 lon);
+
 class LocationPoint {
 public:
 	LocationPoint() = default;

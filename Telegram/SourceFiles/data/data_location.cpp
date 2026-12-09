@@ -10,6 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/image/image.h"
 #include "data/data_file_origin.h"
 
+#include <cmath>
+
 namespace Data {
 namespace {
 
@@ -19,6 +21,14 @@ namespace {
 }
 
 } // namespace
+
+// LoogriGram: See the header (upstream 2f2b4307fe), ported 2026-12-09.
+bool ValidGeoCoordinates(float64 lat, float64 lon) {
+	return std::isfinite(lat)
+		&& std::isfinite(lon)
+		&& (std::abs(lat) <= 90.)
+		&& (std::abs(lon) <= 180.);
+}
 
 LocationPoint::LocationPoint(const MTPDgeoPoint &point)
 : _lat(point.vlat().v)
