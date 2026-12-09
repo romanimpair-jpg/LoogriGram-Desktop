@@ -126,7 +126,7 @@ upstream itself shipped before M159. Android's copy got the same fixes by
 hand (`7e99f624c`).
 
 **Upstream hardening, part 1, released as `gf59e525`** (full build
-48322767559, green, the Latest release; `953af9605b`;
+48322767559, green; `953af9605b`;
 full build 48278697515 failed on `Data::ValidGeoCoordinates`, which
 `0257b6f695` calls and upstream added in `2f2b4307fe` - the helper alone is
 in `f59e525cf1`): the 19 of
@@ -160,7 +160,8 @@ and reads handshake replies as their exact types. The other way, Android
 needed nothing for the service-message check (`d8646f3c81`): an edit there
 builds a new message object, typed by the message it carries.
 
-**Upstream hardening, part 3, in full build 48389715382** (`b75d880bff`): the visible
+**Upstream hardening, part 3, released as `ga95453d`** (full build
+48389715382, green; `b75d880bff`): the visible
 fixes the user chose on 2026-12-09 - all ten offered but `40a6dbfccb`,
 whose content check runs only on Linux. Cherry-picked: `c3b0b02b68`,
 `e15f36a932`, `c67d345ae2`, `a96ec747d1`, `eaab67ee31`; ported by hand:
@@ -207,7 +208,7 @@ romanimpair-jpg, each with a default branch `loogrigram` that starts at the
 commit this tree pinned and takes upstream's fixes by `cherry-pick -x`, so
 each names its original. Checking upstream is a compare against the
 original's branch; never press GitHub's "Sync fork" on `loogrigram`, which
-would merge everything. Switched, in full build 48389715382: `d31b1b2dd0` (`lib_ui`
+would merge everything. Switched, released in `ga95453d`: `d31b1b2dd0` (`lib_ui`
 `fe967fe`, `lib_base` `87dc77c`) and `57bb8c2603` (`rlottie` `232e5b0`,
 `tgcalls` `8ea04d6`); their messages list what each carries and how the two
 hand merges went (`487fe9c` in `lib_ui`, and `rlottie`'s hardening onto
