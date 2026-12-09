@@ -118,14 +118,15 @@ user asked for "all of the reasonably painless" fixes.
   the result, or upstream's move to tlottie.
 
 **WebRTC security fixes, 2026-12-09**, released as **`g42a8360`** (full
-build 48269561289, green), the Latest release; one batch with
+build 48269561289, green); one batch with
 Android's (parity; see "Settled rules" for the rule behind both):
 `3c6ba7ff72` moves tg_owt to `a9d098a`, upstream's last commit before its
 WebRTC M159 jump - 18 security and trust fixes on the same WebRTC, the pin
 upstream itself shipped before M159. Android's copy got the same fixes by
 hand (`7e99f624c`).
 
-**Upstream hardening, part 1, in full build 48322767559** (`953af9605b`;
+**Upstream hardening, part 1, released as `gf59e525`** (full build
+48322767559, green, the Latest release; `953af9605b`;
 full build 48278697515 failed on `Data::ValidGeoCoordinates`, which
 `0257b6f695` calls and upstream added in `2f2b4307fe` - the helper alone is
 in `f59e525cf1`): the 19 of
@@ -146,7 +147,7 @@ upstream code first: `b9ea621e19` (CDN parts bound, on newer download
 scheduling) and `261b57a8d1` (media viewer image bounds, tied to a newer
 text recognition cache). Our own updater read the release information and
 the download whole, the 512 MB cap applying only while unpacking; since
-`49a4b20373` (not built yet) they stop at 1 MB and 512 MB (Android's:
+`49a4b20373` (released in `gf59e525`) they stop at 1 MB and 512 MB (Android's:
 `cd0a48bce`). Also
 open: the `lib_ui` fixes, which need a fork of it, and the visible ones,
 which are the user's call.
