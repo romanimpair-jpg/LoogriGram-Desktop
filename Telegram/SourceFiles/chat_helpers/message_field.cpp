@@ -77,9 +77,8 @@ constexpr auto kCodeLanguageLimit = 32;
 
 constexpr auto kLinkProtocols = {
     "http://",
-    "https://",
-    "tonsite://"
-};
+    "https://"
+}; // LoogriGram: no tonsite://, TON links are refused outright (the user, 2026-12-10).
 
 // For mention / custom emoji tags save and validate selfId,
 // ignore tags for different users.

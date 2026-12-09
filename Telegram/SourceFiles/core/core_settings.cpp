@@ -321,7 +321,7 @@ QByteArray Settings::serialize() const {
 		+ sizeof(qint32) // _dialogsNoChatWidthRatio
 		+ sizeof(qint32) // _systemUnlockEnabled
 		+ sizeof(qint32) // _weatherInCelsius
-		+ Serialize::bytearraySize(_tonsiteStorageToken)
+		+ Serialize::bytearraySize(QByteArray()) // LoogriGram: TON Sites token
 		+ sizeof(qint32) // _includeMutedCounterFolders
 		+ sizeof(qint32) // _chatFiltersHorizontal
 		+ sizeof(qint32) // _skipToastsInFocus
@@ -504,7 +504,7 @@ QByteArray Settings::serialize() const {
 				1000000))
 			<< qint32(_systemUnlockEnabled ? 1 : 0)
 			<< qint32(!_weatherInCelsius ? 0 : *_weatherInCelsius ? 1 : 2)
-			<< _tonsiteStorageToken
+			<< QByteArray() // LoogriGram: was the TON Sites storage token
 			<< qint32(_includeMutedCounterFolders ? 1 : 0)
 			<< qint32(_chatFiltersHorizontal.current() ? 1 : 0)
 			<< qint32(_skipToastsInFocus ? 1 : 0)
@@ -659,7 +659,9 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 	QString customFontFamily = _customFontFamily;
 	qint32 systemUnlockEnabled = _systemUnlockEnabled ? 1 : 0;
 	qint32 weatherInCelsius = !_weatherInCelsius ? 0 : *_weatherInCelsius ? 1 : 2;
-	QByteArray tonsiteStorageToken = _tonsiteStorageToken;
+	// LoogriGram: TON links are refused outright (the user, 2026-12-10); the
+	// TON Sites storage token is read past and written empty.
+	QByteArray tonsiteStorageToken;
 	qint32 ivZoom = _ivZoom.current();
 	qint32 skipToastsInFocus = _skipToastsInFocus ? 1 : 0;
 	qint32 recordVideoMessages = _recordVideoMessages ? 1 : 0;
@@ -1297,7 +1299,6 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 	_weatherInCelsius = !weatherInCelsius
 		? std::optional<bool>()
 		: (weatherInCelsius == 1);
-	_tonsiteStorageToken = tonsiteStorageToken;
 	_ivZoom = ivZoom;
 	_skipToastsInFocus = (skipToastsInFocus == 1);
 	_recordVideoMessages = (recordVideoMessages == 1);

@@ -1424,9 +1424,9 @@ bool WebViewInstance::botHandleLocalUri(QString uri, bool keepOpen) {
 	const auto local = Core::TryConvertUrlToLocal(uri);
 	if (Core::InternalPassportOrOAuthLink(local)) {
 		return true;
-	} else if (!local.startsWith(u"tg://"_q, Qt::CaseInsensitive)
-		&& !local.startsWith(u"tonsite://"_q, Qt::CaseInsensitive)
-		&& !local.startsWith(u"ton://"_q, Qt::CaseInsensitive)) {
+	} else if (!local.startsWith(u"tg://"_q, Qt::CaseInsensitive)) {
+		// LoogriGram: a Mini App's ton:// and tonsite:// links are not ours
+		// to handle: TON links are refused outright (the user, 2026-12-10).
 		return false;
 	}
 	const auto bot = _bot;

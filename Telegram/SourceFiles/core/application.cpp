@@ -1165,10 +1165,7 @@ void Application::checkStartUrls() {
 		cRefStartUrls() = ranges::views::all(
 			cRefStartUrls()
 		) | ranges::views::filter([&](const QUrl &url) {
-			if (url.scheme() == u"tonsite"_q) {
-				iv().showTonSite(url.toString(), {});
-				return false;
-			} else if (_lastActivePrimaryWindow) {
+			if (_lastActivePrimaryWindow) {
 				const auto local = TryConvertUrlToLocal(url.toString());
 				return !openLocalUrl(local, {});
 			}
@@ -1943,17 +1940,21 @@ void Application::RegisterUrlScheme() {
 		? u"-workdir \"%1\""_q.arg(cWorkingDir())
 		: QString();
 
-	// LoogriGram: our own ProgIDs (loogrigram.tg, loogrigram.tonsite) and
+	// LoogriGram: our own ProgID (loogrigram.tg) and
 	// Capabilities key (Software\LoogriGram). Upstream's tdesktop.* and
 	// Software\TelegramDesktop (the Qt application name, still upstream's)
 	// are an official client's too: whichever of the two registered last
 	// took both entries, so Windows' default apps could not hand these
 	// links to LoogriGram.
-	base::Platform::RegisterUrlScheme(base::Platform::UrlSchemeDescriptor{
+	// LoogriGram: TON links are refused outright (the user, 2026-12-10). An
+	// earlier build registered tonsite:// to us; it is taken back first,
+	// as unregistering also drops the Software\LoogriGram key that the tg
+	// registration below writes again. Once it is gone, this only checks.
+	base::Platform::UnregisterUrlScheme(base::Platform::UrlSchemeDescriptor{
 		.executable = Platform::ExecutablePathForShortcuts(),
 		.arguments = arguments,
-		.protocol = u"tg"_q,
-		.protocolName = u"Telegram Link"_q,
+		.protocol = u"tonsite"_q,
+		.protocolName = u"TonSite Link"_q,
 		.shortAppName = u"loogrigram"_q,
 		.longAppName = AppName.utf16(),
 		.displayAppName = AppName.utf16(),
@@ -1963,8 +1964,8 @@ void Application::RegisterUrlScheme() {
 	base::Platform::RegisterUrlScheme(base::Platform::UrlSchemeDescriptor{
 		.executable = Platform::ExecutablePathForShortcuts(),
 		.arguments = arguments,
-		.protocol = u"tonsite"_q,
-		.protocolName = u"TonSite Link"_q,
+		.protocol = u"tg"_q,
+		.protocolName = u"Telegram Link"_q,
 		.shortAppName = u"loogrigram"_q,
 		.longAppName = AppName.utf16(),
 		.displayAppName = AppName.utf16(),

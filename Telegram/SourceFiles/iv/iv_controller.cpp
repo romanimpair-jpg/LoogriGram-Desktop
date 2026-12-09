@@ -35,73 +35,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <string>
 
-#include <ada.h>
-
 namespace Iv {
 namespace {
 
 constexpr auto kZoomStep = int(10);
-
-[[nodiscard]] QString TonsiteToHttps(QString value) {
-	const auto ChangeHost = [](QString tonsite) {
-		const auto fake = "http://" + tonsite.toStdString();
-		const auto parsed = ada::parse<ada::url>(fake);
-		if (!parsed) {
-			return QString();
-		}
-		tonsite = QString::fromStdString(parsed->get_hostname());
-		tonsite = tonsite.replace('-', "-h");
-		tonsite = tonsite.replace('.', "-d");
-		return tonsite + ".magic.org";
-	};
-	const auto prefix = u"tonsite://"_q;
-	if (!value.toLower().startsWith(prefix)) {
-		return QString();
-	}
-	const auto part = value.mid(prefix.size());
-	const auto split = part.indexOf('/');
-	const auto host = ChangeHost((split < 0) ? part : part.left(split));
-	if (host.isEmpty()) {
-		return QString();
-	}
-	return "https://" + host + ((split < 0) ? u"/"_q : part.mid(split));
-}
-
-[[nodiscard]] QString HttpsToTonsite(QString value) {
-	const auto ChangeHost = [](QString https) {
-		const auto dot = https.indexOf('.');
-		if (dot < 0 || https.mid(dot).toLower() != u".magic.org"_q) {
-			return QString();
-		}
-		https = https.mid(0, dot);
-		https = https.replace("-d", ".");
-		https = https.replace("-h", "-");
-		auto parts = https.split('.');
-		for (auto &part : parts) {
-			if (part.startsWith(u"xn--"_q)) {
-				const auto utf8 = part.mid(4).toStdString();
-				auto out = std::u32string();
-				if (ada::idna::punycode_to_utf32(utf8, out)) {
-					part = QString::fromUcs4(out.data(), out.size());
-				}
-			}
-		}
-		return parts.join('.');
-	};
-	const auto prefix = u"https://"_q;
-	if (!value.toLower().startsWith(prefix)) {
-		return value;
-	}
-	const auto part = value.mid(prefix.size());
-	const auto split = part.indexOf('/');
-	const auto host = ChangeHost((split < 0) ? part : part.left(split));
-	if (host.isEmpty()) {
-		return value;
-	}
-	return "tonsite://"
-		+ host
-		+ ((split < 0) ? u"/"_q : part.mid(split));
-}
 
 } // namespace
 
@@ -145,33 +82,6 @@ void Controller::updateTitleGeometry(int newWidth) const {
 	if (_forward) {
 		_forward->moveToLeft(_back ? _back->width() : 0, 0);
 	}
-}
-
-bool Controller::IsGoodTonSiteUrl(const QString &uri) {
-	return !TonsiteToHttps(uri).isEmpty();
-}
-
-void Controller::showTonSite(
-		const Webview::StorageId &storageId,
-		QString uri) {
-	const auto url = TonsiteToHttps(uri);
-	Assert(!url.isEmpty());
-
-	if (!_webview) {
-		createWebview(storageId);
-	}
-	if (_webview && _webview->widget()) {
-		_webview->navigate(url);
-		activate();
-	}
-	_url = url;
-	_subtitleText = _url.value(
-	) | rpl::filter([=](const QString &url) {
-		return !url.isEmpty() && url != u"about:blank"_q;
-	}) | rpl::map([=](QString value) {
-		return HttpsToTonsite(value);
-	});
-	_windowTitleText = _subtitleText.value();
 }
 
 void Controller::createWindow() {
@@ -346,8 +256,9 @@ void Controller::createWebview(const Webview::StorageId &storageId) {
 	raw->setNavigationStartHandler([=](const QString &uri, bool newWindow) {
 		Q_UNUSED(newWindow);
 
-		if (uri == u"about:blank"_q
-			|| QUrl(uri).host().toLower().endsWith(u".magic.org"_q)) {
+		// LoogriGram: TON links are refused outright (the user, 2026-12-10): no
+		// TON Site loads here through its .magic.org proxy hosts.
+		if (uri == u"about:blank"_q) {
 			return true;
 		}
 		_events.fire({ .type = Event::Type::OpenLink, .url = uri });

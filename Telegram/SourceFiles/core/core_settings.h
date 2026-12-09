@@ -954,12 +954,6 @@ public:
 		_weatherInCelsius = value;
 	}
 
-	[[nodiscard]] QByteArray tonsiteStorageToken() const {
-		return _tonsiteStorageToken;
-	}
-	void setTonsiteStorageToken(const QByteArray &value) {
-		_tonsiteStorageToken = value;
-	}
 
 	[[nodiscard]] int ivZoom() const;
 	[[nodiscard]] rpl::producer<int> ivZoomValue() const;
@@ -1183,7 +1177,6 @@ private:
 	QString _customFontFamily;
 	bool _systemUnlockEnabled = false;
 	std::optional<bool> _weatherInCelsius;
-	QByteArray _tonsiteStorageToken;
 	rpl::variable<int> _ivZoom = 0;
 	Media::VideoQuality _videoQuality;
 	rpl::variable<bool> _chatFiltersHorizontal = false;

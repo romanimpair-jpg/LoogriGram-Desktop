@@ -3547,20 +3547,6 @@ bool Account::decrypt(
 	return true;
 }
 
-Webview::StorageId TonSiteStorageId() {
-	auto result = Webview::StorageId{
-		.path = BaseGlobalPath() + u"webview-tonsite"_q,
-		.token = Core::App().settings().tonsiteStorageToken(),
-	};
-	if (result.token.isEmpty()) {
-		result.token = QByteArray::fromStdString(
-			Webview::GenerateStorageToken());
-		Core::App().settings().setTonsiteStorageToken(result.token);
-		Core::App().saveSettingsDelayed();
-	}
-	return result;
-}
-
 void Account::clearPref(std::string_view key) {
 	const auto i = _prefs.find(QByteArray(key.data(), key.size()));
 	if (i == end(_prefs)) {

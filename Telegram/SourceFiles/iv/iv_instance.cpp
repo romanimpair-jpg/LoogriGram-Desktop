@@ -381,39 +381,6 @@ private:
 
 };
 
-class TonSite final : public base::has_weak_ptr {
-public:
-	TonSite(not_null<Delegate*> delegate, QString uri);
-
-	[[nodiscard]] bool active() const;
-
-	void moveTo(QString uri);
-
-	void minimize();
-
-	[[nodiscard]] rpl::producer<Controller::Event> events() const {
-		return _events.events();
-	}
-
-	[[nodiscard]] rpl::lifetime &lifetime() {
-		return _lifetime;
-	}
-
-private:
-	void createController();
-
-	void showWindowed();
-
-	const not_null<Delegate*> _delegate;
-	QString _uri;
-	std::unique_ptr<Controller> _controller;
-
-	rpl::event_stream<Controller::Event> _events;
-
-	rpl::lifetime _lifetime;
-
-};
-
 Shown::Shown(
 	not_null<Delegate*> delegate,
 	not_null<Main::Session*> session,
@@ -671,43 +638,6 @@ void Shown::minimize() {
 	}
 }
 
-TonSite::TonSite(not_null<Delegate*> delegate, QString uri)
-: _delegate(delegate)
-, _uri(uri) {
-	showWindowed();
-}
-
-void TonSite::createController() {
-	Expects(!_controller);
-
-	_controller = std::make_unique<Controller>(_delegate);
-
-	_controller->events(
-	) | rpl::start_to_stream(_events, _controller->lifetime());
-}
-
-void TonSite::showWindowed() {
-	if (!_controller) {
-		createController();
-	}
-
-	_controller->showTonSite(Storage::TonSiteStorageId(), _uri);
-}
-
-bool TonSite::active() const {
-	return _controller && _controller->active();
-}
-
-void TonSite::moveTo(QString uri) {
-	_controller->showTonSite({}, uri);
-}
-
-void TonSite::minimize() {
-	if (_controller) {
-		_controller->minimize();
-	}
-}
-
 Instance::Instance(not_null<Delegate*> delegate) : _delegate(delegate) {
 }
 
@@ -775,7 +705,6 @@ void Instance::showOpenedPage(
 		const auto lower = event.url.toLower();
 		const auto urlChecked = lower.startsWith("http://")
 			|| lower.startsWith("https://");
-		const auto tonsite = lower.startsWith("tonsite://");
 		switch (event.type) {
 		case Type::Close:
 			destroyLater(base::take(_shown));
@@ -790,11 +719,11 @@ void Instance::showOpenedPage(
 			processJoinChannel(event.context);
 			break;
 		case Type::OpenLinkExternal:
+			// LoogriGram: TON links are refused outright (the user, 2026-12-10): a
+			// tonsite:// address no longer opens TON Sites.
 			if (urlChecked) {
 				File::OpenUrl(event.url);
 				closeLegacyWindows();
-			} else if (tonsite) {
-				showTonSite(event.url);
 			}
 			break;
 		case Type::OpenMedia:
@@ -836,10 +765,7 @@ void Instance::showOpenedPage(
 			break;
 		case Type::OpenPage:
 		case Type::OpenLink: {
-			if (tonsite) {
-				showTonSite(event.url);
-				break;
-			} else if (!urlChecked) {
+			if (!urlChecked) {
 				break;
 			}
 			const auto session = _shownSession;
@@ -1167,54 +1093,6 @@ void Instance::openWithIvPreferred(
 	}).fail([=] {
 		finish(nullptr);
 	}).send();
-}
-
-void Instance::showTonSite(
-		const QString &uri,
-		QVariant context) {
-	if (!Controller::IsGoodTonSiteUrl(uri)) {
-		Ui::Toast::Show(tr::lng_iv_not_supported(tr::now));
-		return;
-	} else if (Platform::IsMac()) {
-		// Otherwise IV is not visible under the media viewer.
-		Core::App().hideMediaView();
-	}
-	if (_tonSite) {
-		_tonSite->moveTo(uri);
-		return;
-	}
-	_tonSite = std::make_unique<TonSite>(_delegate, uri);
-	_tonSite->events() | rpl::on_next([=](Controller::Event event) {
-		using Type = Controller::Event::Type;
-		const auto lower = event.url.toLower();
-		const auto urlChecked = lower.startsWith("http://")
-			|| lower.startsWith("https://");
-		const auto tonsite = lower.startsWith("tonsite://");
-		switch (event.type) {
-		case Type::Close:
-			destroyLater(base::take(_tonSite));
-			break;
-		case Type::Quit:
-			Shortcuts::Launch(Shortcuts::Command::Quit);
-			break;
-		case Type::OpenLinkExternal:
-			if (urlChecked) {
-				File::OpenUrl(event.url);
-				closeLegacyWindows();
-			} else if (tonsite) {
-				showTonSite(event.url);
-			}
-			break;
-		case Type::OpenPage:
-		case Type::OpenLink:
-			if (urlChecked) {
-				UrlClickHandler::Open(event.url);
-			} else if (tonsite) {
-				showTonSite(event.url);
-			}
-			break;
-		}
-	}, _tonSite->lifetime());
 }
 
 Instance::RichMessageGeneration Instance::CaptureRichMessageGeneration(
@@ -1788,9 +1666,6 @@ bool Instance::closeActive() {
 	if (_shown && _shown->active()) {
 		destroyLater(base::take(_shown));
 		return true;
-	} else if (_tonSite && _tonSite->active()) {
-		destroyLater(base::take(_tonSite));
-		return true;
 	}
 	const auto key = activeMarkdownKey();
 	if (key.isEmpty()) {
@@ -1804,9 +1679,6 @@ bool Instance::minimizeActive() {
 	if (_shown && _shown->active()) {
 		_shown->minimize();
 		return true;
-	} else if (_tonSite && _tonSite->active()) {
-		_tonSite->minimize();
-		return true;
 	}
 	const auto i = _markdowns.find(activeMarkdownKey());
 	if (i == end(_markdowns)) {
@@ -1818,7 +1690,6 @@ bool Instance::minimizeActive() {
 
 void Instance::closeLegacyWindows() {
 	destroyLater(base::take(_shown));
-	destroyLater(base::take(_tonSite));
 }
 
 void Instance::closeAll() {

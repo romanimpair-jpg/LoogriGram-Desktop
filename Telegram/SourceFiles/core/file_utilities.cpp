@@ -136,6 +136,7 @@ namespace File {
 // a04bb4d660), ported 2026-12-09. Its lib_ui half, which keeps such links
 // out of the message field, waits for lib_ui; its refinement of the
 // confirmation for unusual schemes needs 52e7023776, not taken.
+// LoogriGram: no ton or tonsite in the list: TON links are refused outright (the user, 2026-12-10).
 bool IsUrlSchemeAllowed(const QString &scheme) {
 	static const auto kSchemes = std::array{
 		u"http"_q,
@@ -145,8 +146,6 @@ bool IsUrlSchemeAllowed(const QString &scheme) {
 		u"mailto"_q,
 		u"tel"_q,
 		u"tg"_q,
-		u"ton"_q,
-		u"tonsite"_q,
 	};
 	if (ranges::contains(kSchemes, scheme)) {
 		return true;

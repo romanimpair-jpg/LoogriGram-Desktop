@@ -1550,6 +1550,7 @@ const std::vector<LocalUrlHandler> &InternalUrlHandlers() {
 	return Result;
 }
 
+// LoogriGram: a .ton address no longer becomes a tonsite:// one: TON links are refused outright (the user, 2026-12-10).
 QString TryConvertUrlToLocal(QString url) {
 	if (url.size() > 8192) {
 		url = url.mid(0, 8192);
@@ -1557,13 +1558,6 @@ QString TryConvertUrlToLocal(QString url) {
 
 	using namespace qthelp;
 	auto matchOptions = RegExOption::CaseInsensitive;
-	auto tonsiteMatch = (url.indexOf(u".ton") >= 0)
-		? regex_match(u"^(https?://)?[^/@:]+\\.ton($|/)"_q, url, matchOptions)
-		: RegularExpressionMatch(QRegularExpressionMatch());
-	if (tonsiteMatch) {
-		const auto protocol = tonsiteMatch->captured(1);
-		return u"tonsite://"_q + url.mid(protocol.size());
-	}
 	auto subdomainMatch = regex_match(u"^(https?://)?([a-zA-Z0-9\\_]+)\\.t\\.me(/\\d+)?/?(\\?.+)?"_q, url, matchOptions);
 	if (subdomainMatch) {
 		const auto name = subdomainMatch->captured(2);

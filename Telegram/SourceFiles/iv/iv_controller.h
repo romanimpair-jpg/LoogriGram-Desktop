@@ -49,8 +49,6 @@ public:
 		uint64 webpageId = 0;
 	};
 
-	[[nodiscard]] static bool IsGoodTonSiteUrl(const QString &uri);
-	void showTonSite(const Webview::StorageId &storageId, QString uri);
 
 	[[nodiscard]] bool active() const;
 	void minimize();

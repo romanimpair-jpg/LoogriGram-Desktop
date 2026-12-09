@@ -35,7 +35,6 @@ class Data;
 struct RichPage;
 class RichMessageHtmlExport;
 class Shown;
-class TonSite;
 
 class Instance final : public base::has_weak_ptr {
 public:
@@ -66,9 +65,6 @@ public:
 		QString uri,
 		QVariant context = {});
 
-	void showTonSite(
-		const QString &uri,
-		QVariant context = {});
 
 	void showRichMessage(
 		not_null<Window::SessionController*> controller,
@@ -228,7 +224,6 @@ private:
 		not_null<Main::Session*>,
 		base::flat_set<mtpRequestId>> _inPageRequested;
 
-	std::unique_ptr<TonSite> _tonSite;
 
 	struct MarkdownBinding {
 		Main::Session *session = nullptr;
