@@ -184,11 +184,29 @@ single-instance socket), `52e7023776`, the Qt SVG patches `9e92714446` and
 and windows destroyed under the UI. `git log --grep='OSS Scanner'
 upstream/dev`, checked against this file, lists them again.
 
-Left for later, each a bigger change, in the user's order: everything that
-needs a fork of one of Telegram's libraries to carry security commits
-(tgcalls' seven, rlottie's hardening, `lib_ui`'s), Android's prebuilt
-FFmpeg, libvpx and dav1d, upstream's hardening without CVE numbers (links,
-SVG, MTProto validation, 2026-10-23 onwards), FFmpeg 8.1, the WebRTC M159
+**Our library forks** (the user's choice, 2026-12-09): Telegram's own
+libraries publish no versions - one running line each, moved in step with
+the app - so a later commit brings everything before it (`lib_ui` 177
+commits past our pin, with "Removed custom Painter subclass" among them;
+`tgcalls` 135, WebRTC M159 included). To carry only security commits,
+`lib_ui`, `lib_base`, `tgcalls` and `rlottie` are forked under
+romanimpair-jpg, each with a default branch `loogrigram` that starts at the
+commit this tree pinned and takes upstream's fixes by `cherry-pick -x`, so
+each names its original. Checking upstream is a compare against the
+original's branch; never press GitHub's "Sync fork" on `loogrigram`, which
+would merge everything. Not switched yet: `.gitmodules` still points at the
+originals, and the branches still equal the pins. To carry: `lib_ui`'s
+`487fe9c` (with `6bf2ed974b`: then the two helpers in
+`iv_markdown_prepare_native_richtext.cpp` go), `1f7f544` (`a04bb4d660`),
+`a3e16c3` (`92fa257eb3`), `9323a39` (`ce8746ec44`), `1b30b82`
+(`2d4fa15e8f`), `7a45890` and `e3f1dcd` with their app halves (`10963ea02a`,
+`38ef4fc342`, neither taken yet); `lib_base`'s `42a0e5d` (`3ac733b1d9`);
+`rlottie`'s "Add some hardening." (`153d989809`, conflicting with
+`upstream-fixes` in three files); `tgcalls`' security commits, to be listed
+from its 135 - and the same `tgcalls` fixes into Android's own copy.
+
+Left for later, each a bigger change, in the user's order: the 66
+scanner-found fixes not looked at yet (above), FFmpeg 8.1, the WebRTC M159
 rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201).
 
