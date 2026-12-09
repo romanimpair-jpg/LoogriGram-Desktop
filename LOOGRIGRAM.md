@@ -183,12 +183,13 @@ here, and every one is now accounted for:
   desktop-app's qtsvg_5.15.19 dash bound, which makes the next build
   rebuild Qt, and two `lib_ui` fixes in our fork), and `lib_base`'s bidi fix
   in its fork. Not built yet.
-- Not applicable (7): `827457d51d`, `7b8f55e7db`, `2ac1efdf69` (emoji
+- Not applicable (8): `827457d51d`, `7b8f55e7db`, `2ac1efdf69` (emoji
   interactions, paid media and stories are deleted), `98b4476dcc` (its
   Windows check is a stub; the fix is Linux's), `8d2f3a37b6` (Linux),
-  `63a1831728` (scanner tooling), `c0f9482030` (SVG filters, Qt 6 only).
-- Visible, the user's call (5): `52e7023776` (confirm unusual URL schemes),
-  `3acb64cf48` (warn before WPL playlists), `2e45b90b51` (a homograph
+  `63a1831728` (scanner tooling), `c0f9482030` (SVG filters, Qt 6 only),
+  `3acb64cf48` (Windows already warned before WPL playlists).
+- Visible, the user's call (4): `52e7023776` (confirm unusual URL schemes),
+  `2e45b90b51` (a homograph
   warning for rich links), `3b8baf09ba` (the bad-proxy notice becomes a
   question, so dismissing it keeps the proxy), `c6eff0c525` (a Mini App's
   `ton://` links need a click; under the money rule they might rather be
@@ -216,7 +217,7 @@ forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
 
-Left for later, each a bigger change, in the user's order: the five
+Left for later, each a bigger change, in the user's order: the four
 visible audit fixes (above), FFmpeg 8.1, the WebRTC M159
 rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201).
