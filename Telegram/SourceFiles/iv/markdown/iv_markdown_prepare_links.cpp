@@ -212,6 +212,13 @@ void FinalizePreparedUrlLink(
 			&& link->entityType != EntityType::Email)) {
 		return;
 	}
+	// LoogriGram: Preserve homograph warnings for prepared rich links
+	// (upstream 2e45b90b51), ported 2026-12-10.
+	if (link->entityType == EntityType::Url
+		&& UrlClickHandler::IsSuspicious(renderedText.toString())) {
+		link->entityType = EntityType::CustomUrl;
+		return;
+	}
 	if (renderedText == QStringView(ExternalLinkDisplayText(*link))) {
 		return;
 	}

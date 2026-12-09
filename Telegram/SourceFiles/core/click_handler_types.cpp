@@ -99,8 +99,13 @@ constexpr auto kReminderSetToastDuration = 4 * crl::time(1000);
 		: Lang::GetOriginalValue(phrase.base);
 }
 
+// LoogriGram: Confirm unusual URL schemes before opening them (upstream
+// 52e7023776, there with a context our version lacks), ported 2026-12-10.
 [[nodiscard]] bool HiddenUrlRequiresConfirmation(const QUrl &url) {
-	return UrlRequiresConfirmation(url) || IsTelegramShortLinkHost(url);
+	const auto scheme = url.scheme().toLower();
+	return (scheme != u"https"_q && scheme != u"http"_q)
+		|| UrlRequiresConfirmation(url)
+		|| IsTelegramShortLinkHost(url);
 }
 
 [[nodiscard]] bool RequiresConfirmationAfterIvFallback(const QUrl &url) {

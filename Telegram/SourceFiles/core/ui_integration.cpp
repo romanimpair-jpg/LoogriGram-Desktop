@@ -112,6 +112,21 @@ const auto kBadPrefix = u"http://"_q;
 	return true;
 }
 
+[[nodiscard]] bool SchemeRequiresConfirmation(const QString &url) {
+	if (UrlClickHandler::IsEmail(url)) {
+		return false;
+	}
+	const auto opened = UrlClickHandler::EncodeForOpening(url);
+	const auto scheme = opened.left(opened.indexOf(':')).toLower();
+	// LoogriGram: Confirm unusual URL schemes before opening them (upstream
+	// 52e7023776), ported 2026-12-10, with a04bb4d660's refinement: the
+	// list is IsUrlSchemeAllowed's, and mailto and tel ask as well.
+	return !opened.startsWith(u"tc://"_q, Qt::CaseInsensitive)
+		&& (!File::IsUrlSchemeAllowed(scheme)
+			|| scheme == u"mailto"_q
+			|| scheme == u"tel"_q);
+}
+
 [[nodiscard]] QString OpenGLCheckFilePath() {
 	return cWorkingDir() + "tdata/opengl_crash_check";
 }
@@ -353,7 +368,8 @@ std::shared_ptr<ClickHandler> UiIntegration::createLinkHandler(
 			return nullptr;
 		}
 		return (!data.data.isEmpty()
-			&& UrlClickHandler::IsSuspicious(data.data))
+			&& (UrlClickHandler::IsSuspicious(data.data)
+				|| SchemeRequiresConfirmation(data.data)))
 			? std::make_shared<HiddenUrlClickHandler>(data.data)
 			: Integration::createLinkHandler(data, context);
 
