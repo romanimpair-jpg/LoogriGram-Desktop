@@ -125,7 +125,10 @@ WebRTC M159 jump - 18 security and trust fixes on the same WebRTC, the pin
 upstream itself shipped before M159. Android's copy got the same fixes by
 hand (`7e99f624c`).
 
-**Upstream hardening, part 1, in full build 48278697515** (`953af9605b`): the 19 of
+**Upstream hardening, part 1, in full build 48322767559** (`953af9605b`;
+full build 48278697515 failed on `Data::ValidGeoCoordinates`, which
+`0257b6f695` calls and upstream added in `2f2b4307fe` - the helper alone is
+in `f59e525cf1`): the 19 of
 upstream's fixes without CVE numbers that change nothing users see and
 applied to our tree as they were - 16 found by Anthropic's OSS Scanner -
 each marked with a `LoogriGram:` line naming its upstream commit.
