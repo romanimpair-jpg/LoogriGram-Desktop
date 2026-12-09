@@ -185,6 +185,7 @@ bool KeepCompiledString(const QByteArray &key) {
 		"lng_new_version_wrap"sv,
 		"lng_no_mic_permission"sv,
 		"lng_open_from_tray"sv,
+		"lng_open_link_unsupported"sv,
 		"lng_outdated_now"sv,
 		"lng_outdated_soon"sv,
 		"lng_passcode_about"sv,

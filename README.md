@@ -59,7 +59,7 @@ One switch in the main menu, next to Night Mode.
 
 Security fixes from newer Telegram releases are carried over without the rest of those releases. Most change nothing you'd notice. These do:
 
-- Links to files on your computer, and links of kinds Telegram doesn't open, are refused with "Telegram can't open this link." instead of being handed to Windows.
+- Links to files on your computer, and links of kinds Telegram doesn't open, are refused with "LoogriGram can't open this link." instead of being handed to Windows.
 - A link whose text doesn't show where it leads asks before opening in more places: in Shared Links, in Instant View when the page falls back to the browser, and where its text is drawn as a date or an emoji.
 - A notification's reply box closes when the app locks with your passcode, and replies are refused until you unlock.
 - A link with an unusual scheme (`mailto:`, `tel:` and the like) asks before opening, and so does a link in rich text whose address mixes alphabets.
