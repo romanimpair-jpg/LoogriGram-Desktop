@@ -717,8 +717,10 @@ void Inner::switchPm() {
 		});
 	} else {
 		_inlineBot->botInfo->startToken = _switchPmStartToken;
-		_inlineBot->botInfo->inlineReturnTo
-			= _controller->dialogsEntryStateCurrent();
+		// LoogriGram: Expire inline bot return targets when their topic dies
+		// (upstream d60537a703), ported 2026-12-10.
+		_inlineBot->botInfo->setInlineReturnTo(
+			_controller->dialogsEntryStateCurrent());
 		_controller->showPeerHistory(
 			_inlineBot,
 			Window::SectionShow::Way::ClearStack,

@@ -107,6 +107,17 @@ std::unique_ptr<Data::Forum> BotInfo::takeForumData() {
 	return nullptr;
 }
 
+// LoogriGram: Expire inline bot return targets when their topic dies
+// (upstream d60537a703), ported 2026-12-10.
+void BotInfo::setInlineReturnTo(Dialogs::EntryState state) {
+	_inlineReturnThread = state.key.thread();
+	_inlineReturnTo = std::move(state);
+}
+
+Dialogs::EntryState BotInfo::inlineReturnTo() const {
+	return _inlineReturnThread ? _inlineReturnTo : Dialogs::EntryState();
+}
+
 Data::LastseenStatus LastseenFromMTP(
 		const MTPUserStatus &status,
 		Data::LastseenStatus currentStatus) {

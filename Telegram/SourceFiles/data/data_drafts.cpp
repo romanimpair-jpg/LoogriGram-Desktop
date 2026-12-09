@@ -178,7 +178,10 @@ void ClearPeerCloudDraft(
 }
 
 void SetChatLinkDraft(not_null<PeerData*> peer, TextWithEntities draft) {
-	static const auto kInlineStart = QRegularExpression("^@[a-zA-Z0-9_]");
+	// LoogriGram: Check inline link prefixes after dropped placeholders
+	// (upstream d503d60dc8), ported 2026-12-10.
+	static const auto kInlineStart = QRegularExpression(
+		u"^\\x{FFFC}*@\\x{FFFC}*[a-zA-Z0-9_]"_q);
 	if (kInlineStart.match(draft.text).hasMatch()) {
 		draft = TextWithEntities().append(' ').append(std::move(draft));
 	}

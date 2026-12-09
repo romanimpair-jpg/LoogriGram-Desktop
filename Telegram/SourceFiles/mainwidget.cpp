@@ -1474,7 +1474,10 @@ void MainWidget::showHistory(
 					const auto wasState
 						= _controller->dialogsEntryStateCurrent();
 					if (wasState.key) {
-						info->inlineReturnTo = wasState;
+						// LoogriGram: Expire inline bot return targets when
+						// their topic dies (upstream d60537a703), ported
+						// 2026-12-10.
+						info->setInlineReturnTo(wasState);
 					}
 				}
 			}

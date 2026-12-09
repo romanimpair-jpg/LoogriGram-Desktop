@@ -320,7 +320,13 @@ bool ShareUrl(
 		match->captured(1),
 		qthelp::UrlParamNameTransform::ToLower);
 	const auto url = params.value(u"url"_q);
-	if (url.isEmpty() || url.trimmed().startsWith('@')) {
+	// LoogriGram: Check inline link prefixes after dropped placeholders
+	// (upstream d503d60dc8), ported 2026-12-10.
+	const auto start = ranges::find_if(url, [](QChar ch) {
+		return !ch.isSpace()
+			&& (ch != QChar::ObjectReplacementCharacter);
+	});
+	if (url.isEmpty() || (start != url.cend() && *start == '@')) {
 		// Don't allow to insert an inline bot query by share url link.
 		return false;
 	}
@@ -575,7 +581,9 @@ bool ResolveUsernameOrPhone(
 	const auto validPhone = [](const QString &phone) {
 		return qthelp::regex_match(u"^[0-9]+$"_q, phone, {}).valid();
 	};
-	if (domain == u"telegrampassport"_q) {
+	// LoogriGram: Align OAuth and Passport link dispatch checks (upstream
+	// 40fedfb155), ported 2026-12-10.
+	if (domainParam == u"telegrampassport"_q) {
 		return ShowPassportForm(controller, params);
 	} else if (!validDomain(domain) && !validPhone(phone)) {
 		return false;
@@ -1732,7 +1740,10 @@ struct InternalLinkCheckResult {
 	if (!urlTrimmed.startsWith(u"tg://"_q, Qt::CaseInsensitive)) {
 		return {};
 	}
-	const auto command = base::StringViewMid(urlTrimmed, u"tg://"_q.size());
+	const auto command = base::StringViewMid(
+		urlTrimmed,
+		u"tg://"_q.size(),
+		8192);
 
 	using namespace qthelp;
 	const auto matchOptions = RegExOption::CaseInsensitive;

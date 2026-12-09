@@ -138,6 +138,17 @@ Main::Session &ListController::session() const {
 }
 
 void ListController::prepare() {
+	// LoogriGram: Remove deleted messages from embedded search results
+	// (upstream 81bbdcfbe5), ported 2026-12-10.
+	_history->owner().itemRemoved(
+	) | rpl::on_next([=](not_null<const HistoryItem*> item) {
+		const auto id = PeerListRowId(item->fullId().msg.bare);
+		const auto row = delegate()->peerListFindRow(id);
+		if (row && static_cast<Row*>(row)->fakeRow()->item() == item) {
+			delegate()->peerListRemoveRow(row);
+			delegate()->peerListRefreshRows();
+		}
+	}, lifetime());
 }
 
 void ListController::rowClicked(not_null<PeerListRow*> row) {

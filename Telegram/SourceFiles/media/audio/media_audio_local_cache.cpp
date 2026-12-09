@@ -241,11 +241,13 @@ constexpr auto kFrameSize = 4096;
 			if (!swrContext) {
 				return {};
 			}
+			// LoogriGram: Use all input planes when converting notification
+			// sounds (upstream fa63752c10), ported 2026-12-10.
 			error = swr_convert(
 				swrContext.get(),
 				outFrame->data,
 				kFrameSize,
-				(const uint8_t**)frame->data,
+				(const uint8_t**)frame->extended_data,
 				frame->nb_samples);
 			if (error) {
 				LogError("swr_convert", error);

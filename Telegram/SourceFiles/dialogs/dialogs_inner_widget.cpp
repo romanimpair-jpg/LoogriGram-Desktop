@@ -3599,6 +3599,9 @@ void InnerWidget::refreshShownList() {
 		? session().data().chatsFilters().chatsList(_filterId)->indexed()
 		: session().data().chatsList(_openedFolder)->indexed();
 	if (_shownList != list) {
+		// LoogriGram: Clear pressed rows before switching dialog lists
+		// (upstream fc799194a5), ported 2026-12-10.
+		clearPressed();
 		_shownList->unfreeze();
 		_shownList = list;
 		_shownList->updateHeights(_narrowRatio);

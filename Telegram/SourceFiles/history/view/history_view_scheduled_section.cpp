@@ -139,6 +139,12 @@ object_ptr<Window::SectionWidget> ScheduledMemento::createWidget(
 	return result;
 }
 
+// LoogriGram: Drop scheduled navigation entries when topics disappear
+// (upstream 3c41c81003), ported 2026-12-10.
+Data::ForumTopic *ScheduledMemento::topicForRemoveRequests() const {
+	return _forumTopic;
+}
+
 ScheduledWidget::ScheduledWidget(
 	QWidget *parent,
 	not_null<Window::SessionController*> controller,

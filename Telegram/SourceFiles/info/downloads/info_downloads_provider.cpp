@@ -328,6 +328,11 @@ std::vector<ListSection> Provider::fillSections(
 			section.addItem(layout);
 		}
 	}
+	// LoogriGram: Drop empty download sections before returning them
+	// (upstream ec72ba3088), ported 2026-12-10.
+	if (section.empty()) {
+		return {};
+	}
 	section.finishSection();
 	return result;
 }

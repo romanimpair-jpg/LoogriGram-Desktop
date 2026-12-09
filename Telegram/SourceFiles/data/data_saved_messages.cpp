@@ -51,6 +51,18 @@ SavedMessages::SavedMessages(
 	if (_owningHistory && _owningHistory->inChatList()) {
 		preloadSublists();
 	}
+
+	// LoogriGram: Reindex renamed forum topics and saved sublists (upstream
+	// 563e6709dd), ported 2026-12-10.
+	session().changes().realtimeNameUpdates(
+	) | rpl::on_next([=](const NameUpdate &update) {
+		if (const auto sublist = sublistLoaded(update.peer)) {
+			_chatsList.indexed()->entryNameChanged(
+				FilterId(),
+				sublist,
+				update.oldFirstLetters);
+		}
+	}, _lifetime);
 }
 
 void SavedMessages::clear() {
@@ -60,6 +72,16 @@ void SavedMessages::clear() {
 		}
 	}
 	if (const auto requestId = base::take(_staleRequestId)) {
+		// LoogriGram: Cancel stale topic requests through their owner
+		// (upstream ee23a653c0), ported 2026-12-10.
+		owner().histories().cancelRequest(requestId);
+	}
+	// LoogriGram: Defer monoforum demotion until replies finish (upstream
+	// 6186bb92bd), ported 2026-12-10.
+	if (const auto requestId = base::take(_loadMoreRequestId)) {
+		session().api().request(requestId).cancel();
+	}
+	if (const auto requestId = base::take(_pinnedRequestId)) {
 		session().api().request(requestId).cancel();
 	}
 

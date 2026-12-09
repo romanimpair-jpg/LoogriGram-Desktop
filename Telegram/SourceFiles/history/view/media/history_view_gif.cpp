@@ -208,7 +208,8 @@ Gif::Gif(
 		const auto fullId = _realParent->fullId();
 		const auto &data = &_parent->data()->history()->owner();
 		const auto isOut = _parent->data()->out();
-		_parent->data()->removeFromSharedMediaIndex();
+		// LoogriGram: Keep media view creation from changing shared indexes
+		// (upstream 7fd5f644b9), ported 2026-12-10.
 		setDocumentLinks(_data, realParent, [=] {
 			auto lifetime = std::make_shared<rpl::lifetime>();
 			TTLVoiceStops(fullId) | rpl::on_next([=]() mutable {

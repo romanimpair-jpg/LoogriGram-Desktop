@@ -77,7 +77,9 @@ Forum::~Forum() {
 		}
 	}
 	if (_staleRequestId) {
-		session().api().request(_staleRequestId).cancel();
+		// LoogriGram: Cancel stale topic requests through their owner
+		// (upstream ee23a653c0), ported 2026-12-10.
+		owner().histories().cancelRequest(_staleRequestId);
 	}
 	if (_requestId) {
 		session().api().request(_requestId).cancel();

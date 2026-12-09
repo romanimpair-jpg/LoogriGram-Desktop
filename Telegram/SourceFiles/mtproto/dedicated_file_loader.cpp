@@ -399,7 +399,9 @@ void ResolveChannel(
 		const QString &username,
 		Fn<void(const MTPInputChannel &channel)> done,
 		Fn<void()> fail) {
-	const auto failed = [&] {
+	// LoogriGram: Own channel resolution failure callback captures (upstream
+	// 3970c35b7e), ported 2026-12-10.
+	const auto failed = [=] {
 		LOG(("Dedicated MTP Error: Channel '%1' resolve failed."
 			).arg(username));
 		fail();

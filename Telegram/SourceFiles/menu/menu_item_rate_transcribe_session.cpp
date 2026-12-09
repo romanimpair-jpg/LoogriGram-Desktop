@@ -25,10 +25,14 @@ namespace Menu {
 
 Fn<void(bool)> RateTranscribeCallbackFactory(
 		not_null<HistoryItem*> item) {
-	return [item](bool good) {
-		item->history()->peer->session().api().transcribes().rate(
-			item,
-			good);
+	// LoogriGram: Avoid deleted message captures in context menu actions
+	// (upstream ea270d4f63), ported 2026-12-10.
+	const auto owner = &item->history()->owner();
+	const auto itemId = item->fullId();
+	return [=](bool good) {
+		if (const auto item = owner->message(itemId)) {
+			owner->session().api().transcribes().rate(item, good);
+		}
 	};
 }
 

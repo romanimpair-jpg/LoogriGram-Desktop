@@ -1212,12 +1212,17 @@ bool Application::openCustomUrl(
 		|| passcodeLocked()) {
 		return false;
 	}
-	static const auto kTagExp = QRegularExpression(
-		u"^\\~[a-zA-Z0-9_\\-]+\\~:"_q);
 	auto skip = protocol.size();
-	const auto match = kTagExp.match(base::StringViewMid(urlTrimmed, skip));
-	if (match.hasMatch()) {
-		skip += match.capturedLength();
+	// LoogriGram: Align OAuth and Passport link dispatch checks (upstream
+	// 40fedfb155), ported 2026-12-10.
+	if (protocol == u"internal:"_q) {
+		static const auto kTagExp = QRegularExpression(
+			u"^\\~[a-zA-Z0-9_\\-]+\\~:"_q);
+		const auto match = kTagExp.match(
+			base::StringViewMid(urlTrimmed, skip));
+		if (match.hasMatch()) {
+			skip += match.capturedLength();
+		}
 	}
 	const auto command = base::StringViewMid(urlTrimmed, skip, 8192);
 	const auto my = context.value<ClickHandlerContext>();

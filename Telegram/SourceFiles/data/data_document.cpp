@@ -118,7 +118,11 @@ QString FileNameUnsafe(
 		bool savingAs,
 		const QDir &dir) {
 	name = base::FileNameFromUserString(name);
-	if (Core::App().settings().askDownloadPath() || savingAs) {
+	// LoogriGram: Avoid filename collisions in selected downloads (upstream
+	// 22da6216c8), ported 2026-12-10.
+	const auto toDirectory = !savingAs && (dir.path() != u"."_q);
+	if (savingAs
+		|| (Core::App().settings().askDownloadPath() && !toDirectory)) {
 		if (!name.isEmpty() && name.at(0) == QChar::fromLatin1('.')) {
 			name = filedialogDefaultName(prefix, name);
 		} else if (dir.path() != u"."_q) {
@@ -172,16 +176,15 @@ QString FileNameUnsafe(
 			return path;
 		}
 	}();
+	if (toDirectory) {
+		path = dir.absolutePath() + '/';
+	}
 	if (path.isEmpty()) return QString();
 	if (name.isEmpty()) name = u".unknown"_q;
 	if (name.at(0) == QChar::fromLatin1('.')) {
 		if (!QDir().exists(path)) QDir().mkpath(path);
 		return filedialogDefaultName(prefix, name, path);
 	}
-	if (dir.path() != u"."_q) {
-		path = dir.absolutePath() + '/';
-	}
-
 	QString nameStart, extension;
 	int32 extPos = name.lastIndexOf('.');
 	if (extPos >= 0) {
@@ -232,8 +235,11 @@ QString DocumentFileNameForSave(
 		bool forceSavingAs,
 		const QString &already,
 		const QDir &dir) {
-	auto alreadySavingFilename = data->loadingFilePath();
-	if (!alreadySavingFilename.isEmpty()) {
+	const auto toDirectory = !forceSavingAs && (dir.path() != u"."_q);
+	const auto alreadySavingFilename = data->loadingFilePath();
+	if (!alreadySavingFilename.isEmpty()
+		&& (!toDirectory
+			|| QFileInfo(alreadySavingFilename).absoluteDir() == dir)) {
 		return alreadySavingFilename;
 	}
 
@@ -1241,12 +1247,19 @@ void DocumentData::save(
 					mediaKey(),
 					Core::FileLocation(toFile));
 			} else if (l.accessEnable()) {
+				auto copied = false;
 				const auto &alreadyName = l.name();
 				if (alreadyName != toFile) {
 					QFile(toFile).remove();
-					QFile(alreadyName).copy(toFile);
+					copied = QFile(alreadyName).copy(toFile);
 				}
 				l.accessDisable();
+				if (copied) {
+					setLocation(Core::FileLocation(toFile));
+					session().local().writeFileLocation(
+						mediaKey(),
+						Core::FileLocation(toFile));
+				}
 			}
 		}
 		return;
@@ -1350,13 +1363,20 @@ void DocumentData::handleLoaderUpdates() {
 			}));
 		} else if (error.failureReason == FailureReason::FileWriteFailure) {
 			if (!Core::App().settings().downloadPath().isEmpty()) {
-				Core::App().settings().setDownloadPathBookmark(QByteArray());
-				Core::App().settings().setDownloadPath(QString());
-				Core::App().saveSettingsDelayed();
 				InvokeQueued(qApp, [] {
-					Ui::show(
+					// LoogriGram: Preserve the download folder after file
+					// open failures (upstream 7d0548b9ba), ported 2026-12-10.
+					static auto box = base::weak_qptr<Ui::GenericBox>();
+					static auto nextWarningAt = crl::time();
+					const auto now = crl::now();
+					if (box || now < nextWarningAt) {
+						return;
+					}
+					nextWarningAt = now + 60 * crl::time(1000);
+					box = Ui::show(
 						Ui::MakeInformBox(
-							tr::lng_download_path_failed(tr::now)));
+							tr::lng_download_path_failed(tr::now)),
+						Ui::LayerOption::KeepOther);
 				});
 			}
 		}

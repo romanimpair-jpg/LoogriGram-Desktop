@@ -91,6 +91,9 @@ bool ReadSetting(
 		if (!CheckStreamStatus(stream)) return false;
 
 		Core::App().settings().addFromSerialized(serialized);
+		// LoogriGram: Preserve the download folder after file open failures
+		// (upstream 7d0548b9ba), ported 2026-12-10.
+		psDownloadPathEnableAccess();
 	} break;
 
 	case dbiChatSizeMaxOld: {

@@ -3612,10 +3612,11 @@ int LayoutBlocks(
 		int logicalWidth,
 		LayoutContext context,
 		const LayoutNestedBlocksCallback &layoutNestedBlocks) {
+	// LoogriGram: Lay out embedded posts when author photos are missing
+	// (upstream 240a63db8f), ported 2026-12-10.
 	if (!block
 		|| MissingRetainedLeaf(prepared.embedPost.author, block->labelLeaf)
-		|| MissingRetainedLeaf(prepared.embedPost.dateText, block->subtitleLeaf)
-		|| (prepared.embedPost.authorPhotoId && !block->photoRuntime)) {
+		|| MissingRetainedLeaf(prepared.embedPost.dateText, block->subtitleLeaf)) {
 		return std::nullopt;
 	}
 	ClearBlockGeometry(block);

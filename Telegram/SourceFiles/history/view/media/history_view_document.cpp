@@ -396,7 +396,8 @@ Document::Document(
 			_drawTtl = CreateTtlPaintCallback(lifetime, [=] { repaint(); });
 		} else if (!_parent->data()->out()) {
 			const auto &data = &_parent->data()->history()->owner();
-			_parent->data()->removeFromSharedMediaIndex();
+			// LoogriGram: Keep media view creation from changing shared
+			// indexes (upstream 7fd5f644b9), ported 2026-12-10.
 			setDocumentLinks(_data, realParent, [=] {
 				_openl = nullptr;
 

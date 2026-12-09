@@ -769,8 +769,15 @@ void SubsectionTabs::track() {
 	if (const auto forum = _history->peer->forum()) {
 		forum->topicDestroyed(
 		) | rpl::on_next([=](not_null<Data::ForumTopic*> topic) {
+			// LoogriGram: Refresh topic tabs before deleting displayed topics
+			// (upstream 2bd691a0cd), ported 2026-12-10.
 			if (_around == topic) {
 				_around = _history;
+				refreshSlice();
+			} else if (ranges::contains(
+					_slice,
+					not_null<Data::Thread*>(topic),
+					&Item::thread)) {
 				refreshSlice();
 			}
 		}, _lifetime);

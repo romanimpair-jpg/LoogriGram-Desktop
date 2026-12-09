@@ -329,8 +329,11 @@ void DocumentMedia::automaticLoad(
 	const auto filename = toCache
 		? QString()
 		: DocumentFileNameForSave(_owner);
+	// LoogriGram: Check saved filenames before automatic downloads
+	// (upstream c9680cda79), ported 2026-12-10.
 	const auto shouldLoadFromCloud = (indata.isEmpty()
 		|| Core::DetectNameType(indata) != Core::NameType::Executable)
+		&& Core::DetectNameType(filename) != Core::NameType::Executable
 		&& (item
 			? Data::AutoDownload::Should(
 				_owner->session().settings().autoDownload(),

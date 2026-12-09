@@ -1011,6 +1011,15 @@ ChatPreview MakeChatPreview(
 				strong->hideMenu(true);
 			}
 		}, menu->lifetime());
+	} else if (const auto sublist = thread->asSublist()) {
+		const auto weak = base::make_weak(menu);
+		// LoogriGram: Close chat previews when their saved sublist disappears
+		// (upstream ed3371b197), ported 2026-12-10.
+		sublist->destroyed() | rpl::on_next([weak] {
+			if (const auto strong = weak.get()) {
+				strong->hideMenu(true);
+			}
+		}, menu->lifetime());
 	}
 
 	Ui::Platform::ActivateDirectManipulation(menu);
