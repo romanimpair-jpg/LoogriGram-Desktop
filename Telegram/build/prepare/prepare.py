@@ -463,13 +463,17 @@ if customRunCommand:
 # 8b1791a, the last revision with Qt 5 patches, qtbase 0048-0051: XML
 # recursion in readElementText (CVE-2026-78253) and QDom destruction
 # (CVE-2026-19248), qUncompress allocation, dash expansion per render. Each
-# applies cleanly on the frozen set.
+# applies cleanly on the frozen set. Also from 8b1791a (2026-12-10, the
+# tdesktop side is upstream 9e92714446): qtsvg 0001, the same dash bound in
+# Qt SVG's own renderer; the frozen set has no qtsvg patches, so the Qt
+# stage applies that folder too. Its neighbour c0f9482030 bounds SVG filter
+# memory, which only Qt 6's SVG module has.
 stage('patches', """
     git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
     git checkout 4f7bfe7f831859ab0d7e5955fda39acece29d783 -- libvpx
-    git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch
+    git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch qtsvg_5.15.19/0001-bound-dash-expansion-per-render.patch
 mac:
     git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
     cd qt6_highsierra
@@ -1577,10 +1581,22 @@ release:
     cd qt_$QT
     git submodule update --init --recursive --progress qtbase qtimageformats qtsvg
 depends:patches/qtbase_""" + qt + """/*.patch
+depends:patches/qtsvg_""" + qt + """/*.patch
 win:
     cd qtbase
     setlocal enabledelayedexpansion
     for /r %%i in (..\\..\\patches\\qtbase_%QT%\\*) do (
+        git apply %%i -v
+        if errorlevel 1 (
+            echo ERROR: Applying patch %%~nxi failed!
+            exit /b 1
+        )
+    )
+    cd ..
+
+    rem LoogriGram: qtsvg's patches, as upstream 9e92714446 applies them.
+    cd qtsvg
+    for /r %%i in (..\\..\\patches\\qtsvg_%QT%\\*) do (
         git apply %%i -v
         if errorlevel 1 (
             echo ERROR: Applying patch %%~nxi failed!
