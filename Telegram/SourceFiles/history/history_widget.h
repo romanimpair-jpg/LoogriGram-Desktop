@@ -787,7 +787,9 @@ private:
 	QPointer<HistoryInner> _list;
 	History *_migrated = nullptr;
 	History *_history = nullptr;
-	mutable Data::ForumTopic *_creatingBotTopic = nullptr;
+	// LoogriGram: Track reserved bot topics with weak references (upstream
+	// 0999de426a), ported 2026-12-10.
+	mutable base::weak_ptr<Data::ForumTopic> _creatingBotTopic;
 
 	// Initial updateHistoryGeometry() was called.
 	bool _historyInited = false;

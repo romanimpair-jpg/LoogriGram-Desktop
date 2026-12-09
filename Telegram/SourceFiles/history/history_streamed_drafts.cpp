@@ -450,6 +450,12 @@ HistoryItem *HistoryStreamedDrafts::adoptIncoming(
 	}
 	if (best == end(_drafts)) {
 		return nullptr;
+	} else if (_history->owner().message(_history->peer, data.vid().v)) {
+		// LoogriGram: Avoid adopting streamed drafts into existing message
+		// ids (upstream 4300e3b224, there one more condition of a check we
+		// lack), ported 2026-12-10.
+		clearByRandomId(best->first);
+		return nullptr;
 	}
 	const auto item = best->second.message.get();
 	const auto stoppable = best->second.canStop;

@@ -487,9 +487,16 @@ TabbedSelector::TabbedSelector(
 		}, lifetime());
 
 		refreshStickers();
-		session().data().stickers().updated(hasMasksTab()
-			? Data::StickersType::Masks
-			: Data::StickersType::Stickers
+		// LoogriGram: Keep sticker selectors safe when sets change (upstream
+		// 73d7d978dc), ported 2026-12-10: sticker changes are followed even
+		// with a masks tab, which used to hear only of mask changes.
+		rpl::merge(
+			session().data().stickers().updated(
+				Data::StickersType::Stickers),
+			(hasMasksTab()
+				? session().data().stickers().updated(
+					Data::StickersType::Masks)
+				: rpl::never<>())
 		) | rpl::on_next([=] {
 			refreshStickers();
 		}, lifetime());

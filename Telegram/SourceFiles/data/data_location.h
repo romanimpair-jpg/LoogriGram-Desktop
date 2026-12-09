@@ -7,24 +7,27 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include <optional>
+
 namespace Data {
 
 struct FileOrigin;
 
-// LoogriGram: Upstream's coordinate check from 2f2b4307fe, which the data
-// export's fix (0257b6f695) calls, ported 2026-12-09. The rest of that
-// commit is not taken yet.
+// LoogriGram: Treat invalid geographic coordinates as invalid locations
+// (upstream 2f2b4307fe), ported 2026-12-10; its helper came first, in
+// f59e525cf1, for the data export's fix (0257b6f695).
 [[nodiscard]] bool ValidGeoCoordinates(float64 lat, float64 lon);
 
 class LocationPoint {
 public:
 	LocationPoint() = default;
-	explicit LocationPoint(const MTPDgeoPoint &point);
 
-	enum IgnoreAccessHash {
-		NoAccessHash,
-	};
-	LocationPoint(float64 lat, float64 lon, IgnoreAccessHash);
+	[[nodiscard]] static std::optional<LocationPoint> FromMTP(
+		const MTPGeoPoint &point);
+	[[nodiscard]] static std::optional<LocationPoint> FromCoordinates(
+		float64 lat,
+		float64 lon,
+		uint64 accessHash = 0);
 
 	[[nodiscard]] QString latAsString() const;
 	[[nodiscard]] QString lonAsString() const;
@@ -49,6 +52,8 @@ public:
 	}
 
 private:
+	LocationPoint(float64 lat, float64 lon, uint64 accessHash);
+
 	float64 _lat = 0;
 	float64 _lon = 0;
 	uint64 _access = 0;

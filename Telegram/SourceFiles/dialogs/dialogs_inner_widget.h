@@ -344,6 +344,7 @@ private:
 	void repaintDialogRow(RowDescriptor row);
 	void refreshDialogRow(RowDescriptor row);
 	bool updateEntryHeight(not_null<Entry*> entry);
+	void closeMenuForRemovedRow();
 
 	void clearMouseSelection(bool clearSelection = false);
 	void deselectAllRows();
