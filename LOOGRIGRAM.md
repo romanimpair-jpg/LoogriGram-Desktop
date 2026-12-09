@@ -189,14 +189,22 @@ here, and every one is now accounted for:
   Windows check is a stub; the fix is Linux's), `8d2f3a37b6` (Linux),
   `63a1831728` (scanner tooling), `c0f9482030` (SVG filters, Qt 6 only),
   `3acb64cf48` (Windows already warned before WPL playlists).
-- Visible, the user's call (4): `52e7023776` (confirm unusual URL schemes),
-  `2e45b90b51` (a homograph
-  warning for rich links), `3b8baf09ba` (the bad-proxy notice becomes a
-  question, so dismissing it keeps the proxy), `c6eff0c525` (a Mini App's
-  `ton://` links need a click; under the money rule they might rather be
-  refused outright - `ton` is in `IsUrlSchemeAllowed`'s list).
-Android's counterpart: every bidi control out of file names (`1d1a9feb1`);
-the rest mend desktop-only code.
+- Visible, decided by the user (4): `52e7023776` (unusual URL schemes ask),
+  `2e45b90b51` (a homograph warning for rich links) and `3b8baf09ba` (the
+  bad-proxy notice asks instead of disabling) are taken as hardening part 8
+  (`e92c818310`); `c6eff0c525` (a click before a Mini App's `ton://` link)
+  is overtaken by refusing TON links outright (`72640a4423`): no `ton://` or
+  `tonsite://` link opens, TON Sites (the in-app TonSite window, its
+  `.magic.org` proxy hosts and webview storage) are deleted, the settings
+  slot of its storage token is read past and written empty, and `tonsite://`
+  is unregistered from Windows - before `tg://` is registered, since
+  unregistering drops the shared `Software\LoogriGram` key. The refusal's
+  toast, `lng_open_link_unsupported`, says LoogriGram and is kept compiled
+  (`9f6519f70c`).
+Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
+unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
+links refused (`3b2476f69`); the rest mend desktop-only code. Parts 4-8
+and the TON removal are not built yet; the next build rebuilds Qt.
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
@@ -218,8 +226,7 @@ forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
 
-Left for later, each a bigger change, in the user's order: the four
-visible audit fixes (above), FFmpeg 8.1, the WebRTC M159
+Left for later, each a bigger change, in the user's order: FFmpeg 8.1, the WebRTC M159
 rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201).
 
