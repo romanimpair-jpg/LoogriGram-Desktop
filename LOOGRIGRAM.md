@@ -172,18 +172,29 @@ how). Still owed from them: the `lib_ui` halves of `a04bb4d660` and of
 `ui_integration` half refines. The README has had a Security section since
 (`dev` and `patches`). Android's counterparts: `c39be4ab7`.
 
-**Not looked at yet: 66 more scanner-found fixes.** Upstream's `dev` has
-109 commits crediting the OSS Scanner; on 2026-12-09, 66 of them appeared
-nowhere in these notes, the handoff or our commits (the first audit was in
-chat only). Among them: `2f2b4307fe` (invalid coordinates; only its helper
-is in, `f59e525cf1`), `98b4476dcc` (authenticate both ends of the
-single-instance socket), `52e7023776`, the Qt SVG patches `9e92714446` and
-`c0f9482030`, bidi controls in names (`31fe90fa79` and `lib_base`'s
-`3ac733b1d9`), download name checks (`c9680cda79`, `22da6216c8`,
-`f8ffc3d607`, `7d0548b9ba`), `3acb64cf48` (WPL playlists), `2e45b90b51`
-(homograph warnings), and some forty lifetime fixes for topics, messages
-and windows destroyed under the UI. `git log --grep='OSS Scanner'
-upstream/dev`, checked against this file, lists them again.
+**The audit of the other scanner-found fixes** (2026-12-10). Upstream's
+`dev` has 109 commits crediting the OSS Scanner; 68 were covered nowhere
+here, and every one is now accounted for:
+- Taken, all invisible (56): hardening part 4 (`439cb8b9e2`, forty
+  cherry-picked), part 5 (`f547f69f1c`: a file saved from memory gets
+  Windows' downloaded mark, upstream's update checker is bounded, document
+  names lose every bidi control), part 6 (`d45cb7105d`, nine ported by
+  hand, the coordinates fix `2f2b4307fe` among them), part 7 (`4d4fb7279b`:
+  desktop-app's qtsvg_5.15.19 dash bound, which makes the next build
+  rebuild Qt, and two `lib_ui` fixes in our fork), and `lib_base`'s bidi fix
+  in its fork. Not built yet.
+- Not applicable (7): `827457d51d`, `7b8f55e7db`, `2ac1efdf69` (emoji
+  interactions, paid media and stories are deleted), `98b4476dcc` (its
+  Windows check is a stub; the fix is Linux's), `8d2f3a37b6` (Linux),
+  `63a1831728` (scanner tooling), `c0f9482030` (SVG filters, Qt 6 only).
+- Visible, the user's call (5): `52e7023776` (confirm unusual URL schemes),
+  `3acb64cf48` (warn before WPL playlists), `2e45b90b51` (a homograph
+  warning for rich links), `3b8baf09ba` (the bad-proxy notice becomes a
+  question, so dismissing it keeps the proxy), `c6eff0c525` (a Mini App's
+  `ton://` links need a click; under the money rule they might rather be
+  refused outright - `ton` is in `IsUrlSchemeAllowed`'s list).
+Android's counterpart: every bidi control out of file names (`1d1a9feb1`);
+the rest mend desktop-only code.
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
@@ -205,8 +216,8 @@ forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
 
-Left for later, each a bigger change, in the user's order: the 66
-scanner-found fixes not looked at yet (above), FFmpeg 8.1, the WebRTC M159
+Left for later, each a bigger change, in the user's order: the five
+visible audit fixes (above), FFmpeg 8.1, the WebRTC M159
 rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201).
 
