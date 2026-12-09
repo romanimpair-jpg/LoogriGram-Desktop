@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/player/media_player_instance.h"
 #include "media/streaming/media_streaming_loader_mtproto.h"
 #include "media/streaming/media_streaming_loader_local.h"
+#include "platform/platform_file_utilities.h"
 #include "storage/localstorage.h"
 #include "storage/storage_account.h"
 #include "storage/streamed_file_downloader.h"
@@ -105,6 +106,14 @@ void UpdateStickerSetIdentifier(
 			|| attributesQuality > transcodeMax * 1.5))
 		? transcodeMax
 		: attributesQuality;
+}
+
+[[nodiscard]] bool IsBidiControl(QChar ch) {
+	const auto code = ch.unicode();
+	return (code == 0x061C) // ALM, LRM/RLM, LRE..RLO with PDF, LRI..PDI.
+		|| (code == 0x200E || code == 0x200F)
+		|| (code >= 0x202A && code <= 0x202E)
+		|| (code >= 0x2066 && code <= 0x2069);
 }
 
 } // namespace
@@ -1177,18 +1186,13 @@ void DocumentData::setFileName(const QString &remoteFileName) {
 	// We don't want LTR/RTL mark/embedding/override/isolate chars
 	// in filenames, because they introduce a security issue, when
 	// an executable "Fil[x]gepj.exe" may look like "Filexe.jpeg".
-	QChar controls[] = {
-		QChar(0x200E), // LTR Mark
-		QChar(0x200F), // RTL Mark
-		QChar(0x202A), // LTR Embedding
-		QChar(0x202B), // RTL Embedding
-		QChar(0x202D), // LTR Override
-		QChar(0x202E), // RTL Override
-		QChar(0x2066), // LTR Isolate
-		QChar(0x2067), // RTL Isolate
-	};
-	for (const auto &ch : controls) {
-		_filename = std::move(_filename).replace(ch, "_");
+	// LoogriGram: Strip every bidi control character from document names
+	// (upstream 31fe90fa79; its TON wallet half has nothing to apply to
+	// here), ported 2026-12-10. The list missed ALM, PDF, FSI and PDI.
+	for (auto &ch : _filename) {
+		if (IsBidiControl(ch)) {
+			ch = '_';
+		}
 	}
 	_nameType = Core::DetectNameType(_filename);
 }
@@ -1236,11 +1240,18 @@ void DocumentData::save(
 		const auto &l = location(true);
 		if (!toFile.isEmpty()) {
 			if (!media->bytes().isEmpty()) {
-				QFile f(toFile);
-				if (f.open(QIODevice::WriteOnly)) {
-					f.write(media->bytes());
-					f.close();
+				// LoogriGram: Postprocess received files saved from memory
+				// (upstream 369c64e7a8), ported 2026-12-10.
+				const auto &bytes = media->bytes();
+				auto file = QFile(toFile);
+				if (!file.open(QIODevice::WriteOnly)
+					|| file.write(bytes) != bytes.size()
+					|| !file.flush()) {
+					return;
 				}
+				file.close();
+				Platform::File::PostprocessDownloaded(
+					QFileInfo(file).absoluteFilePath());
 
 				setLocation(Core::FileLocation(toFile));
 				session().local().writeFileLocation(
@@ -1251,7 +1262,11 @@ void DocumentData::save(
 				const auto &alreadyName = l.name();
 				if (alreadyName != toFile) {
 					QFile(toFile).remove();
-					copied = QFile(alreadyName).copy(toFile);
+					if (QFile(alreadyName).copy(toFile)) {
+						Platform::File::PostprocessDownloaded(
+							QFileInfo(toFile).absoluteFilePath());
+						copied = true;
+					}
 				}
 				l.accessDisable();
 				if (copied) {
@@ -1516,10 +1531,13 @@ bool DocumentData::saveFromDataChecked() {
 	}
 	auto file = QFile(path);
 	if (!file.open(QIODevice::WriteOnly)
-		|| file.write(bytes) != bytes.size()) {
+		|| file.write(bytes) != bytes.size()
+		|| !file.flush()) {
 		return false;
 	}
 	file.close();
+	Platform::File::PostprocessDownloaded(
+		QFileInfo(file).absoluteFilePath());
 	_location = Core::FileLocation(path);
 	session().local().writeFileLocation(mediaKey(), _location);
 	return true;
