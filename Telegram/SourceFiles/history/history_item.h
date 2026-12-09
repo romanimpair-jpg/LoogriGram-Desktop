@@ -742,6 +742,8 @@ private:
 
 	TimeId _date = 0;
 	TimeId _ttlDestroyAt = 0;
+	// Service-styled regular messages still accept ordinary content updates.
+	bool _isServiceMessage = false;
 
 	MessageGroupId _groupId = MessageGroupId();
 	// LoogriGram: _effectId kept the message effect a sender attached, for
