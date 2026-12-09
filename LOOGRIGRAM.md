@@ -117,10 +117,20 @@ user asked for "all of the reasonably painless" fixes.
   three files and is not taken: merging them needs a repository to host
   the result, or upstream's move to tlottie.
 
-Left for later, each a bigger change: Qt 6, the only way to fix the Qt 5.15
-CVEs we can reach (CVE-2026-116337, -8168, -16762, -101201); FFmpeg 8.1;
-the WebRTC M159 rebase; and upstream's hardening without CVE numbers
-(links, SVG, MTProto validation, 2026-10-23 onwards).
+**WebRTC security fixes, 2026-12-09, not built yet**, one batch with
+Android's (parity; see "Settled rules" for the rule behind both):
+`3c6ba7ff72` moves tg_owt to `a9d098a`, upstream's last commit before its
+WebRTC M159 jump - 18 security and trust fixes on the same WebRTC, the pin
+upstream itself shipped before M159. Android's copy got the same fixes by
+hand (`7e99f624c`).
+
+Left for later, each a bigger change, in the user's order: everything that
+needs a fork of one of Telegram's libraries to carry security commits
+(tgcalls' seven, rlottie's hardening, `lib_ui`'s), Android's prebuilt
+FFmpeg, libvpx and dav1d, upstream's hardening without CVE numbers (links,
+SVG, MTProto validation, 2026-10-23 onwards), FFmpeg 8.1, the WebRTC M159
+rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
+(CVE-2026-116337, -8168, -16762, -101201).
 
 ---
 
@@ -173,6 +183,16 @@ revisiting any of them.
 - **Describe UI by position and function, not by `lang.strings` text.** The
   cloud language pack renames many labels ("Invites", not "Groups &
   channels"), so the source text is often not what is on screen.
+- **Security work closes holes and changes nothing users see** (2026-12-09).
+  Third-party libraries (FFmpeg, libvpx, OpenSSL, WebRTC, SQLite...) may be
+  bumped within a compatible line. Telegram's own libraries (`lib_ui`,
+  `lib_base`, tgcalls, `lib_webrtc`, the cmake helpers) get only their
+  security commits: a bump of one brings upstream's features with it.
+  Upstream's hardening is taken where nothing visible changes; anything a
+  user would see, a new confirmation say, is decided with the user one at a
+  time. Qt 6 comes last, and only if the white flash stays gone. This
+  narrows the dependency freeze (see "Frozen dependencies"); it does not end
+  it.
 
 ---
 
@@ -795,6 +815,9 @@ days. So, since `dd0ea5658d`:
   `ffmpeg.patch` applies unchanged to n6.1.7. `prepare.py` has no
   cross-stage dependencies: tg_owt is not rebuilt, and relies on OpenSSL
   keeping 3.x ABI-compatible, as upstream did.
+- **tg_owt `89df288` -> `a9d098a`** (2026-12-09, `3c6ba7ff72`), on purpose for
+  security: upstream's last tg_owt before WebRTC M159, so the same WebRTC
+  with 18 security fixes on top. No submodule of it moved.
 
 - **Everything else** (`eb81ed044d`, 2026-10-04), read from the logs of
   34206584631 and of `g7b24c5a` (run 35459450326): `runs-on:
