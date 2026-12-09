@@ -1756,10 +1756,16 @@ win:
     cmake --install .
 """)
 
+# LoogriGram: a9d098a, upstream's last tg_owt before WebRTC M159 (2026-12-09).
+# 21 commits on our 89df288, 18 of them security or trust fixes: SCTP, STUN,
+# FEC, NetEq, VP8 and simulcast bounds, two crashes and two use-after-frees,
+# empty ssrc groups, zeroed 10-bit buffers, refreshed root certificates (no
+# longer built in) and the eMudhra distrust. Nothing tgcalls calls changed.
+# Android's WebRTC got the same fixes, applied by hand.
 stage('tg_owt', """
     git clone https://github.com/desktop-app/tg_owt.git
     cd tg_owt
-    git checkout 89df288dd6ba5b2ec95b3c5eaf1e7e0c3a870fc4
+    git checkout a9d098a8f126dff818889d56f4241d7d2aaac9c1
     git submodule update --init --recursive
 win:
     SET MOZJPEG_PATH=$LIBS_DIR/mozjpeg
