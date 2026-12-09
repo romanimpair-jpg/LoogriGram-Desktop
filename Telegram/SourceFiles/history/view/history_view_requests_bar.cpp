@@ -56,11 +56,14 @@ rpl::producer<Ui::RequestsBarContent> RequestsBarContentByPeer(
 		}
 		for (auto b = begin(users), e = end(users), i = b; i != e; ++i) {
 			const auto user = *i;
+			// LoogriGram: Keep requester userpic insertion positions in
+			// bounds (upstream 094d145b5d), ported 2026-12-09.
+			const auto place = begin(state->userpics) + (i - b);
 			const auto j = ranges::find(
-				state->userpics,
+				place,
+				end(state->userpics),
 				user,
 				&UserpicInRow::peer);
-			const auto place = begin(state->userpics) + (i - b);
 			if (j == end(state->userpics)) {
 				state->userpics.insert(
 					place,

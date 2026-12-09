@@ -441,6 +441,8 @@ void Call::acceptConferenceInvite() {
 	setState(State::ExchangingKeys);
 	const auto limit = 5;
 	const auto messageId = _conferenceInviteMsgId;
+	// LoogriGram: Fix use-after-free on call migration to a conference
+	// (upstream d3809fce25), ported 2026-12-09.
 	_api.request(MTPphone_GetGroupCall(
 		MTP_inputGroupCallInviteMessage(MTP_int(messageId.bare)),
 		MTP_int(limit)
@@ -931,7 +933,7 @@ void Call::finishByMigration(const QString &slug) {
 	setState(State::MigrationHangingUp);
 	const auto limit = 5;
 	const auto session = &_user->session();
-	session->api().request(MTPphone_GetGroupCall(
+	_api.request(MTPphone_GetGroupCall(
 		MTP_inputGroupCallSlug(MTP_string(slug)),
 		MTP_int(limit)
 	)).done([=](const MTPphone_GroupCall &result) {

@@ -445,6 +445,13 @@ bool SpecialConfigRequest::decryptSimpleConfig(const QByteArray &bytes) {
 
 	auto publicKey = details::RSAPublicKey(bytes::make_span(kPublicKey));
 	auto decrypted = publicKey.decrypt(bytes::make_span(decodedBytes));
+	// LoogriGram: Reject failed fallback configuration decryption (upstream
+	// 72bb55d225), ported 2026-12-09.
+	if (decrypted.size() != kGoodSizeData) {
+		LOG(("Config Error: Bad decrypted size %1 required %2"
+			).arg(decrypted.size()).arg(kGoodSizeData));
+		return false;
+	}
 	auto decryptedBytes = gsl::make_span(decrypted);
 
 	auto aesEncryptedBytes = decryptedBytes.subspan(CTRState::KeySize);

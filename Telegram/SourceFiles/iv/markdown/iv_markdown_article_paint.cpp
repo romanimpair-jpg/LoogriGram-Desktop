@@ -398,6 +398,8 @@ void PaintRevealBand(
 		return;
 	}
 
+	// LoogriGram: Limit thinking text caches to the visible area (upstream
+	// 51a4c27719), ported 2026-12-09.
 	const auto paintDirect = [&] {
 		const auto local = ClippedContext(
 			RevealSuppressedContext(context),
@@ -2848,50 +2850,41 @@ void PaintThinkingBlock(
 	const auto selection = PaintTextSelectionForSegmentIndex(
 		context.selectionState,
 		block.segmentIndex);
-	const auto logicalRect = viewport;
 	const auto visible = context.clip.intersected(block.outer);
 	if (visible.isEmpty()) {
 		AdvanceRevealLinesForBlock(context, block, st);
 		return;
 	}
 
+	const auto paintDirect = [&] {
+		if (contentClip.isEmpty()) {
+			AdvanceRevealLinesForBlock(context, block, st);
+		} else {
+			PaintThinkingTextLeafDirect(
+				p,
+				block,
+				st,
+				ClippedContext(context, contentClip));
+		}
+		PaintHorizontalOverflowIndicators(
+			p,
+			block,
+			st,
+			context,
+			viewport);
+		PaintHorizontalScrollbar(p, block, st, context);
+	};
 	const auto thinking = context.caches.thinking;
 	const auto pathShiftGradient = context.caches.pathShiftGradient;
-	if (!thinking || !pathShiftGradient) {
-		if (!contentClip.isEmpty()) {
-			PaintThinkingTextLeafDirect(
-				p,
-				block,
-				st,
-				ClippedContext(context, contentClip));
-		}
-		PaintHorizontalOverflowIndicators(
-			p,
-			block,
-			st,
-			context,
-			viewport);
-		PaintHorizontalScrollbar(p, block, st, context);
-		return;
-	}
-	if (selection && !selection->empty()) {
-		if (!contentClip.isEmpty()) {
-			PaintThinkingTextLeafDirect(
-				p,
-				block,
-				st,
-				ClippedContext(context, contentClip));
-		}
-		PaintHorizontalOverflowIndicators(
-			p,
-			block,
-			st,
-			context,
-			viewport);
-		PaintHorizontalScrollbar(p, block, st, context);
+	if (!thinking
+		|| !pathShiftGradient
+		|| contentClip.isEmpty()
+		|| (selection && !selection->empty())) {
+		paintDirect();
 		return;
 	}
 
+	const auto logicalRect = contentClip;
 	const auto ratio = std::max(devicePixelRatio, 1);
 	const auto cacheWidth = logicalRect.width() * ratio;
 	const auto cacheHeight = logicalRect.height() * ratio;
@@ -2903,6 +2896,10 @@ void PaintThinkingBlock(
 		&thinking->gradient,
 		logicalRect.size(),
 		ratio);
+	if (thinking->mask.isNull() || thinking->gradient.isNull()) {
+		paintDirect();
+		return;
+	}
 	thinking->mask.fill(Qt::transparent);
 
 	{

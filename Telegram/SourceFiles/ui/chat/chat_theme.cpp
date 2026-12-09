@@ -911,6 +911,11 @@ QImage PrepareImageForTiled(const QImage &prepared) {
 		width * repeatTimesX,
 		height * repeatTimesY,
 		QImage::Format_ARGB32_Premultiplied);
+	// LoogriGram: Bound theme backgrounds before caching and tiling
+	// (upstream 6b8dba4792), ported 2026-12-09.
+	if (result.isNull()) {
+		return prepared;
+	}
 	result.setDevicePixelRatio(prepared.devicePixelRatio());
 	auto imageForTiledBytes = result.bits();
 	auto bytesInLine = width * sizeof(uint32);
