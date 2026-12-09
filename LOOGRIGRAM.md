@@ -195,16 +195,15 @@ romanimpair-jpg, each with a default branch `loogrigram` that starts at the
 commit this tree pinned and takes upstream's fixes by `cherry-pick -x`, so
 each names its original. Checking upstream is a compare against the
 original's branch; never press GitHub's "Sync fork" on `loogrigram`, which
-would merge everything. Not switched yet: `.gitmodules` still points at the
-originals, and the branches still equal the pins. To carry: `lib_ui`'s
-`487fe9c` (with `6bf2ed974b`: then the two helpers in
-`iv_markdown_prepare_native_richtext.cpp` go), `1f7f544` (`a04bb4d660`),
-`a3e16c3` (`92fa257eb3`), `9323a39` (`ce8746ec44`), `1b30b82`
-(`2d4fa15e8f`), `7a45890` and `e3f1dcd` with their app halves (`10963ea02a`,
-`38ef4fc342`, neither taken yet); `lib_base`'s `42a0e5d` (`3ac733b1d9`);
-`rlottie`'s "Add some hardening." (`153d989809`, conflicting with
-`upstream-fixes` in three files); `tgcalls`' security commits, to be listed
-from its 135 - and the same `tgcalls` fixes into Android's own copy.
+would merge everything. Switched, not built yet: `d31b1b2dd0` (`lib_ui`
+`fe967fe`, `lib_base` `87dc77c`) and `57bb8c2603` (`rlottie` `232e5b0`,
+`tgcalls` `8ea04d6`); their messages list what each carries and how the two
+hand merges went (`487fe9c` in `lib_ui`, and `rlottie`'s hardening onto
+`upstream-fixes`, keeping our budgets and cycle search). `lib_ui` also has
+one commit of ours, `fe967fe`, building `1b30b82`'s hashing with Qt 5. The
+forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
+fork is its whole deviation, and each pick names its original. Android took
+the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
 
 Left for later, each a bigger change, in the user's order: the 66
 scanner-found fixes not looked at yet (above), FFmpeg 8.1, the WebRTC M159
