@@ -150,7 +150,9 @@ Android's tgnet took the two MTProto reply checks that apply to it, and
 upstream Android's own tgnet security fixes from 13.0.0 to 13.4.4
 (Android `6a6199b75`). Those have no counterpart owed here: this client
 keeps answers per session, takes a 303 only for a main-datacenter request,
-and reads handshake replies as their exact types.
+and reads handshake replies as their exact types. The other way, Android
+needed nothing for the service-message check (`d8646f3c81`): an edit there
+builds a new message object, typed by the message it carries.
 
 Left for later, each a bigger change, in the user's order: everything that
 needs a fork of one of Telegram's libraries to carry security commits
