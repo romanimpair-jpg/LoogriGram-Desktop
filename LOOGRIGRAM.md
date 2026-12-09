@@ -183,7 +183,7 @@ here, and every one is now accounted for:
   hand, the coordinates fix `2f2b4307fe` among them), part 7 (`4d4fb7279b`:
   desktop-app's qtsvg_5.15.19 dash bound, which makes the next build
   rebuild Qt, and two `lib_ui` fixes in our fork), and `lib_base`'s bidi fix
-  in its fork. Not built yet.
+  in its fork. In full build 48427973535.
 - Not applicable (8): `827457d51d`, `7b8f55e7db`, `2ac1efdf69` (emoji
   interactions, paid media and stories are deleted), `98b4476dcc` (its
   Windows check is a stub; the fix is Linux's), `8d2f3a37b6` (Linux),
@@ -204,7 +204,8 @@ here, and every one is now accounted for:
 Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
 unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`); the rest mend desktop-only code. Parts 4-8
-and the TON removal are not built yet; the next build rebuilds Qt.
+and the TON removal are in full build 48427973535 (2026-12-10), which
+rebuilds Qt.
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
