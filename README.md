@@ -22,7 +22,7 @@ One switch in the main menu, next to Night Mode.
 
 - **Ads.** No sponsored messages in channels, in the media viewer, or in search results.
 - **Telemetry that isn't needed to use Telegram.** Per-message reading time and scroll depth, and view-count reporting from channels.
-- **Everything to do with money, in either direction.** Premium subscriptions and upsells, Stars, TON, gifts, giveaways, paid media, paid posts, paid reactions, paid messages, boosts, Telegram Business and channel earnings. Messages that carry a gift, a giveaway, a payment or a price are hidden rather than shown. Chats with people who charge per message are locked, with a note explaining why.
+- **Everything to do with money, in either direction.** Premium subscriptions and upsells, Stars, TON, gifts, giveaways, paid media, paid posts, paid reactions, paid messages, boosts, Telegram Business and channel earnings. Messages that carry a gift, a giveaway, a payment or a price are hidden rather than shown. Chats with people who charge per message are locked, with a note explaining why. TON links aren't opened either: neither `ton://` payment links nor TON Sites (`tonsite://` and `.ton` addresses), from a chat or from a Mini App.
 - **Premium is shown for nobody.** Everyone looks the same: no Premium badges or emoji statuses on anyone, and no Premium-only tools in the interface. Limits that Telegram's servers enforce on free accounts still apply.
 - **Stories**, entirely: the strip, profile rings and tabs, the viewer, statistics and data export. Messages that carry a story are hidden. Replies to a story keep their text.
 - **AI compose**, **AI summaries** of long messages (the button beside them that swapped the text for a summary), **large animated emoji**, the **greeting sticker** in empty chats, and **emoji and sticker suggestion popups** above the message field.
@@ -62,6 +62,8 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - Links to files on your computer, and links of kinds Telegram doesn't open, are refused with "Telegram can't open this link." instead of being handed to Windows.
 - A link whose text doesn't show where it leads asks before opening in more places: in Shared Links, in Instant View when the page falls back to the browser, and where its text is drawn as a date or an emoji.
 - A notification's reply box closes when the app locks with your passcode, and replies are refused until you unlock.
+- A link with an unusual scheme (`mailto:`, `tel:` and the like) asks before opening, and so does a link in rich text whose address mixes alphabets.
+- When your proxy turns out to be misconfigured, the app asks whether to disable it instead of disabling it.
 - A bot asking you to pick several chats lists every admin right it would get there before anything is sent.
 
 ## Installing and updating
