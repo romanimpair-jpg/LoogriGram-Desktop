@@ -127,15 +127,23 @@ hand (`7e99f624c`).
 **Upstream hardening, part 1, not built yet** (`953af9605b`): the 19 of
 upstream's fixes without CVE numbers that change nothing users see and
 applied to our tree as they were - 16 found by Anthropic's OSS Scanner -
-each marked with a `LoogriGram:` line naming its upstream commit. Still to
-do in this step: 12 more that conflict here and need porting by hand
-(`fa38a568e7` web-auth tokens, `005d704b02` + `28b5eb189c` FrameGenerator
-bounds, `0cbf790866` decoder use-after-free, `d8646f3c81` service message
-updates, `5be601e2ab`, `26d1e70e2d`, `f7351f7e7e`, `261b57a8d1`,
-`b9ea621e19`, `8a40d9403f`, `ed9579460e`); the ones inside `lib_ui`, which
-need a fork of it; and the visible ones, which are the user's call. Four
-more (`616c3c388f`, `a9dd0046a5`, `f308fcc998`, `902149b86e`) belong to the
-TON wallet, which we don't have.
+each marked with a `LoogriGram:` line naming its upstream commit.
+**Part 2, not built yet** (`1a5def6828`): five that conflicted, ported by
+hand - service message updates (`d8646f3c81`), inline media frame sizes
+(`f7351f7e7e`) and the FrameGenerator chain behind video stickers
+(`4701791ae6`, `0c3edbd7f1`, `005d704b02`; upstream's performance refactor
+`fd5751c7ca` and the `28b5eb189c` built on it are not taken). Not
+applicable here: `fa38a568e7` (web-auth token code we don't have),
+`5be601e2ab` (birthday suggestions are hidden content), `26d1e70e2d`
+(stories are deleted), `0cbf790866` (its bug came in upstream after our
+base), `ed9579460e` (POSIX only), and four TON wallet ones (`616c3c388f`,
+`a9dd0046a5`, `f308fcc998`, `902149b86e`). Deferred, each needing newer
+upstream code first: `b9ea621e19` (CDN parts bound, on newer download
+scheduling) and `261b57a8d1` (media viewer image bounds, tied to a newer
+text recognition cache). Also open: our own updater reads the release list
+without a size bound (its download is capped at 512 MB) - low risk, GitHub
+over TLS - and the `lib_ui` fixes, which need a fork of it, and the visible
+ones, which are the user's call.
 
 Left for later, each a bigger change, in the user's order: everything that
 needs a fork of one of Telegram's libraries to carry security commits
