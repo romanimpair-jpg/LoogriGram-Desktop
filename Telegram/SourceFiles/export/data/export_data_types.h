@@ -443,6 +443,11 @@ struct Image {
 	File file;
 };
 
+// LoogriGram: Route every received SVG decode through the sanitizer (upstream
+// 38ef4fc342), ported 2026-12-09.
+// td_export does not link lib_ui, so the svg/svgz reader guard lives here.
+[[nodiscard]] bool IsSvgFormat(const QByteArray &format);
+
 std::pair<QString, QSize> WriteImageThumb(
 	const QString &basePath,
 	const QString &largePath,

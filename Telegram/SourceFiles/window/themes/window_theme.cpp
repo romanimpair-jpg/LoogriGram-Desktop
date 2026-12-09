@@ -33,6 +33,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "ui/chat/chat_theme.h"
 #include "ui/image/image.h"
+#include "ui/image/image_prepare.h"
 #include "ui/style/style_palette_colorizer.h"
 #include "ui/ui_utility.h"
 #include "ui/boxes/confirm_box.h"
@@ -324,6 +325,12 @@ bool LoadTheme(
 		if (!backgroundContent.isEmpty()) {
 			auto check = QBuffer(&backgroundContent);
 			auto reader = QImageReader(&check);
+			// LoogriGram: Route every received SVG decode through the sanitizer
+			// (upstream 38ef4fc342), ported 2026-12-09.
+			if (Images::IsSvgFormat(reader.format())) {
+				LOG(("Theme Error: SVG background is not supported."));
+				return false;
+			}
 			const auto size = reader.size();
 			if (size.isEmpty()
 				|| (int64(size.width()) * size.height() > kBackgroundSizeLimit)) {

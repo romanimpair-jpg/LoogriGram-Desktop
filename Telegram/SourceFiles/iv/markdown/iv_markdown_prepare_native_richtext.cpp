@@ -24,53 +24,6 @@ struct GeoPointLocation;
 namespace Iv::Markdown {
 namespace {
 
-// LoogriGram: Upstream keeps these two in lib_ui (487fe9c, the library half
-// of 6bf2ed974b, which also confirms such links in the chat's own text).
-// Our lib_ui pin predates them, so they live here, as upstream wrote them,
-// until lib_ui itself takes that commit - then they go.
-[[nodiscard]] bool EntityReplacesText(const EntityInText &entity) {
-	const auto type = entity.type();
-	return (type == EntityType::CustomEmoji)
-		|| ((type == EntityType::FormattedDate)
-			&& (DeserializeFormattedDateData(entity.data()).second
-				!= FormattedDateFlags()));
-}
-
-class ReplacedTextRanges final {
-public:
-	void add(int from, int till) {
-		if (from < till) {
-			_ranges.push_back({ .from = from, .till = till });
-		}
-	}
-	void prepare() {
-		ranges::sort(_ranges, ranges::less(), &Range::from);
-		auto till = 0;
-		for (auto &range : _ranges) {
-			range.till = till = std::max(till, range.till);
-		}
-	}
-	[[nodiscard]] bool overlaps(int from, int till) const {
-		if (from >= till) {
-			return false;
-		}
-		const auto i = ranges::lower_bound(
-			_ranges,
-			till,
-			ranges::less(),
-			&Range::from);
-		return (i != _ranges.begin()) && ((i - 1)->till > from);
-	}
-
-private:
-	struct Range {
-		int from = 0;
-		int till = 0;
-	};
-	std::vector<Range> _ranges;
-
-};
-
 constexpr auto kDefaultMapWidth = 400;
 constexpr auto kDefaultMapHeight = 200;
 

@@ -6,7 +6,10 @@
 	url = https://github.com/Cyan4973/xxHash.git
 [submodule "Telegram/ThirdParty/rlottie"]
 	path = Telegram/ThirdParty/rlottie
-	url = https://github.com/desktop-app/rlottie.git
+	# LoogriGram: our fork - branch loogrigram is the commit we pinned plus
+	# upstream's security fixes; see LOOGRIGRAM.md, "Our library forks".
+	url = https://github.com/romanimpair-jpg/rlottie.git
+	branch = loogrigram
 [submodule "Telegram/ThirdParty/lz4"]
 	path = Telegram/ThirdParty/lz4
 	url = https://github.com/lz4/lz4.git
@@ -18,13 +21,19 @@
 	url = https://github.com/desktop-app/lib_rpl.git
 [submodule "Telegram/lib_base"]
 	path = Telegram/lib_base
-	url = https://github.com/desktop-app/lib_base.git
+	# LoogriGram: our fork - branch loogrigram is the commit we pinned plus
+	# upstream's security fixes; see LOOGRIGRAM.md, "Our library forks".
+	url = https://github.com/romanimpair-jpg/lib_base.git
+	branch = loogrigram
 [submodule "Telegram/codegen"]
 	path = Telegram/codegen
 	url = https://github.com/desktop-app/codegen.git
 [submodule "Telegram/lib_ui"]
 	path = Telegram/lib_ui
-	url = https://github.com/desktop-app/lib_ui.git
+	# LoogriGram: our fork - branch loogrigram is the commit we pinned plus
+	# upstream's security fixes; see LOOGRIGRAM.md, "Our library forks".
+	url = https://github.com/romanimpair-jpg/lib_ui.git
+	branch = loogrigram
 [submodule "Telegram/lib_lottie"]
 	path = Telegram/lib_lottie
 	url = https://github.com/desktop-app/lib_lottie.git
@@ -69,7 +78,10 @@
 	url = https://github.com/desktop-app/lib_webrtc.git
 [submodule "Telegram/ThirdParty/tgcalls"]
 	path = Telegram/ThirdParty/tgcalls
-	url = https://github.com/TelegramMessenger/tgcalls.git
+	# LoogriGram: our fork - branch loogrigram is the commit we pinned plus
+	# upstream's security fixes; see LOOGRIGRAM.md, "Our library forks".
+	url = https://github.com/romanimpair-jpg/tgcalls.git
+	branch = loogrigram
 [submodule "Telegram/lib_webview"]
 	path = Telegram/lib_webview
 	url = https://github.com/desktop-app/lib_webview.git
