@@ -600,8 +600,10 @@ void RequestUrl(
 				box,
 				url,
 				domain,
+				// LoogriGram: upstream also checks state->lost here, a flag
+				// its wallet login rework (bd1f4a1b45) added; not in this tree.
 				[=, weak = base::make_weak(box)](QString code) {
-					return (weak && !state->lost)
+					return weak
 						? MakeMatchCodeImage(resolveSession(), code)
 						: nullptr;
 				},
