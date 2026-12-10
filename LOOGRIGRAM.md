@@ -297,6 +297,10 @@ revisiting any of them.
   time. Qt 6 comes last, and only if the white flash stays gone. This
   narrows the dependency freeze (see "Frozen dependencies"); it does not end
   it.
+- **MicroTeX's warnings stay** (2026-12-10): `D9025 overriding /W4 with
+  /W0` on every MicroTeX source, and C5038 / C4265 from its headers via
+  `iv_markdown_microtex.cpp`, on full rebuilds. They are upstream's, and
+  "we're not forking microtex". Don't raise them again.
 
 ---
 
@@ -839,29 +843,6 @@ did, and the contacts removal's dozens), so no salt is raised for them.
   Android's `OAuthSheet` has the same menu; its accounts are slots, so there
   it is a null current user, not freed memory - check it in the same
   stretch (Android's notes, Remaining work).
-- **Media takes a beat to start loading.** Opening a channel pauses before
-  photos load, and a video pauses before it downloads; not felt in the
-  official client. Measured with `-debug` (logs land in `app\DebugLogs\`):
-  a cold media DC costs 250-800 ms of connection setup, which is upstream code
-  and unchanged — `DownloadManagerMtproto` drops media DC sessions 15 s after
-  the last byte (`kKillSessionTimeout`). Raising it was tried and reverted:
-  if upstream doesn't have the problem, the cause is ours. Separately, **834 ms
-  between the viewer appearing and the download being enqueued** on a video
-  open, client side and unexplained. Leads: the visible-area sweeps in
-  `HistoryInner` and `HistoryView::ListWidget` that used to feed view counts
-  (now deleted) and still drive read-marking — the log shows dozens of
-  `Reading: readInboxTill ... in guard, unread 0` lines in the delay window —
-  and `Audio Info: recreating audio device` on every video open, which can
-  block the main thread. **Compare against the official client before
-  theorising.**
-- **Two files still named for boosts** hold only shared helpers:
-  `boxes/peers/replace_boost_box.*` (userpic rows used by calls and ownership
-  transfer) and `ui/boxes/boost_box.*` (`Ui::StartFireworks`). Renaming them
-  is cosmetic.
-- **MicroTeX warnings on full builds.** `D9025 overriding /W4 with /W0` for
-  every MicroTeX source, and C5038 / C4265 from its headers via
-  `iv_markdown_microtex.cpp`. Upstream's too; only a full rebuild shows them.
-  A real fix means forking `desktop-app/MicroTeX`.
 - **Rebasing onto upstream will conflict widely.** Removing macOS and Linux
   touched 272 files, the money and story removals far more. Take ours for
   anything deleted, and expect to re-resolve `#ifdef` chains by hand.
