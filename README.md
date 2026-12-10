@@ -65,6 +65,7 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - A link with an unusual scheme (`mailto:`, `tel:` and the like) asks before opening, and so does a link in rich text whose address mixes alphabets.
 - When your proxy turns out to be misconfigured, the app asks whether to disable it instead of disabling it.
 - A bot asking you to pick several chats lists every admin right it would get there before anything is sent.
+- An image larger than 4096 pixels on a side opens in the viewer scaled down to 4096, so zooming in shows less detail than the file has.
 
 ## Installing and updating
 
