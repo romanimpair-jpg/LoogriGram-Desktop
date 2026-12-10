@@ -51,6 +51,10 @@ constexpr auto kDeleteAllContactsText = Entry{
 		"LoogriGram can't add contacts, so nothing will bring them back.",
 };
 constexpr auto kPrivateChats = Entry{ .en = "Private Chats" };
+constexpr auto kNewChats = Entry{ .en = "New chats" };
+constexpr auto kAutoArchiveAbout = Entry{
+	.en = "Automatically archive and mute new chats, groups and channels.",
+};
 constexpr auto kPrivacyPhoneNobodyFinds = Entry{
 	.en = "Users who add your number to their contacts won't see it on "
 		"Telegram.",
@@ -163,6 +167,14 @@ rpl::producer<QString> PrivacyPhoneNobodyFinds() {
 
 QString PrivateChats() {
 	return Pick(kPrivateChats, ::Lang::GetInstance().id());
+}
+
+rpl::producer<QString> NewChats() {
+	return Value(kNewChats);
+}
+
+rpl::producer<QString> AutoArchiveAbout() {
+	return Value(kAutoArchiveAbout);
 }
 
 bool KeepCompiledString(const QByteArray &key) {

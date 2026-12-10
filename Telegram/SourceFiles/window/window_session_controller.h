@@ -711,7 +711,6 @@ private:
 	void setupShortcuts();
 	void setupScreenshotProtection();
 	void checkOpenedFilter();
-	void suggestArchiveAndMute();
 	void activateFirstChatsFilter();
 
 	int minimalThreeColumnWidth() const;

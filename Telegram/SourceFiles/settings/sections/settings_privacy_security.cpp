@@ -440,7 +440,9 @@ void SetupArchiveAndMute(
 	const auto inner = wrap->entity();
 
 	Ui::AddSkip(inner);
-	Ui::AddSubsectionTitle(inner, tr::lng_settings_new_unknown());
+	// LoogriGram: "New chats", not "from unknown users": everyone is one
+	// here since contacts went (the user, 2026-12-10).
+	Ui::AddSubsectionTitle(inner, LoogriGram::Lang::NewChats());
 
 	const auto session = &controller->session();
 
@@ -465,7 +467,7 @@ void SetupArchiveAndMute(
 	}
 
 	Ui::AddSkip(inner);
-	Ui::AddDividerText(inner, tr::lng_settings_auto_archive_about());
+	Ui::AddDividerText(inner, LoogriGram::Lang::AutoArchiveAbout());
 
 	using namespace rpl::mappers;
 	wrap->toggleOn(rpl::single(
@@ -889,7 +891,7 @@ void BuildArchiveAndMuteSection(SectionBuilder &builder) {
 		builder.addSkip();
 		builder.addSubsectionTitle({
 			.id = u"privacy/new_unknown"_q,
-			.title = tr::lng_settings_new_unknown(),
+			.title = LoogriGram::Lang::NewChats(),
 			.keywords = { u"unknown"_q, u"archive"_q, u"mute"_q },
 		});
 
@@ -911,7 +913,7 @@ void BuildArchiveAndMuteSection(SectionBuilder &builder) {
 		}
 
 		builder.addSkip();
-		builder.addDividerText(tr::lng_settings_auto_archive_about());
+		builder.addDividerText(LoogriGram::Lang::AutoArchiveAbout());
 	}, std::move(shown));
 }
 

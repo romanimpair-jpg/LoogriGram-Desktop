@@ -70,6 +70,10 @@ namespace LoogriGram::Lang {
 [[nodiscard]] rpl::producer<QString> PrivacyPhoneNobodyFinds();
 // The folder type that replaced Contacts and Non-Contacts, as Android's.
 [[nodiscard]] QString PrivateChats();
+// Archive and Mute without "unknown users" and "non-contacts", everyone being
+// one here since contacts went (2026-12-10). Android carries the same two.
+[[nodiscard]] rpl::producer<QString> NewChats();
+[[nodiscard]] rpl::producer<QString> AutoArchiveAbout();
 
 // Keys whose compiled text must survive the cloud language pack.
 //

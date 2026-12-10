@@ -39,8 +39,6 @@ public:
 	[[nodiscard]] auto unarchiveOnNewMessage() const
 		-> rpl::producer<UnarchiveOnNewMessage>;
 	[[nodiscard]] rpl::producer<bool> showArchiveAndMute() const;
-	[[nodiscard]] rpl::producer<> suggestArchiveAndMute() const;
-	void dismissArchiveAndMuteSuggestion();
 
 	void updateHideReadTime(bool hide);
 	[[nodiscard]] bool hideReadTimeCurrent() const;

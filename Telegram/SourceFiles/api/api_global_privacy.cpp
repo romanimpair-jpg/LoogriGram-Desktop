@@ -8,7 +8,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_global_privacy.h"
 
 #include "apiwrap.h"
-#include "data/components/promo_suggestions.h"
+#include "core/application.h"
+#include "core/core_settings.h"
 #include "data/data_user.h"
 #include "main/main_session.h"
 #include "main/main_app_config.h"
@@ -18,6 +19,26 @@ namespace Api {
 GlobalPrivacy::GlobalPrivacy(not_null<ApiWrap*> api)
 : _session(&api->session())
 , _api(&api->instance()) {
+	// LoogriGram: archiving and muting new chats "from non-contacts" would
+	// take every new chat here, everyone being one since contacts went, so
+	// it is switched off once per account; the toggle stays, renamed, for
+	// whoever wants it (the user, 2026-12-10). The server's suggestion to
+	// turn it on, AUTOARCHIVE_POPULAR, is no longer shown.
+	crl::on_main(_session.get(), [=] {
+		const auto key = "loogrigram.archive_mute_off."
+			+ std::to_string(_session->userId().bare);
+		if (Core::App().settings().readPref<bool>(key, false)) {
+			return;
+		}
+		_api.request(MTPaccount_GetGlobalPrivacySettings(
+		)).done([=](const MTPGlobalPrivacySettings &result) {
+			apply(result);
+			if (archiveAndMuteCurrent()) {
+				updateArchiveAndMute(false);
+			}
+			Core::App().settings().writePref<bool>(key, true);
+		}).send();
+	});
 }
 
 void GlobalPrivacy::reload(Fn<void()> callback) {
@@ -73,14 +94,6 @@ rpl::producer<bool> GlobalPrivacy::showArchiveAndMute() const {
 		archiveAndMute(),
 		_showArchiveAndMute.value(),
 		_1 || _2);
-}
-
-rpl::producer<> GlobalPrivacy::suggestArchiveAndMute() const {
-	return _session->promoSuggestions().requested(u"AUTOARCHIVE_POPULAR"_q);
-}
-
-void GlobalPrivacy::dismissArchiveAndMuteSuggestion() {
-	_session->promoSuggestions().dismiss(u"AUTOARCHIVE_POPULAR"_q);
 }
 
 void GlobalPrivacy::updateHideReadTime(bool hide) {

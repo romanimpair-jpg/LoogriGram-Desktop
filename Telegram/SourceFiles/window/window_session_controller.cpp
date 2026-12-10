@@ -1482,15 +1482,6 @@ SessionController::SessionController(
 		_pendingOpenPhoto = {};
 	}, _lifetime);
 
-	session->api().globalPrivacy().suggestArchiveAndMute(
-	) | rpl::take(1) | rpl::on_next([=] {
-		session->api().globalPrivacy().reload(crl::guard(this, [=] {
-			if (!session->api().globalPrivacy().archiveAndMuteCurrent()) {
-				suggestArchiveAndMute();
-			}
-		}));
-	}, _lifetime);
-
 	// LoogriGram: the server marks a download or an upload as having been
 	// deliberately slowed for a non-subscriber, and upstream answered that
 	// by nagging - a periodic toast reading "Subscribe to Telegram Premium
@@ -1505,31 +1496,6 @@ SessionController::SessionController(
 
 	// LoogriGram: a debug-only block opened the gift crafting box on
 	// startup, half the time. Crafting is a gift surface and is going.
-}
-
-void SessionController::suggestArchiveAndMute() {
-	const auto weak = base::make_weak(this);
-	_window->show(Box([=](not_null<Ui::GenericBox*> box) {
-		box->setTitle(tr::lng_suggest_hide_new_title());
-		box->addRow(object_ptr<Ui::FlatLabel>(
-			box,
-			tr::lng_suggest_hide_new_about(tr::rich),
-			st::boxLabel));
-		box->addButton(tr::lng_suggest_hide_new_to_settings(), [=] {
-			showSettings(Settings::PrivacySecurityId());
-		});
-		box->setCloseByOutsideClick(false);
-		box->boxClosing(
-		) | rpl::on_next([=] {
-			crl::on_main(weak, [=] {
-				auto &privacy = session().api().globalPrivacy();
-				privacy.dismissArchiveAndMuteSuggestion();
-			});
-		}, box->lifetime());
-		box->addButton(tr::lng_cancel(), [=] {
-			box->closeBox();
-		});
-	}));
 }
 
 SeparateId SessionController::windowId() const {
