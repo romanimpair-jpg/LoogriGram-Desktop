@@ -144,8 +144,12 @@ applicable here: `fa38a568e7` (web-auth token code we don't have),
 base), `ed9579460e` (POSIX only), and four TON wallet ones (`616c3c388f`,
 `a9dd0046a5`, `f308fcc998`, `902149b86e`). Deferred, each needing newer
 upstream code first: `b9ea621e19` (CDN parts bound, on newer download
-scheduling) and `261b57a8d1` (media viewer image bounds, tied to a newer
-text recognition cache). Our own updater read the release information and
+scheduling; its `readyToLoadPart` is our `readyToRequest`, so the bound goes
+there by hand, invisibly) and `261b57a8d1` (media viewer image bounds,
+tied to a newer text recognition cache: its recognition half needs
+adapting to our older `RecognitionResult`-less code and its stories half
+goes; visible in one case - an image file over 4096 px would open
+downscaled to 4096). Our own updater read the release information and
 the download whole, the 512 MB cap applying only while unpacking; since
 `49a4b20373` (released in `gf59e525`) they stop at 1 MB and 512 MB (Android's:
 `cd0a48bce`). The
@@ -211,6 +215,20 @@ links refused (`3b2476f69`), released in `g84f1c4b3` (full build
 rework (`bd1f4a1b45`) added, and `c277274cb1` drops it. With `-k 0`
 every other object compiled, and the rebuilt Qt was saved to the build
 store, so the next try compiles only the app.
+
+**After the audit** (upstream `dev` to `8f36519379`, 2026-12-10, 49
+commits): no new scanner-credited fixes. Candidates, not taken yet, all
+invisible: `lib_ui` `e0bd1181` (pasted HTML decodes only plain named
+entities; tdesktop `a4e8713318`), `05c9a8238b` (save dialogs survive a
+session end or window close) and `ae4256619f` (a topic deleted while a
+saved window waits to restore), both clean ports; and ANGLE, pinned at
+`48bc60bdb1`, nine fix-only commits behind `efb528a7` (`6954bc3afe`'s
+three among them), which rebuilds it. Visible: `393e9b0dc8` stops drawing
+SVG previews in chats, so a received SVG is no longer parsed by Qt 5.15
+unasked. Not ours: `0daf093773` (a Qt 6.12 patch; its route through SVG
+markers needs Qt 6.7's marker support), `15914dc8ec` (Qt 6's D3D11),
+`e72f8612f8` (no DRED here), LZ4 1.11 (argument checks, no CVE), and the
+Linux and wallet ones.
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
