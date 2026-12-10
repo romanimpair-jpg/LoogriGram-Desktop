@@ -455,7 +455,11 @@ void RequestUrl(
 
 		if ((to.isEmpty() && accepted) || (to == url)) {
 		} else {
-			UrlClickHandler::Open(to, context);
+			// LoogriGram: this URL comes from Telegram's server, so it keeps
+			// web login parameters that a link from a message loses.
+			auto my = context.value<ClickHandlerContext>();
+			my.keepWebAuthTokens = true;
+			UrlClickHandler::Open(to, QVariant::fromValue(my));
 		}
 	};
 	const auto resolveSession = [=] {

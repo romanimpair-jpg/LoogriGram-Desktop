@@ -45,6 +45,97 @@ namespace {
 const auto kGoodPrefix = u"https://"_q;
 const auto kBadPrefix = u"http://"_q;
 
+// LoogriGram: links opened from content lose tgWebAuth* and autologin_token
+// parameters, in the query and in the fragment, so a crafted link cannot log
+// the browser into someone else's web session or slip its own autologin
+// token in beside ours - Android's counterpart is upstream 13.x's
+// Browser.withoutWebAuthTokens, which these rules follow. 2026-12-10.
+[[nodiscard]] bool IsWebAuthTokenParam(const QString &part) {
+	const auto eq = part.indexOf('=');
+	auto name = (eq < 0) ? part : part.mid(0, eq);
+	for (auto i = 0; i != 4; ++i) {
+		const auto decoded = QUrl::fromPercentEncoding(name.toUtf8());
+		if (decoded == name) {
+			break;
+		}
+		name = decoded;
+	}
+	while (name.startsWith('?')) {
+		name = name.mid(1);
+	}
+	name = name.toLower();
+	return name.startsWith(u"tgwebauth"_q) || (name == u"autologin_token"_q);
+}
+
+// Returns the parameters without the web auth ones, or a null string when
+// there was nothing to remove.
+[[nodiscard]] QString WithoutWebAuthTokenParams(const QString &encoded) {
+	auto result = QStringList();
+	auto removed = false;
+	for (const auto &part : encoded.split('&')) {
+		if (IsWebAuthTokenParam(part)) {
+			removed = true;
+		} else {
+			result.push_back(part);
+		}
+	}
+	return removed ? result.join('&') : QString();
+}
+
+[[nodiscard]] QString WithoutWebAuthTokenFragmentParams(
+		const QString &encoded) {
+	const auto question = encoded.indexOf('?');
+	if (question < 0) {
+		return WithoutWebAuthTokenParams(encoded);
+	}
+	const auto routePart = encoded.mid(0, question);
+	const auto paramsPart = encoded.mid(question + 1);
+	const auto route = WithoutWebAuthTokenParams(routePart);
+	const auto params = WithoutWebAuthTokenParams(paramsPart);
+	if (route.isNull() && params.isNull()) {
+		return QString();
+	}
+	const auto rest = params.isNull() ? paramsPart : params;
+	return (route.isNull() ? routePart : route)
+		+ (rest.isEmpty() ? QString() : ('?' + rest));
+}
+
+[[nodiscard]] QString WithoutWebAuthTokens(const QString &url) {
+	if (!url.startsWith(kGoodPrefix, Qt::CaseInsensitive)
+		&& !url.startsWith(kBadPrefix, Qt::CaseInsensitive)) {
+		return url;
+	}
+	auto parsed = QUrl(url);
+	if (!parsed.isValid()) {
+		return url;
+	}
+	const auto query = parsed.hasQuery()
+		? WithoutWebAuthTokenParams(parsed.query(QUrl::FullyEncoded))
+		: QString();
+	const auto fragment = parsed.hasFragment()
+		? WithoutWebAuthTokenFragmentParams(
+			parsed.fragment(QUrl::FullyEncoded))
+		: QString();
+	if (query.isNull() && fragment.isNull()) {
+		return url;
+	}
+	if (!query.isNull()) {
+		if (query.isEmpty()) {
+			parsed.setQuery(QString());
+		} else {
+			parsed.setQuery(query);
+		}
+	}
+	if (!fragment.isNull()) {
+		if (fragment.isEmpty()) {
+			parsed.setFragment(QString());
+		} else {
+			parsed.setFragment(fragment);
+		}
+	}
+	return QString::fromUtf8(parsed.toEncoded());
+}
+
 [[nodiscard]] QUrl UrlForAutoLogin(const QString &url) {
 	return (url.startsWith(kGoodPrefix, Qt::CaseInsensitive)
 		|| url.startsWith(kBadPrefix, Qt::CaseInsensitive))
@@ -486,12 +577,16 @@ bool UiIntegration::handleUrlClick(
 		}
 	}
 
-	auto parsed = UrlForAutoLogin(url);
+	const auto my = context.value<ClickHandlerContext>();
+	const auto cleaned = my.keepWebAuthTokens
+		? url
+		: WithoutWebAuthTokens(url);
+	auto parsed = UrlForAutoLogin(cleaned);
 	const auto domain = DomainForAutoLogin(parsed);
-	const auto skip = context.value<ClickHandlerContext>().skipBotAutoLogin;
-	if (skip || !BotAutoLogin(url, domain, context)) {
+	const auto skip = my.skipBotAutoLogin;
+	if (skip || !BotAutoLogin(cleaned, domain, context)) {
 		File::OpenUrl(
-			UrlWithAutoLoginToken(url, std::move(parsed), domain, context));
+			UrlWithAutoLoginToken(cleaned, std::move(parsed), domain, context));
 	}
 	return true;
 }

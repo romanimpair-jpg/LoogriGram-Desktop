@@ -59,6 +59,9 @@ struct ClickHandlerContext {
 	std::shared_ptr<Ui::Show> show;
 	bool mayShowConfirmation = false;
 	bool skipBotAutoLogin = false;
+	// LoogriGram: set only for the URL Telegram's server returns from a URL
+	// login, the one link allowed to keep tgWebAuth* and autologin_token.
+	bool keepWebAuthTokens = false;
 	bool botStartAutoSubmit = false;
 	bool ignoreIv = false;
 	bool forceExternalUrlConfirmation = false;
