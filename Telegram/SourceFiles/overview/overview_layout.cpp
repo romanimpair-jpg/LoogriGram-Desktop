@@ -1336,17 +1336,11 @@ Document::Document(
 		0);
 
 	if (withThumb()) {
-		if (_data->hasThumbnail()) {
-			_data->loadThumbnail(parent->fullId());
-			auto tw = style::ConvertScale(
-				_data->thumbnailLocation().width());
-			auto th = style::ConvertScale(
-				_data->thumbnailLocation().height());
-			if (tw > th) {
-				_thumbw = (tw * _st.fileThumbSize) / th;
-			} else {
-				_thumbw = _st.fileThumbSize;
-			}
+		_data->loadThumbnail(parent->fullId());
+		auto tw = style::ConvertScale(_data->thumbnailLocation().width());
+		auto th = style::ConvertScale(_data->thumbnailLocation().height());
+		if (tw > th) {
+			_thumbw = (tw * _st.fileThumbSize) / th;
 		} else {
 			_thumbw = _st.fileThumbSize;
 		}
@@ -1593,12 +1587,7 @@ void Document::paintThumbnail(
 		bool withExt) {
 	if (wthumb) {
 		ensureDataMediaCreated();
-		const auto good = _data->isSvgImage()
-			? _dataMedia->goodThumbnail()
-			: nullptr;
-		const auto thumbnail = good
-			? good
-			: _dataMedia->thumbnail();
+		const auto thumbnail = _dataMedia->thumbnail();
 		const auto blurred = _dataMedia->thumbnailInline();
 		if (thumbnail || blurred) {
 			if (_thumb.isNull() || (thumbnail && !_thumbLoaded)) {
@@ -1856,10 +1845,6 @@ void Document::ensureDataMediaCreated() const {
 	}
 	_dataMedia = _data->createMediaView();
 	_dataMedia->thumbnailWanted(parent()->fullId());
-	if (_data->isSvgImage()) {
-		_dataMedia->goodThumbnailWanted();
-		Data::DocumentMedia::CheckGoodThumbnail(_data);
-	}
 	delegate()->registerHeavyItem(this);
 }
 
@@ -1908,8 +1893,8 @@ bool Document::iconAnimated() const {
 }
 
 bool Document::withThumb() const {
-	return !songLayout()
-		&& (_data->hasThumbnail() || _data->isSvgImage());
+	// LoogriGram: a received SVG file gets no preview (upstream 393e9b0dc8, the user's choice, 2026-12-10).
+	return !songLayout() && _data->hasThumbnail();
 }
 
 bool Document::updateStatusText() {
