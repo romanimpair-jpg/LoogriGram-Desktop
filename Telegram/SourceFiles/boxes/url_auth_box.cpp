@@ -46,6 +46,7 @@ struct SwitchAccountResult {
 	Ui::RpWidget *widget = nullptr;
 	AnotherSessionFactory anotherSession;
 	OnUserChangedCallback setOnUserChanged;
+	Fn<void(Fn<void()>)> setOnUserLost;
 	Fn<void(UserId)> updateUserIdHint;
 };
 
@@ -92,8 +93,41 @@ struct SwitchAccountResult {
 		base::unique_qptr<Ui::PopupMenu> menu;
 		UserData *currentUser = nullptr;
 		Fn<void()> onUserChanged;
+		Fn<void()> onUserLost;
+		rpl::lifetime currentLifetime;
 	};
 	const auto state = widget->lifetime().make_state<State>();
+
+	// LoogriGram: the lost-account half of upstream's bd1f4a1b45 ("Fixed
+	// wallet login box races"), ported by hand 2026-12-10 without the
+	// wallet: when the session of the box's account or of the account
+	// picked here ends, the box is told instead of keeping currentUser,
+	// a pointer into the logged-out session.
+	const auto watch = [=](
+			not_null<Main::Account*> account,
+			rpl::lifetime &lifetime) {
+		account->sessionChanges(
+		) | rpl::filter(
+			!rpl::mappers::_1
+		) | rpl::on_next([=] {
+			state->menu = nullptr;
+			if (const auto onUserLost = state->onUserLost) {
+				onUserLost();
+			}
+		}, lifetime);
+	};
+	watch(&session->account(), widget->lifetime());
+	const auto setCurrentUser = [=](not_null<UserData*> user) {
+		state->currentUser = user;
+		widget->setUserpic(Ui::CreateChild<Ui::UserpicButton>(
+			parent,
+			user,
+			st::restoreUserpicIcon));
+		state->currentLifetime.destroy();
+		if (&user->session() != session) {
+			watch(&user->session().account(), state->currentLifetime);
+		}
+	};
 
 	const auto isCurrentTest = session->isTestMode();
 	const auto findHintedUser = [&]() -> UserData* {
@@ -112,12 +146,7 @@ struct SwitchAccountResult {
 		return session->user().get();
 	};
 
-	state->currentUser = findHintedUser();
-	const auto userpic = Ui::CreateChild<Ui::UserpicButton>(
-		parent,
-		state->currentUser,
-		st::restoreUserpicIcon);
-	widget->setUserpic(userpic);
+	setCurrentUser(findHintedUser());
 	const auto filtered = [=] {
 		auto result = std::vector<not_null<Main::Session*>>();
 		for (const auto &account : Core::App().domain().orderedAccounts()) {
@@ -140,12 +169,7 @@ struct SwitchAccountResult {
 			const auto user = anotherSession->user();
 			const auto action = new QAction(user->name(), state->menu);
 			QObject::connect(action, &QAction::triggered, [=] {
-				state->currentUser = user;
-				const auto newUserpic = Ui::CreateChild<Ui::UserpicButton>(
-					parent,
-					user,
-					st::restoreUserpicIcon);
-				widget->setUserpic(newUserpic);
+				setCurrentUser(user);
 				if (state->onUserChanged) {
 					state->onUserChanged();
 				}
@@ -177,6 +201,7 @@ struct SwitchAccountResult {
 		widget,
 		[=] { return &state->currentUser->session(); },
 		[=](Fn<void()> callback) { state->onUserChanged = callback; },
+		[=](Fn<void()> callback) { state->onUserLost = std::move(callback); },
 		[=](UserId newUserIdHint) {
 			const auto isCurrentTest = session->isTestMode();
 			for (const auto &acc : Core::App().domain().orderedAccounts()) {
@@ -185,12 +210,7 @@ struct SwitchAccountResult {
 					continue;
 				}
 				if (acc->session().userId() == newUserIdHint) {
-					state->currentUser = acc->session().user();
-					const auto next = Ui::CreateChild<Ui::UserpicButton>(
-						parent,
-						state->currentUser,
-						st::restoreUserpicIcon);
-					widget->setUserpic(next);
+					setCurrentUser(acc->session().user());
 					break;
 				}
 			}
@@ -402,6 +422,7 @@ void RequestUrl(
 		QString firstMatchCode;
 		rpl::lifetime boxDeclineLifetime;
 		rpl::lifetime matchCodesBoxDeclineLifetime;
+		bool lost = false;
 	};
 	const auto bot = request.is_request_write_access()
 		? session->data().processUser(request.vbot()).get()
@@ -446,7 +467,9 @@ void RequestUrl(
 		)).send();
 	};
 	const auto sendRequest = [=](Result result) {
-		if (!result.auth) {
+		if (state->lost) {
+			return;
+		} else if (!result.auth) {
 			requestDecline();
 			finishWithUrl(url, false);
 		} else {
@@ -634,6 +657,16 @@ void RequestUrl(
 			}, (*accountResult).widget->lifetime());
 			state->anotherSession = (*accountResult).anotherSession;
 			(*accountResult).setOnUserChanged(reloadRequest);
+			(*accountResult).setOnUserLost([=] {
+				// LoogriGram: upstream bd1f4a1b45 marks the box answered
+				// here; this tree declines from boxClosing() instead, through
+				// resolveSession(), which would reach the logged-out session,
+				// so that subscription goes and the box's own session stays.
+				state->lost = true;
+				state->anotherSession = nullptr;
+				state->boxDeclineLifetime.destroy();
+				box->uiShow()->hideLayer();
+			});
 		}));
 		if (const auto strong = state->box.get()) {
 			strong->boxClosing() | rpl::on_next([=] {
