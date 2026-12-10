@@ -183,7 +183,7 @@ here, and every one is now accounted for:
   hand, the coordinates fix `2f2b4307fe` among them), part 7 (`4d4fb7279b`:
   desktop-app's qtsvg_5.15.19 dash bound, which makes the next build
   rebuild Qt, and two `lib_ui` fixes in our fork), and `lib_base`'s bidi fix
-  in its fork. In full build 48427973535.
+  in its fork. Waiting for the next full build (below).
 - Not applicable (8): `827457d51d`, `7b8f55e7db`, `2ac1efdf69` (emoji
   interactions, paid media and stories are deleted), `98b4476dcc` (its
   Windows check is a stub; the fix is Linux's), `8d2f3a37b6` (Linux),
@@ -203,9 +203,14 @@ here, and every one is now accounted for:
   (`9f6519f70c`).
 Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
 unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
-links refused (`3b2476f69`); the rest mend desktop-only code. Parts 4-8
-and the TON removal are in full build 48427973535 (2026-12-10), which
-rebuilds Qt.
+links refused (`3b2476f69`), released in `g84f1c4b3` (full build
+48427979123, green, 2026-12-10); the rest mend desktop-only code. Parts
+4-8 and the TON removal wait for the next full build. The first try,
+48427973535 (2026-12-10), failed in `url_auth_box.cpp`: part 4's port of
+`d17b03bdc2` read upstream's `state->lost`, a flag its wallet login
+rework (`bd1f4a1b45`) added, and `c277274cb1` drops it. With `-k 0`
+every other object compiled, and the rebuilt Qt was saved to the build
+store, so the next try compiles only the app.
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
@@ -1195,6 +1200,15 @@ Each of these burned at least one multi-hour build.
   search box); they land in `app\DebugLogs\`.
 - **Compare against upstream and the official client before theorising**,
   and against the full fork diff.
+- **Check a port against upstream's own copy of the file before building.**
+  A name the ported lines use can exist all over the tree and still be
+  missing where it is used: part 4's port of `d17b03bdc2` read
+  `state->lost`, a member upstream's local `State` had gained in another
+  commit, and that cost full build 48427973535. For each ported commit,
+  list the names its added lines use that upstream's version of the file
+  (`<commit>^:<path>`) has and ours lacks outside those lines; each one is
+  either from a header or a miss. There is no compile-only mode, so this
+  is the only check before a full build.
 
 ---
 
