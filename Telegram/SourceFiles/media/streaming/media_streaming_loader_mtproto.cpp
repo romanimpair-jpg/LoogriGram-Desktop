@@ -91,6 +91,9 @@ void LoaderMtproto::cancelForOffset(int64 offset) {
 		cancelRequestForOffset(offset);
 		if (!_requested.empty()) {
 			addToQueueWithPriority();
+		} else {
+			// LoogriGram: upstream b9ea621e19, ported 2026-12-10.
+			api().session().downloader().checkSendNextAfterSuccess(dcId());
 		}
 	} else {
 		_requested.remove(offset);

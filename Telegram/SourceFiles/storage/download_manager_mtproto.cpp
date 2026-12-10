@@ -24,6 +24,10 @@ constexpr auto kStartWaitedInSession = 4 * kDownloadPartSize;
 constexpr auto kMaxWaitedInSession = 16 * kDownloadPartSize;
 constexpr auto kStartSessionsCount = 1;
 constexpr auto kMaxSessionsCount = 8;
+// LoogriGram: Keep queued downloads moving and bound parked CDN parts
+// (upstream b9ea621e19), ported by hand 2026-12-10.
+constexpr auto kMaxTaskDataParts = 2 * kMaxSessionsCount
+	* (kMaxWaitedInSession / kDownloadPartSize);
 constexpr auto kMaxTrackedSessionRemoves = 64;
 constexpr auto kRetryAddSessionTimeout = 8 * crl::time(1000);
 constexpr auto kRetryAddSessionSuccesses = 3;
@@ -94,12 +98,12 @@ auto DownloadManagerMtproto::Queue::nextTask(bool onlyHighestPriority) const
 	const auto till = (onlyHighestPriority && highestPriority > 0)
 		? ranges::find_if(_tasks, notHighestPriority)
 		: end(_tasks);
-	const auto readyToRequest = [&](const Enqueued &enqueued) {
-		return enqueued.task->readyToRequest();
+	const auto readyToLoadPart = [&](const Enqueued &enqueued) {
+		return enqueued.task->readyToLoadPart();
 	};
 	const auto first = ranges::find_if(
 		ranges::make_subrange(begin(_tasks), till),
-		readyToRequest);
+		readyToLoadPart);
 	return (first != till) ? first->task.get() : nullptr;
 }
 
@@ -475,6 +479,16 @@ void DownloadMtprotoTask::refreshFileReferenceFrom(
 	}
 }
 
+bool DownloadMtprotoTask::readyToLoadPart() const {
+	const auto parts = int(_sentRequests.size())
+		- (_cdnHashesRequestId ? 1 : 0)
+		+ int(_cdnUncheckedParts.size());
+	if (parts >= kMaxTaskDataParts) {
+		return false;
+	}
+	return readyToRequest();
+}
+
 void DownloadMtprotoTask::loadPart(int sessionIndex) {
 	makeRequest({ takeNextRequestOffset(), sessionIndex });
 }
@@ -754,6 +768,12 @@ void DownloadMtprotoTask::getCdnFileHashesDone(
 	const auto requestData = finishSentRequest(
 		requestId,
 		FinishRequestReason::Redirect);
+	const auto owner = _owner;
+	const auto dcId = this->dcId();
+	const auto guard = gsl::finally([=] {
+		// 'this' may be deleted at this point.
+		owner->checkSendNextAfterSuccess(dcId);
+	});
 	addCdnHashes(result.v);
 	auto someMoreChecked = false;
 	for (auto i = _cdnUncheckedParts.begin(); i != _cdnUncheckedParts.cend();) {

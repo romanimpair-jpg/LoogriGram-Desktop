@@ -147,6 +147,10 @@ public:
 	[[nodiscard]] const Location &location() const;
 
 	[[nodiscard]] virtual bool readyToRequest() const = 0;
+	// LoogriGram: upstream b9ea621e19 bounds a task's parts in its
+	// readyToLoadPart(), which this tree did not have; the manager asks
+	// this one, and loadPart() still runs only when readyToRequest() holds.
+	[[nodiscard]] bool readyToLoadPart() const;
 	void loadPart(int sessionIndex);
 	void removeSession(int sessionIndex);
 
