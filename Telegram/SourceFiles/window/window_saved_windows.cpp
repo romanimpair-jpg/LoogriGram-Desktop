@@ -314,7 +314,10 @@ uint64 SavedAccessHash(not_null<PeerData*> peer) {
 struct SavedWindows::Step {
 	SavedWindow data;
 	Main::Session *session = nullptr;
-	std::vector<Data::Thread*> slots;
+	// LoogriGram: Skip a topic deleted while a saved window waits to restore
+	// (upstream ae4256619f), ported by hand 2026-12-10: this file predates
+	// its StepSeparateId, so the reads below take .get() where it would.
+	std::vector<base::weak_ptr<Data::Thread>> slots;
 	std::unique_ptr<RestoreShell> shell;
 	SeparateId createdId = SeparateId(nullptr);
 	int id = 0;
@@ -842,7 +845,7 @@ void SavedWindows::startStep(SavedWindow &&data) {
 	step->id = ++_stepIdCounter;
 	step->data = std::move(data);
 	step->session = session;
-	step->slots.resize(1 + step->data.chats.size(), nullptr);
+	step->slots.resize(1 + step->data.chats.size());
 	const auto stepId = step->id;
 	session->account().sessionChanges(
 	) | rpl::on_next([=](Main::Session *) {
@@ -1334,7 +1337,7 @@ void SavedWindows::sendNextBatchRequest(not_null<Main::Session*> session) {
 void SavedWindows::createWindow(const Step &step) {
 	const auto &data = step.data;
 	const auto session = step.session;
-	const auto windowThread = step.slots[0];
+	const auto windowThread = step.slots[0].get();
 	auto id = SeparateId(nullptr);
 	switch (data.type) {
 	case SeparateType::Primary:
@@ -1496,7 +1499,7 @@ void SavedWindows::replayChats(
 	auto entries = std::vector<Entry>();
 	const auto count = int(step.data.chats.size());
 	for (auto i = 0; i != count; ++i) {
-		const auto thread = step.slots[1 + i];
+		const auto thread = step.slots[1 + i].get();
 		if (!thread) {
 			continue;
 		}

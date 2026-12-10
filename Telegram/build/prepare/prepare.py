@@ -1563,11 +1563,16 @@ release:
 
 if qt < '6':
     if win:
+        # LoogriGram: 48bc60bdb1 -> efb528a712 (2026-12-10) for nine fixes in
+        # ANGLE's D3D backend and nothing else - mapped buffers kept alive
+        # through draws, aliased texture copies rejected, staging textures
+        # and readbacks matched (upstream's a8b62c556e, then 6954bc3afe).
+        # Only this stage's key changes, so Qt is not rebuilt.
         stage('tg_angle', """
 win:
     git clone https://github.com/desktop-app/tg_angle.git
     cd tg_angle
-    git checkout 48bc60bdb1
+    git checkout efb528a712
     cmake -B out ^
         -DTG_ANGLE_SPECIAL_TARGET=%SPECIAL_TARGET% ^
         -DTG_ANGLE_ZLIB_INCLUDE_PATH=%LIBS_DIR%/zlib
