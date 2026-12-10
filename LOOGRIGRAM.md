@@ -148,9 +148,9 @@ scheduling) and `261b57a8d1` (media viewer image bounds, tied to a newer
 text recognition cache). Our own updater read the release information and
 the download whole, the 512 MB cap applying only while unpacking; since
 `49a4b20373` (released in `gf59e525`) they stop at 1 MB and 512 MB (Android's:
-`cd0a48bce`). Also
-open: the `lib_ui` fixes, which need a fork of it, and the visible ones,
-which are the user's call.
+`cd0a48bce`). The
+`lib_ui` fixes came with our fork of it (`d31b1b2dd0`), and the visible
+ones as part 3, below.
 
 Android's tgnet took the two MTProto reply checks that apply to it, and
 upstream Android's own tgnet security fixes from 13.0.0 to 13.4.4
@@ -166,11 +166,11 @@ fixes the user chose on 2026-12-09 - all ten offered but `40a6dbfccb`,
 whose content check runs only on Linux. Cherry-picked: `c3b0b02b68`,
 `e15f36a932`, `c67d345ae2`, `a96ec747d1`, `eaab67ee31`; ported by hand:
 `a04bb4d660`, `ee4fbc8f05`, `6bf2ed974b`, `83196be6ec` (the commit says
-how). Still owed from them: the `lib_ui` halves of `a04bb4d660` and of
-`6bf2ed974b` (`487fe9c`; its two helpers live in
-`iv_markdown_prepare_native_richtext.cpp` until `lib_ui` takes it), and
-`52e7023776`, the unusual-scheme confirmation that `a04bb4d660`'s
-`ui_integration` half refines. The README has had a Security section since
+how). Their `lib_ui` halves came with our fork (`3f6546b`, upstream's
+`1f7f5444e2`, for `a04bb4d660`; `7c95cec`, its `487fe9c`, for
+`6bf2ed974b`, whose two helpers left the app then), and `52e7023776`, the
+unusual-scheme confirmation that `a04bb4d660`'s `ui_integration` half
+refines, came as part 8. The README has had a Security section since
 (`dev` and `patches`). Android's counterparts: `c39be4ab7`.
 
 **The audit of the other scanner-found fixes** (2026-12-10). Upstream's
@@ -829,6 +829,16 @@ did, and the contacts removal's dozens), so no salt is raised for them.
 
 ## Open and known
 
+- **A URL login prompt can outlive the account it picked** (found
+  2026-12-10; a plan item). The prompt's account menu (`AddAccountsMenu` in
+  `boxes/url_auth_box.cpp`) keeps the chosen account's `UserData*`; if that
+  account is logged out while the prompt is open, Log in and the match-code
+  images reach freed memory. Upstream closes the prompt when its account
+  goes (`setOnUserLost`, `State::lost`), but inside its wallet login rework
+  `bd1f4a1b45`, so that part is to be ported by hand, without the wallet.
+  Android's `OAuthSheet` has the same menu; its accounts are slots, so there
+  it is a null current user, not freed memory - check it in the same
+  stretch (Android's notes, Remaining work).
 - **Media takes a beat to start loading.** Opening a channel pauses before
   photos load, and a video pauses before it downloads; not felt in the
   official client. Measured with `-debug` (logs land in `app\DebugLogs\`):
