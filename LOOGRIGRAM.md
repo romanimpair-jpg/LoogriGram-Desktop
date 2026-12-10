@@ -240,6 +240,17 @@ markers needs Qt 6.7's marker support), `15914dc8ec` (Qt 6's D3D11),
 `e72f8612f8` (no DRED here), LZ4 1.11 (argument checks, no CVE), and the
 Linux and wallet ones.
 
+**Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
+see Android's notes) has these desktop sides: web login parameters
+stripped from links opened from content (`8548a783be`, the server's URL
+login answer excepted); already defended here - a link confirmation shows
+a suspicious URL encoded (`IsSuspicious`), a conference drops plaintext
+group call messages (`GroupCall::handleIncomingMessage`), and IV tables
+clamp spans and cap cells (`ClampNativeIvTable*`, `limits.maxCells`).
+Still to check here: a shared theme's background decoded at any size
+(Android now caps it at twice the screen's pixels), and plain web files
+fetched from private or loopback addresses (Android's `isSafeHttpUrl`).
+
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
 the app - so a later commit brings everything before it (`lib_ui` 177
