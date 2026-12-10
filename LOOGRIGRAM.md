@@ -142,14 +142,13 @@ applicable here: `fa38a568e7` (web-auth token code we don't have),
 `5be601e2ab` (birthday suggestions are hidden content), `26d1e70e2d`
 (stories are deleted), `0cbf790866` (its bug came in upstream after our
 base), `ed9579460e` (POSIX only), and four TON wallet ones (`616c3c388f`,
-`a9dd0046a5`, `f308fcc998`, `902149b86e`). Deferred, each needing newer
-upstream code first: `b9ea621e19` (CDN parts bound, on newer download
-scheduling; its `readyToLoadPart` is our `readyToRequest`, so the bound goes
-there by hand, invisibly) and `261b57a8d1` (media viewer image bounds,
-tied to a newer text recognition cache: its recognition half needs
-adapting to our older `RecognitionResult`-less code and its stories half
-goes; visible in one case - an image file over 4096 px would open
-downscaled to 4096). Our own updater read the release information and
+`a9dd0046a5`, `f308fcc998`, `902149b86e`). Deferred at first, each on
+newer upstream code, then ported by hand as part 10 (`dc9f0246df`):
+`b9ea621e19` (CDN parts bound; upstream's `readyToLoadPart` is added here
+as a wrapper over our `readyToRequest`) and `261b57a8d1` (media viewer
+image bounds; visible in one case, the user's choice - an image file over
+4096 px opens downscaled to 4096; its text recognition half is not taken,
+recognition never running on Windows). Our own updater read the release information and
 the download whole, the 512 MB cap applying only while unpacking; since
 `49a4b20373` (released in `gf59e525`) they stop at 1 MB and 512 MB (Android's:
 `cd0a48bce`). The
@@ -209,23 +208,34 @@ Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
 unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`), released in `g84f1c4b3` (full build
 48427979123, green, 2026-12-10); the rest mend desktop-only code. Parts
-4-8 and the TON removal wait for the next full build. The first try,
+4-10, the TON removal and the URL login fix wait for the next full build
+(not to be asked for yet, the user said on 2026-12-10). The first try,
 48427973535 (2026-12-10), failed in `url_auth_box.cpp`: part 4's port of
 `d17b03bdc2` read upstream's `state->lost`, a flag its wallet login
 rework (`bd1f4a1b45`) added, and `c277274cb1` drops it. With `-k 0`
 every other object compiled, and the rebuilt Qt was saved to the build
-store, so the next try compiles only the app.
+store, so the next try compiles the app and, since part 9, ANGLE's stage.
 
 **After the audit** (upstream `dev` to `8f36519379`, 2026-12-10, 49
-commits): no new scanner-credited fixes. Candidates, not taken yet, all
-invisible: `lib_ui` `e0bd1181` (pasted HTML decodes only plain named
-entities; tdesktop `a4e8713318`), `05c9a8238b` (save dialogs survive a
-session end or window close) and `ae4256619f` (a topic deleted while a
-saved window waits to restore), both clean ports; and ANGLE, pinned at
-`48bc60bdb1`, nine fix-only commits behind `efb528a7` (`6954bc3afe`'s
-three among them), which rebuilds it. Visible: `393e9b0dc8` stops drawing
-SVG previews in chats, so a received SVG is no longer parsed by Qt 5.15
-unasked. Not ours: `0daf093773` (a Qt 6.12 patch; its route through SVG
+commits): no new scanner-credited fixes. Taken as part 9 (`2f2711d480`),
+all invisible: `lib_ui` `e0bd1181` (our `96e5b0e8`; pasted HTML decodes
+only plain named entities; tdesktop `a4e8713318`), `05c9a8238b` (save
+dialogs survive a session end or window close), `ae4256619f` by hand (a
+topic deleted while a saved window waits to restore), and ANGLE
+`48bc60bdb1` -> `efb528a712`, nine fix-only commits (`6954bc3afe`'s three
+among them; only its own stage rebuilds). With them, the URL login
+prompt's lost account (`8af963bdfb`; the lost-account half of
+`bd1f4a1b45`, without its wallet; Android `2242a862d`). Visible, the
+user's call: `393e9b0dc8` stops drawing SVG previews in chats, so a
+received SVG is no longer parsed by Qt 5.15 unasked. Upstream gave no
+reason; its history does - SVG parsing of received files drew about ten
+security fixes from 2026-10-19 on (pattern and mask nesting, filter
+memory, dashed strokes, stylesheet reference work, xml:id counting, icon
+validation, every received SVG routed through the sanitizer), and the
+previews went the day a Bezier recursion through SVG markers was found.
+Its companion, `lib_ui` `06219663` (2026-12-10: the sanitizer rejects
+markers, text and reapplied pattern paints), waits on the same decision.
+Not ours: `0daf093773` (a Qt 6.12 patch; its route through SVG
 markers needs Qt 6.7's marker support), `15914dc8ec` (Qt 6's D3D11),
 `e72f8612f8` (no DRED here), LZ4 1.11 (argument checks, no CVE), and the
 Linux and wallet ones.
@@ -851,16 +861,12 @@ did, and the contacts removal's dozens), so no salt is raised for them.
 
 ## Open and known
 
-- **A URL login prompt can outlive the account it picked** (found
-  2026-12-10; a plan item). The prompt's account menu (`AddAccountsMenu` in
-  `boxes/url_auth_box.cpp`) keeps the chosen account's `UserData*`; if that
-  account is logged out while the prompt is open, Log in and the match-code
-  images reach freed memory. Upstream closes the prompt when its account
-  goes (`setOnUserLost`, `State::lost`), but inside its wallet login rework
-  `bd1f4a1b45`, so that part is to be ported by hand, without the wallet.
-  Android's `OAuthSheet` has the same menu; its accounts are slots, so there
-  it is a null current user, not freed memory - check it in the same
-  stretch (Android's notes, Remaining work).
+- **The media viewer's text recognition is dead code here.** It is
+  upstream's macOS feature: `platform/win/text_recognition_win.h` reports
+  it unavailable, so `tryStartTextRecognition`, the recognition cache,
+  `RecognitionSelection` and their members in `OverlayWidget` never run on
+  Windows. A deletion candidate, like the rest of macOS (found 2026-12-10,
+  porting `261b57a8d1`, whose recognition half was left out for this).
 - **Rebasing onto upstream will conflict widely.** Removing macOS and Linux
   touched 272 files, the money and story removals far more. Take ours for
   anything deleted, and expect to re-resolve `#ifdef` chains by hand.
