@@ -209,8 +209,8 @@ unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`), released in `g84f1c4b3` (full build
 48427979123, green, 2026-12-10); the rest mend desktop-only code. Parts
 4-10, the TON removal, the URL login fix and everything after it on
-2026-12-10/11 (`8548a783be`..`538021b81d`) wait for the next full build
-(not to be asked for yet, the user said on 2026-12-10). The first try,
+2026-12-10/11 (`8548a783be`..`538021b81d`) are in full build
+48873661132 (2026-12-12). The first try,
 48427973535 (2026-12-10), failed in `url_auth_box.cpp`: part 4's port of
 `d17b03bdc2` read upstream's `state->lost`, a flag its wallet login
 rework (`bd1f4a1b45`) added, and `c277274cb1` drops it. With `-k 0`
