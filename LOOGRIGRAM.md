@@ -208,7 +208,8 @@ Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
 unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`), released in `g84f1c4b3` (full build
 48427979123, green, 2026-12-10); the rest mend desktop-only code. Parts
-4-10, the TON removal and the URL login fix wait for the next full build
+4-10, the TON removal, the URL login fix and everything after it on
+2026-12-10/11 (`8548a783be`..`538021b81d`) wait for the next full build
 (not to be asked for yet, the user said on 2026-12-10). The first try,
 48427973535 (2026-12-10), failed in `url_auth_box.cpp`: part 4's port of
 `d17b03bdc2` read upstream's `state->lost`, a flag its wallet login
@@ -225,16 +226,16 @@ topic deleted while a saved window waits to restore), and ANGLE
 `48bc60bdb1` -> `efb528a712`, nine fix-only commits (`6954bc3afe`'s three
 among them; only its own stage rebuilds). With them, the URL login
 prompt's lost account (`8af963bdfb`; the lost-account half of
-`bd1f4a1b45`, without its wallet; Android `2242a862d`). Visible, the
-user's call: `393e9b0dc8` stops drawing SVG previews in chats, so a
-received SVG is no longer parsed by Qt 5.15 unasked. Upstream gave no
+`bd1f4a1b45`, without its wallet; Android `2242a862d`). Visible, taken on
+the user's word (`a1eb7795ae`): `393e9b0dc8` stops drawing SVG previews
+in chats, so a received SVG is no longer parsed by Qt 5.15 unasked. Upstream gave no
 reason; its history does - SVG parsing of received files drew about ten
 security fixes from 2026-10-19 on (pattern and mask nesting, filter
 memory, dashed strokes, stylesheet reference work, xml:id counting, icon
 validation, every received SVG routed through the sanitizer), and the
 previews went the day a Bezier recursion through SVG markers was found.
 Its companion, `lib_ui` `06219663` (2026-12-10: the sanitizer rejects
-markers, text and reapplied pattern paints), waits on the same decision.
+markers, text and reapplied pattern paints), came with it as our `b3d0cee5`.
 Not ours: `0daf093773` (a Qt 6.12 patch; its route through SVG
 markers needs Qt 6.7's marker support), `15914dc8ec` (Qt 6's D3D11),
 `e72f8612f8` (no DRED here), LZ4 1.11 (argument checks, no CVE), and the
@@ -340,6 +341,18 @@ revisiting any of them.
   /W0` on every MicroTeX source, and C5038 / C4265 from its headers via
   `iv_markdown_microtex.cpp`, on full rebuilds. They are upstream's, and
   "we're not forking microtex". Don't raise them again.
+- **Every user is new; nobody gets special handling for it** (2026-12-10):
+  with contacts gone everyone is unknown, so there is no block/report bar,
+  no new-user card or "changed photo/name" lines, no link hiding, and no
+  nudge toward auto-archiving (`38ad40ca5d`, `38596b0cf4`; Android the
+  same). Upstream's newer "hide links until you reply" is declined.
+- **Content protection is not enforced** (2026-12-10): "Let them screenshot
+  anything ... This is actually a feature!" Copying, saving and screenshots
+  work on protected chats, protected messages and view-once media
+  (`538021b81d`; Android the same). Forwarding them stays hidden only
+  because the server refuses it.
+- **No previews of received SVG files** (2026-12-10, upstream
+  `393e9b0dc8`): `a1eb7795ae`.
 
 ---
 
@@ -594,6 +607,28 @@ channel** (`Data::PromoSuggestions`, `help.getPromoData`,
 `History::isPromoted`, and the `lng_proxy_sponsor_warning` label, which is
 honest disclosure and also carries PSAs), and the **reader side of
 auto-translation** (a channel that has it on still shows the translate bar).
+
+**New users' special handling** (2026-12-10, `38ad40ca5d`): link hiding
+(`PeerData::hideLinks`, `MessageFlag::HasHiddenLinks`); the chat bar's
+Block, Report spam and Unarchive states and the forum report bar, so
+`ContactStatus` exists only for users and keeps the join-request note and
+the bot set-photo hint; the new-user card (`makeNewPeerInfo`) and
+`History::checkNewPeerMessages`; the peer settings they read. The Block
+box still pre-ticks "Report" from `report_spam`. Archive and Mute is
+renamed ("New chats", `LoogriGram::Lang`) and switched off once per
+account (pref `loogrigram.archive_mute_off.<user id>`), and the
+`AUTOARCHIVE_POPULAR` suggestion box is gone (`38596b0cf4`).
+
+**Content protection** (2026-12-10, `538021b81d`): `forbidsSaving`, the
+copy-restriction helpers of the chat and every section list, the context
+menu's checks and notice, the media viewer's and external viewer's
+refusals, and `core_screenshot_protection` (`SetWindowDisplayAffinity`)
+are deleted. `allowsForward`/`forbidsForward`/`allowsForwarding` still
+guard forwarding, which the server refuses for protected content.
+
+**Received SVG files' previews** (2026-12-10, `a1eb7795ae`, upstream
+`393e9b0dc8`), with lib_ui `b3d0cee5` (the sanitizer rejects markers,
+text and reapplied pattern paints).
 
 ### Paid messages
 

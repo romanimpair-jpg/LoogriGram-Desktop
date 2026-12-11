@@ -32,6 +32,8 @@ One switch in the main menu, next to Night Mode.
 - **Nags and Telegram's help:** the quick-reaction strip on hover (reactions are still on right-click), the FAQ / Features / Ask a Question rows and the links that opened them, the "is this still your number?" prompt, and the "Add your birthday" and "Add your photo" bars above the chat list. The two-step verification password reminder is kept, because forgetting that password locks you out.
 - **Your location.** The app never asks Windows where you are, and there is no map to pick a place to send. A location someone sends you opens in Google Maps in your browser.
 - **Contacts.** No Add Contact, no contact list, and no "My Contacts" option in privacy settings, chat folders or reaction notifications. Wherever you pick people, such as for a new group, a call or a privacy exception, the app offers the people you have private chats with, most recent first, with search. Contact cards you receive still show their details and a Message button, but can't be saved or sent on. If your account already holds contacts, Privacy and Security has a Delete All Contacts button. A privacy setting saved earlier as My Contacts shows as Nobody, and stays as it was until you change it. Exporting your Telegram data no longer offers a contacts list.
+- **Special treatment of people writing to you for the first time.** With contacts gone everyone is new, so there is no bar offering to block or report them, no card about them (their phone number's country, sign-up date, groups in common, recent name or photo changes), and their links and link previews aren't held back until you answer.
+- **Content protection.** Copying, saving and screenshots work on everything, including chats whose owners restrict saving, and view-once or self-destructing media. Forwarding protected messages still isn't possible: Telegram's servers refuse it.
 - **Telegram's updater and crash-report uploads.** Updates come from this repository instead (see below).
 - **macOS and Linux builds.** This tree builds for Windows only.
 
@@ -40,6 +42,7 @@ One switch in the main menu, next to Night Mode.
 - Media auto-download: photos and GIFs only.
 - Muted chats don't count toward the unread badge (folder counters still include them).
 - Notifications for pinned messages are off.
+- Archive and Mute for new chats is switched off once on each account, as with no contacts it would take every new chat. Turn it back on in Privacy and Security, under New chats, if you want it.
 
 ### Added
 
