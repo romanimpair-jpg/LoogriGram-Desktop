@@ -35,7 +35,6 @@ class Session;
 
 namespace HistoryView {
 class TopBarWidget;
-class ContactStatus;
 } // namespace HistoryView
 
 namespace Ui {
@@ -330,7 +329,9 @@ private:
 	std::unique_ptr<Ui::PlainShadow> _forumTopShadow;
 	std::unique_ptr<Ui::GroupCallBar> _forumGroupCallBar;
 	std::unique_ptr<Ui::RequestsBar> _forumRequestsBar;
-	std::unique_ptr<HistoryView::ContactStatus> _forumReportBar;
+	// LoogriGram: _forumReportBar, a forum's report or unarchive bar, is
+	// gone - every user is new here since contacts went (the user,
+	// 2026-12-10).
 
 	base::unique_qptr<Ui::RpWidget> _chatFilters;
 

@@ -5552,9 +5552,6 @@ void HistoryInner::refreshAboutView(bool force) {
 			_aboutView = std::make_unique<HistoryView::AboutView>(
 				_history,
 				_history->delegateMixin()->delegate());
-			_aboutView->refreshRequests() | rpl::on_next([=] {
-				updateBotInfo();
-			}, _aboutView->lifetime());
 			_aboutView->destroyRequests() | rpl::on_next([=] {
 				crl::on_main(this, [=] {
 					refreshAboutView(true);
@@ -5566,15 +5563,15 @@ void HistoryInner::refreshAboutView(bool force) {
 				_aboutView->lifetime());
 		}
 	};
+	// LoogriGram: a stranger with a known phone country got the new-user
+	// card here, redrawn once its common groups loaded - every user is new
+	// here since contacts went (the user, 2026-12-10).
 	if (const auto user = _peer->asUser()) {
 		if (const auto info = user->botInfo.get()) {
 			refresh();
 			if (!info->inited) {
 				session().api().requestFullPeer(user);
 			}
-		} else if (!user->isContact()
-			&& !user->phoneCountryCode().isEmpty()) {
-			refresh();
 		} else if (!historyHeight()) {
 			if (user->requiresPremiumToWrite()
 				|| user->requiresPaymentToWrite()

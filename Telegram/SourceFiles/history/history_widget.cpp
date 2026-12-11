@@ -2677,15 +2677,19 @@ void HistoryWidget::showHistory(
 	if (peerId) {
 		using namespace HistoryView;
 		_peer = session().data().peer(peerId);
-		_contactStatus = std::make_unique<ContactStatus>(
-			controller(),
-			_topBars.get(),
-			_peer,
-			false);
-		_contactStatus->bar().heightValue(
-		) | rpl::on_next([=] {
-			updateControlsGeometry();
-		}, _contactStatus->bar().lifetime());
+		// LoogriGram: a group or channel got its report or unarchive bar
+		// here too - every user is new here since contacts went (the user,
+		// 2026-12-10).
+		if (const auto user = _peer->asUser()) {
+			_contactStatus = std::make_unique<ContactStatus>(
+				controller(),
+				_topBars.get(),
+				user);
+			_contactStatus->bar().heightValue(
+			) | rpl::on_next([=] {
+				updateControlsGeometry();
+			}, _contactStatus->bar().lifetime());
+		}
 
 		refreshDirectMessageShown();
 		orderWidgets();

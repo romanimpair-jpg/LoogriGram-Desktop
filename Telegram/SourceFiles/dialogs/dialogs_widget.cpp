@@ -21,7 +21,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/view/history_view_chat_section.h"
-#include "history/view/history_view_contact_status.h"
 #include "history/view/history_view_group_call_bar.h"
 #include "history/view/history_view_requests_bar.h"
 #include "history/view/history_view_top_bar_widget.h"
@@ -1801,9 +1800,6 @@ void Widget::updateControlsVisibility(bool fast) {
 		if (_forumRequestsBar) {
 			_forumRequestsBar->show();
 		}
-		if (_forumReportBar) {
-			_forumReportBar->show();
-		}
 	} else {
 		updateLockUnlockVisibility(fast
 			? anim::type::instant
@@ -2235,11 +2231,9 @@ void Widget::refreshTopBars() {
 		const auto peer = _openedForum->peer();
 		peer->updateFull();
 
-		_forumReportBar = std::make_unique<HistoryView::ContactStatus>(
-			controller(),
-			this,
-			peer,
-			true);
+		// LoogriGram: _forumReportBar, a forum's report or unarchive bar,
+		// was made here - every user is new here since contacts went (the
+		// user, 2026-12-10).
 		_forumRequestsBar = std::make_unique<Ui::RequestsBar>(
 			this,
 			HistoryView::RequestsBarContentByPeer(
@@ -2273,20 +2267,17 @@ void Widget::refreshTopBars() {
 			_forumTopShadow->hide();
 			_forumGroupCallBar->hide();
 			_forumRequestsBar->hide();
-			_forumReportBar->bar().hide();
 		} else {
 			_forumTopShadow->show();
 			_forumGroupCallBar->show();
 			_forumRequestsBar->show();
-			_forumReportBar->show();
 			_forumGroupCallBar->finishAnimating();
 			_forumRequestsBar->finishAnimating();
 		}
 
 		rpl::combine(
 			_forumGroupCallBar->heightValue(),
-			_forumRequestsBar->heightValue(),
-			_forumReportBar->bar().heightValue()
+			_forumRequestsBar->heightValue()
 		) | rpl::on_next([=] {
 			updateControlsGeometry();
 		}, _forumRequestsBar->lifetime());
@@ -2294,7 +2285,6 @@ void Widget::refreshTopBars() {
 		_forumTopShadow = nullptr;
 		_forumGroupCallBar = nullptr;
 		_forumRequestsBar = nullptr;
-		_forumReportBar = nullptr;
 		updateControlsGeometry();
 	}
 }
@@ -2592,9 +2582,6 @@ void Widget::startSlideAnimation(
 	}
 	if (_forumRequestsBar) {
 		_forumRequestsBar->hide();
-	}
-	if (_forumReportBar) {
-		_forumReportBar->bar().hide();
 	}
 
 	_showAnimation = std::make_unique<Window::SlideAnimation>();
@@ -4262,13 +4249,8 @@ void Widget::updateControlsGeometry() {
 		if (_forumRequestsBar) {
 			_forumRequestsBar->move(0, forumRequestsTop);
 		}
-		const auto forumReportTop = forumRequestsTop
+		const auto chatFiltersTop = forumRequestsTop
 			+ (_forumRequestsBar ? _forumRequestsBar->height() : 0);
-		if (_forumReportBar) {
-			_forumReportBar->bar().move(0, forumReportTop);
-		}
-		const auto chatFiltersTop = forumReportTop
-			+ (_forumReportBar ? _forumReportBar->bar().height() : 0);
 		if (_chatFilters) {
 			_chatFilters->move(0, chatFiltersTop);
 		}

@@ -1030,10 +1030,8 @@ historyContactStatusButton: FlatButton(historyComposeButton) {
 		color: historyComposeButtonBgOver;
 	}
 }
-historyContactStatusBlock: FlatButton(historyContactStatusButton) {
-	color: attentionButtonFg;
-	overColor: attentionButtonFg;
-}
+// LoogriGram: historyContactStatusBlock coloured the bar's BLOCK and REPORT
+// SPAM - every user is new here since contacts went (the user, 2026-12-10).
 historyContactStatusLabel: FlatLabel(defaultFlatLabel) {
 	minWidth: 240px;
 }

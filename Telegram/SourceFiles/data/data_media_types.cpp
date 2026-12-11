@@ -1852,10 +1852,8 @@ std::unique_ptr<HistoryView::Media> MediaWebPage::createView(
 		not_null<HistoryView::Element*> message,
 		not_null<HistoryItem*> realParent,
 		HistoryView::Element *replacing) {
-	if (realParent->hideLinks()) {
-		realParent->setHasHiddenLinks(true);
-		return nullptr;
-	}
+	// LoogriGram: an unknown sender's link preview was not drawn - every
+	// user is new here since contacts went (the user, 2026-12-10).
 	return std::make_unique<HistoryView::WebPage>(message, _page, _flags);
 }
 

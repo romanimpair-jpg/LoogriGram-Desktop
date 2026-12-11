@@ -17,16 +17,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/tooltip.h"
 #include "ui/wrap/padding_wrap.h"
 #include "ui/layers/generic_box.h"
-#include "ui/toast/toast.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/text/text_utilities.h"
-#include "ui/boxes/confirm_box.h"
 #include "ui/layers/generic_box.h"
 #include "ui/ui_utility.h"
 #include "core/click_handler_types.h"
 #include "core/ui_integration.h"
 #include "history/history.h"
-#include "data/notify/data_notify_settings.h"
 #include "data/data_emoji_statuses.h"
 #include "data/data_peer.h"
 #include "data/data_user.h"
@@ -36,14 +33,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document.h"
 #include "data/data_session.h"
 #include "data/data_forum_topic.h"
-#include "data/data_peer_values.h"
 #include "data/stickers/data_custom_emoji.h"
-#include "window/window_peer_menu.h"
-#include "window/window_controller.h"
 #include "window/main_window.h"
 #include "window/window_session_controller.h"
 #include "apiwrap.h"
-#include "api/api_blocked_peers.h"
 #include "main/main_session.h"
 #include "base/timer.h"
 #include "base/unixtime.h"
@@ -51,30 +44,27 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
 #include "styles/style_info.h"
-#include "styles/style_menu_icons.h"
 #include "styles/style_widgets.h"
 
 namespace HistoryView {
 namespace {
 
 
-[[nodiscard]] bool BarCurrentlyHidden(not_null<PeerData*> peer) {
-	const auto settings = peer->barSettings();
+[[nodiscard]] bool BarCurrentlyHidden(not_null<UserData*> user) {
+	const auto settings = user->barSettings();
 	if (!settings) {
 		return false;
 	} else if (!(*settings)) {
 		return true;
-	}
-	if (const auto user = peer->asUser()) {
-		if (user->isBlocked()) {
-			return true;
-		} else if (user->isContact()
-			&& !((*settings) & PeerBarSetting::ShareContact)) {
-			return true;
-		}
-	} else if (!((*settings) & PeerBarSetting::ReportSpam)) {
+	} else if (user->isBlocked()) {
+		return true;
+	} else if (user->isContact()
+		&& !((*settings) & PeerBarSetting::ShareContact)) {
 		return true;
 	}
+	// LoogriGram: a group's or channel's bar counted as hidden without a
+	// spam flag - every user is new here since contacts went (the user,
+	// 2026-12-10).
 	return false;
 }
 
@@ -91,56 +81,14 @@ void FinalizeSetBotPhotoFirstOpenState(not_null<PeerData*> peer) {
 		: State::OpenedEmpty;
 }
 
-[[nodiscard]] rpl::producer<TextWithEntities> ResolveIsCustom(
-		not_null<Data::Session*> owner,
-		DocumentId id) {
-	return owner->customEmojiManager().resolve(
-		id
-	) | rpl::map([=](not_null<DocumentData*> document) {
-		const auto sticker = document->sticker();
-		Assert(sticker != nullptr);
-
-		const auto &manager = document->owner().customEmojiManager();
-		const auto setId = manager.coloredSetId();
-		const auto text = (setId == sticker->set.id)
-			? QString()
-			: sticker->alt;
-		if (text.isEmpty()) {
-			return TextWithEntities();
-		}
-		return TextWithEntities{
-			.text = text,
-			.entities = { EntityInText(
-				EntityType::CustomEmoji,
-				0,
-				text.size(),
-				Data::SerializeCustomEmojiId(document)) },
-		};
-	}) | rpl::map_error_to_done();
-}
-
 // LoogriGram: PeerCustomStatus fed a line in the new-contact bar reading
 // "This account uses X as a custom status next to its name. Such emoji
 // statuses are available to all subscribers of Telegram Premium." The
 // first half describes a badge this client does not draw and the second
 // is an advertisement, so the line is gone and so is what fed it.
 
-[[nodiscard]] object_ptr<Ui::AbstractButton> MakeIconButton(
-		QWidget *parent,
-		const style::icon &icon) {
-	auto result = object_ptr<Ui::RippleButton>(
-		parent,
-		st::historyContactStatusButton.ripple);
-	const auto raw = result.data();
-	raw->paintRequest(
-	) | rpl::on_next([=, &icon] {
-		auto p = QPainter(raw);
-		p.fillRect(raw->rect(), st::historyContactStatusButton.bgColor);
-		raw->paintRipple(p, 0, 0);
-		icon.paintInCenter(p, raw->rect());
-	}, raw->lifetime());
-	return result;
-}
+// LoogriGram: MakeIconButton() drew the narrow bar's UNARCHIVE and REPORT
+// icons - every user is new here since contacts went (the user, 2026-12-10).
 
 [[nodiscard]] object_ptr<Ui::RippleButton> SetupSetBotPhotoButton(
 		object_ptr<Ui::RippleButton> button) {
@@ -211,9 +159,6 @@ public:
 
 	void showState(State state);
 
-	[[nodiscard]] rpl::producer<> unarchiveClicks() const;
-	[[nodiscard]] rpl::producer<> blockClicks() const;
-	[[nodiscard]] rpl::producer<> reportClicks() const;
 	[[nodiscard]] rpl::producer<> closeClicks() const;
 	[[nodiscard]] rpl::producer<> requestInfoClicks() const;
 	[[nodiscard]] rpl::producer<> setBotPhotoClicks() const;
@@ -224,17 +169,14 @@ private:
 	// LoogriGram: no contacts (2026-12-07). The bar offered ADD CONTACT
 	// (with the name, and a tooltip when it was elided) and SHARE MY PHONE
 	// NUMBER (contacts.acceptContact); see PeerState.
+	// LoogriGram: UNARCHIVE, BLOCK and REPORT SPAM (AND LEAVE), with the
+	// icons a narrow bar showed instead, went as well - every user is new
+	// here since contacts went (the user, 2026-12-10).
 	QString _name;
-	object_ptr<Ui::FlatButton> _unarchive;
-	object_ptr<Ui::AbstractButton> _unarchiveIcon;
-	object_ptr<Ui::FlatButton> _block;
-	object_ptr<Ui::FlatButton> _report;
-	object_ptr<Ui::AbstractButton> _reportIcon;
 	object_ptr<Ui::IconButton> _close;
 	object_ptr<BgButton> _requestChatBg;
 	object_ptr<Ui::FlatLabel> _requestChatInfo;
 	object_ptr<Ui::RippleButton> _setBotPhoto;
-	bool _narrow = false;
 
 };
 
@@ -262,20 +204,6 @@ void ContactStatus::BgButton::paintEvent(QPaintEvent *e) {
 ContactStatus::Bar::Bar(QWidget *parent, const QString &name)
 : RpWidget(parent)
 , _name(name)
-, _unarchive(
-	this,
-	tr::lng_new_contact_unarchive(tr::now).toUpper(),
-	st::historyContactStatusButton)
-, _unarchiveIcon(MakeIconButton(this, st::menuIconUnarchive))
-, _block(
-	this,
-	tr::lng_new_contact_block(tr::now).toUpper(),
-	st::historyContactStatusBlock)
-, _report(
-	this,
-	QString(),
-	st::historyContactStatusBlock)
-, _reportIcon(MakeIconButton(this, st::menuIconReportAttention))
 , _close(this, st::historyReplyCancel)
 , _requestChatBg(this, st::historyContactStatusButton)
 , _requestChatInfo(
@@ -286,33 +214,16 @@ ContactStatus::Bar::Bar(QWidget *parent, const QString &name)
 	SetupSetBotPhotoButton(
 		object_ptr<BgButton>(this, st::historyContactStatusButton))) {
 	_close->setAccessibleName(tr::lng_cancel(tr::now));
-	_unarchiveIcon->setAccessibleName(tr::lng_new_contact_unarchive(tr::now));
-	_reportIcon->setAccessibleName(tr::lng_report_spam(tr::now));
 	_requestChatInfo->setAttribute(Qt::WA_TransparentForMouseEvents);
 }
 
 void ContactStatus::Bar::showState(State state) {
 	using Type = State::Type;
 	const auto type = state.type;
-	const auto unarchive = (type == Type::UnarchiveOrBlock)
-		|| (type == Type::UnarchiveOrReport);
-	_unarchive->setVisible(!_narrow && unarchive);
-	_unarchiveIcon->setVisible(_narrow && unarchive);
-	_block->setVisible(type == Type::Block
-		|| type == Type::UnarchiveOrBlock);
-	_close->setVisible(
-		(!_narrow && type != Type::RequestChatInfo)
-		|| type == Type::SetBotPhoto);
-	const auto report = (type == Type::ReportSpam)
-		|| (type == Type::UnarchiveOrReport);
-	_report->setVisible(!_narrow && report);
-	_reportIcon->setVisible(_narrow && report);
+	_close->setVisible(type == Type::SetBotPhoto);
 	_requestChatInfo->setVisible(type == Type::RequestChatInfo);
 	_requestChatBg->setVisible(type == Type::RequestChatInfo);
 	_setBotPhoto->setVisible(type == Type::SetBotPhoto);
-	_report->setText((type == Type::ReportSpam)
-		? tr::lng_report_spam_and_leave(tr::now).toUpper()
-		: tr::lng_report_spam(tr::now).toUpper());
 	_requestChatInfo->setMarkedText(
 		(state.requestChatIsBroadcast
 			? tr::lng_new_contact_from_request_channel
@@ -324,24 +235,6 @@ void ContactStatus::Bar::showState(State state) {
 			tr::bold(state.requestChatName),
 			tr::marked));
 	resizeToWidth(width());
-}
-
-rpl::producer<> ContactStatus::Bar::unarchiveClicks() const {
-	return rpl::merge(
-		_unarchive->clicks(),
-		_unarchiveIcon->clicks()
-	) | rpl::to_empty;
-}
-
-rpl::producer<> ContactStatus::Bar::blockClicks() const {
-	return _block->clicks() | rpl::to_empty;
-}
-
-rpl::producer<> ContactStatus::Bar::reportClicks() const {
-	return rpl::merge(
-		_report->clicks(),
-		_reportIcon->clicks()
-	) | rpl::to_empty;
 }
 
 rpl::producer<> ContactStatus::Bar::closeClicks() const {
@@ -358,20 +251,6 @@ rpl::producer<> ContactStatus::Bar::setBotPhotoClicks() const {
 
 int ContactStatus::Bar::resizeGetHeight(int newWidth) {
 	_close->moveToRight(0, 0, newWidth);
-	const auto narrow = (newWidth < _close->width() * 2);
-	if (_narrow != narrow) {
-		_narrow = narrow;
-		_close->setVisible(
-			(_requestChatInfo->isHidden() && !_narrow)
-			|| !_setBotPhoto->isHidden());
-		const auto report = !_report->isHidden() || !_reportIcon->isHidden();
-		_report->setVisible(!_narrow && report);
-		_reportIcon->setVisible(_narrow && report);
-		const auto unarchive = !_unarchive->isHidden()
-			|| !_unarchiveIcon->isHidden();
-		_unarchive->setVisible(!_narrow && unarchive);
-		_unarchiveIcon->setVisible(_narrow && unarchive);
-	}
 
 	if (!_setBotPhoto->isHidden()) {
 		const auto closeHeight = _close->height();
@@ -380,77 +259,15 @@ int ContactStatus::Bar::resizeGetHeight(int newWidth) {
 		return closeHeight;
 	}
 
-	if (!_unarchiveIcon->isHidden()) {
-		const auto half = newWidth / 2;
-		_unarchiveIcon->setGeometry(0, 0, half, _close->height());
-		_reportIcon->setGeometry(half, 0, newWidth - half, _close->height());
-	} else if (!_reportIcon->isHidden()) {
-		_reportIcon->setGeometry(0, 0, newWidth, _close->height());
-	}
-
+	// LoogriGram: the UNARCHIVE, BLOCK and REPORT buttons were laid out
+	// here, as icons on a narrow bar - every user is new here since
+	// contacts went (the user, 2026-12-10).
 	const auto closeWidth = _close->width();
 	const auto closeHeight = _close->height();
 	const auto available = newWidth - closeWidth;
 	const auto skip = st::historyContactStatusMinSkip;
 	if (available <= 2 * skip) {
 		return closeHeight;
-	}
-	const auto buttonWidth = [&](const object_ptr<Ui::FlatButton> &button) {
-		return button->textWidth() + 2 * skip;
-	};
-
-	auto accumulatedLeft = 0;
-	const auto placeButton = [&](
-			const object_ptr<Ui::FlatButton> &button,
-			int buttonWidth,
-			int rightTextMargin = 0) {
-		button->setGeometry(accumulatedLeft, 0, buttonWidth, closeHeight);
-		button->setTextMargins({ 0, 0, rightTextMargin, 0 });
-		accumulatedLeft += buttonWidth;
-	};
-	const auto placeOne = [&](const object_ptr<Ui::FlatButton> &button) {
-		if (button->isHidden()) {
-			return;
-		}
-		const auto thatWidth = buttonWidth(button);
-		const auto margin = std::clamp(
-			thatWidth + closeWidth - available,
-			0,
-			closeWidth);
-		placeButton(button, newWidth, margin);
-	};
-	const auto &leftButton = _unarchive;
-	const auto &rightButton = _block->isHidden() ? _report : _block;
-	if (!leftButton->isHidden() && !rightButton->isHidden()) {
-		const auto leftWidth = buttonWidth(leftButton);
-		const auto rightWidth = buttonWidth(rightButton);
-		const auto half = newWidth / 2;
-		if (leftWidth <= half
-			&& rightWidth + 2 * closeWidth <= newWidth - half) {
-			placeButton(leftButton, half);
-			placeButton(rightButton, newWidth - half);
-		} else if (leftWidth + rightWidth <= available) {
-			const auto margin = std::clamp(
-				leftWidth + rightWidth + closeWidth - available,
-				0,
-				closeWidth);
-			const auto realBlockWidth = rightWidth + 2 * closeWidth - margin;
-			if (leftWidth > realBlockWidth) {
-				placeButton(leftButton, leftWidth);
-				placeButton(rightButton, newWidth - leftWidth, margin);
-			} else {
-				placeButton(leftButton, newWidth - realBlockWidth);
-				placeButton(rightButton, realBlockWidth, margin);
-			}
-		} else {
-			const auto forLeft = (available * leftWidth)
-				/ (leftWidth + rightWidth);
-			placeButton(leftButton, forLeft);
-			placeButton(rightButton, newWidth - forLeft, closeWidth);
-		}
-	} else {
-		placeOne(_block);
-		placeOne(_report);
 	}
 	if (_requestChatInfo->isHidden()) {
 		return closeHeight;
@@ -536,110 +353,94 @@ rpl::producer<int> SlidingBar::heightValue() const {
 ContactStatus::ContactStatus(
 	not_null<Window::SessionController*> window,
 	not_null<Ui::RpWidget*> parent,
-	not_null<PeerData*> peer,
-	bool showInForum)
+	not_null<UserData*> user)
 : _controller(window)
 , _inner(Ui::CreateChild<Bar>(
 	parent.get(),
-	peer->shortName()))
+	user->shortName()))
 , _bar(parent, object_ptr<Bar>::fromRaw(_inner)) {
-	FinalizeSetBotPhotoFirstOpenState(peer);
-	setupState(peer, showInForum);
-	setupHandlers(peer);
+	FinalizeSetBotPhotoFirstOpenState(user);
+	setupState(user);
+	setupHandlers(user);
 }
 
-auto ContactStatus::PeerState(not_null<PeerData*> peer)
+auto ContactStatus::PeerState(not_null<UserData*> user)
 -> rpl::producer<State> {
 	using SettingsChange = PeerData::BarSettings::Change;
 	using Type = State::Type;
-	if (const auto user = peer->asUser()) {
-		using FlagsChange = UserData::Flags::Change;
-		using Flag = UserDataFlag;
+	using FlagsChange = UserData::Flags::Change;
+	using Flag = UserDataFlag;
 
-		auto changes = user->flagsValue(
-		) | rpl::filter([](FlagsChange flags) {
-			return flags.diff
-				& Flag::Blocked;
-		});
-		auto managedBotChanges = user->session().changes().peerFlagsValue(
-			user,
-			Data::PeerUpdate::Flag::ManagedBot);
-		auto photoChanges = user->session().changes().peerFlagsValue(
-			user,
-			Data::PeerUpdate::Flag::Photo);
-		return rpl::combine(
-			std::move(changes),
-			user->barSettingsValue(),
-			std::move(photoChanges),
-			std::move(managedBotChanges)
-		) | rpl::map([=](
-				FlagsChange flags,
-				SettingsChange settings,
-				const auto &,
-				const auto &) -> State {
-			if (flags.value & Flag::Blocked) {
-				return { Type::None };
-			} else if (settings.value & PeerBarSetting::RequestChat) {
-				return {
-					.type = Type::RequestChatInfo,
-					.requestChatName = peer->requestChatTitle(),
-					.requestDate = peer->requestChatDate(),
-					.requestChatIsBroadcast = !!(settings.value
-						& PeerBarSetting::RequestChatIsBroadcast),
-				};
-			} else if (settings.value & PeerBarSetting::AutoArchived) {
-				return { Type::UnarchiveOrBlock };
-			} else if (settings.value & PeerBarSetting::BlockContact) {
-				return { Type::Block };
-			} else if (user->botManagerId()) {
-				if (const auto info = user->botInfo.get()) {
-					if (info->canEditInformation) {
-						const auto hasUserpic = user->hasUserpic();
-						if (hasUserpic) {
-							info->setBotPhotoHidden = true;
-						}
-						using State = BotInfo::SetBotPhotoOpenState;
-						if (info->setBotPhotoOpenState == State::OpenedEmpty
-							&& !info->setBotPhotoHidden
-							&& !hasUserpic) {
-							return { Type::SetBotPhoto };
-						}
+	auto changes = user->flagsValue(
+	) | rpl::filter([](FlagsChange flags) {
+		return flags.diff
+			& Flag::Blocked;
+	});
+	auto managedBotChanges = user->session().changes().peerFlagsValue(
+		user,
+		Data::PeerUpdate::Flag::ManagedBot);
+	auto photoChanges = user->session().changes().peerFlagsValue(
+		user,
+		Data::PeerUpdate::Flag::Photo);
+	// LoogriGram: an auto-archived chat offered UNARCHIVE and BLOCK, a
+	// stranger's BLOCK alone, a group's or channel's REPORT SPAM - every
+	// user is new here since contacts went (the user, 2026-12-10).
+	return rpl::combine(
+		std::move(changes),
+		user->barSettingsValue(),
+		std::move(photoChanges),
+		std::move(managedBotChanges)
+	) | rpl::map([=](
+			FlagsChange flags,
+			SettingsChange settings,
+			const auto &,
+			const auto &) -> State {
+		if (flags.value & Flag::Blocked) {
+			return { Type::None };
+		} else if (settings.value & PeerBarSetting::RequestChat) {
+			return {
+				.type = Type::RequestChatInfo,
+				.requestChatName = user->requestChatTitle(),
+				.requestDate = user->requestChatDate(),
+				.requestChatIsBroadcast = !!(settings.value
+					& PeerBarSetting::RequestChatIsBroadcast),
+			};
+		} else if (user->botManagerId()) {
+			if (const auto info = user->botInfo.get()) {
+				if (info->canEditInformation) {
+					const auto hasUserpic = user->hasUserpic();
+					if (hasUserpic) {
+						info->setBotPhotoHidden = true;
+					}
+					using State = BotInfo::SetBotPhotoOpenState;
+					if (info->setBotPhotoOpenState == State::OpenedEmpty
+						&& !info->setBotPhotoHidden
+						&& !hasUserpic) {
+						return { Type::SetBotPhoto };
 					}
 				}
-				return { Type::None };
-			} else {
-				return { Type::None };
 			}
-		});
-	}
-
-	return peer->barSettingsValue(
-	) | rpl::map([=](SettingsChange settings) {
-		using Type = State::Type;
-		return (settings.value & PeerBarSetting::AutoArchived)
-			? State{ Type::UnarchiveOrReport }
-			: (settings.value & PeerBarSetting::ReportSpam)
-			? State{ Type::ReportSpam }
-			: State{ Type::None };
+			return { Type::None };
+		} else {
+			return { Type::None };
+		}
 	});
 }
 
-void ContactStatus::setupState(not_null<PeerData*> peer, bool showInForum) {
-	if (!BarCurrentlyHidden(peer)) {
-		peer->session().api().requestPeerSettings(peer);
+void ContactStatus::setupState(not_null<UserData*> user) {
+	if (!BarCurrentlyHidden(user)) {
+		user->session().api().requestPeerSettings(user);
 	}
 
 	_inner->showState({});
-	const auto channel = peer->asChannel();
-	rpl::combine(
-		PeerState(peer),
-		((channel && !showInForum)
-			? Data::PeerFlagValue(channel, ChannelData::Flag::Forum)
-			: (rpl::single(false) | rpl::type_erased))
-	) | rpl::on_next([=](State state, bool hiddenByForum) {
+	// LoogriGram: a forum's bar was kept off its chat for the topic list to
+	// show - every user is new here since contacts went (the user,
+	// 2026-12-10).
+	PeerState(
+		user
+	) | rpl::on_next([=](State state) {
 		_state = state;
-		_hiddenByForum = hiddenByForum;
-		if (state.type == State::Type::None || hiddenByForum) {
+		if (state.type == State::Type::None) {
 			_bar.toggleContent(false);
 		} else {
 			_inner->showState(state);
@@ -648,104 +449,28 @@ void ContactStatus::setupState(not_null<PeerData*> peer, bool showInForum) {
 	}, _bar.lifetime());
 }
 
-void ContactStatus::setupHandlers(not_null<PeerData*> peer) {
-	if (const auto user = peer->asUser()) {
-		setupBlockHandler(user);
-		setupSetBotPhotoHandler(user);
-	}
-	setupUnarchiveHandler(peer);
-	setupReportHandler(peer);
-	setupCloseHandler(peer);
-	setupRequestInfoHandler(peer);
+void ContactStatus::setupHandlers(not_null<UserData*> user) {
+	setupSetBotPhotoHandler(user);
+	setupCloseHandler(user);
+	setupRequestInfoHandler(user);
 }
 
-void ContactStatus::setupBlockHandler(not_null<UserData*> user) {
-	_inner->blockClicks(
-	) | rpl::on_next([=] {
-		_controller->window().show(Box(
-			Window::PeerMenuBlockUserBox,
-			&_controller->window(),
-			user,
-			v::null,
-			Window::ClearChat{}));
-	}, _bar.lifetime());
-}
+// LoogriGram: setupBlockHandler(), setupUnarchiveHandler() and
+// setupReportHandler() served BLOCK, UNARCHIVE and REPORT SPAM - every user
+// is new here since contacts went (the user, 2026-12-10).
 
-void ContactStatus::setupUnarchiveHandler(not_null<PeerData*> peer) {
-	_inner->unarchiveClicks(
-	) | rpl::on_next([=, show = _controller->uiShow()] {
-		using namespace Window;
-		ToggleHistoryArchived(show, peer->owner().history(peer), false);
-		peer->owner().notifySettings().resetToDefault(peer);
-		if (const auto settings = peer->barSettings()) {
-			const auto flags = PeerBarSetting::AutoArchived
-				| PeerBarSetting::BlockContact
-				| PeerBarSetting::ReportSpam;
-			peer->setBarSettings(*settings & ~flags);
-		}
-	}, _bar.lifetime());
-}
-
-void ContactStatus::setupReportHandler(not_null<PeerData*> peer) {
-	_inner->reportClicks(
-	) | rpl::on_next([=] {
-		Expects(!peer->isUser());
-
-		const auto show = _controller->uiShow();
-		const auto callback = crl::guard(_inner, [=](Fn<void()> &&close) {
-			close();
-
-			peer->session().api().request(MTPmessages_ReportSpam(
-				peer->input()
-			)).send();
-
-			crl::on_main(&peer->session(), [=] {
-				if (const auto from = peer->migrateFrom()) {
-					peer->session().api().deleteConversation(from, false);
-				}
-				peer->session().api().deleteConversation(peer, false);
-			});
-
-			show->showToast(tr::lng_report_spam_done(tr::now));
-
-			// Destroys _bar.
-			_controller->showBackFromStack();
-		});
-		if (const auto user = peer->asUser()) {
-			peer->session().api().blockedPeers().block(user);
-		}
-		auto text = ((peer->isChat() || peer->isMegagroup())
-			? tr::lng_report_spam_sure_group
-			: tr::lng_report_spam_sure_channel)();
-		show->showBox(Ui::MakeConfirmBox({
-			.text= std::move(text),
-			.confirmed = callback,
-			.confirmText = tr::lng_report_spam_ok(),
-			.confirmStyle = &st::attentionBoxButton,
-		}));
-	}, _bar.lifetime());
-}
-
-void ContactStatus::setupCloseHandler(not_null<PeerData*> peer) {
-	const auto request = _bar.lifetime().make_state<mtpRequestId>(0);
+void ContactStatus::setupCloseHandler(not_null<UserData*> user) {
+	// LoogriGram: closing any other state hid the server's bar for good
+	// (messages.hidePeerSettingsBar); only the bot photo hint has a close
+	// button now - every user is new here since contacts went (the user,
+	// 2026-12-10).
 	_inner->closeClicks(
-	) | rpl::filter([=] {
-		return !(*request);
-	}) | rpl::on_next([=] {
-		if (_state.type == State::Type::SetBotPhoto) {
-			if (const auto user = peer->asUser()) {
-				if (const auto info = user->botInfo.get()) {
-					info->setBotPhotoHidden = true;
-				}
-			}
-			_state = {};
-			_bar.toggleContent(false);
-			return;
+	) | rpl::on_next([=] {
+		if (const auto info = user->botInfo.get()) {
+			info->setBotPhotoHidden = true;
 		}
-		peer->setBarSettings(0);
-		*request = peer->session().api().request(
-			MTPmessages_HidePeerSettingsBar(peer->input())
-		).send();
+		_state = {};
+		_bar.toggleContent(false);
 	}, _bar.lifetime());
 }
 
@@ -796,7 +521,7 @@ void ContactStatus::setupSetBotPhotoHandler(not_null<UserData*> user) {
 void ContactStatus::show() {
 	if (!_shown) {
 		_shown = true;
-		if (_state.type != State::Type::None && !_hiddenByForum) {
+		if (_state.type != State::Type::None) {
 			_inner->showState(_state);
 			_bar.toggleContent(true);
 		}

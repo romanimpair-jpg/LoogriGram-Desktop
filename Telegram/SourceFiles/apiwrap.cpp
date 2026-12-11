@@ -1077,9 +1077,10 @@ void ApiWrap::requestWallPaper(
 void ApiWrap::requestFullPeer(not_null<PeerData*> peer) {
 	if (_fullPeerRequests.contains(peer)) {
 		return;
-	} else if (!peer->isUser() && !peer->barSettings().has_value()) {
-		requestPeerSettings(peer);
 	}
+	// LoogriGram: a group's or channel's bar settings were requested here
+	// for its report bar and link hiding - every user is new here since
+	// contacts went (the user, 2026-12-10).
 
 	const auto requestId = [&] {
 		const auto failHandler = [=](const MTP::Error &error) {
@@ -1198,11 +1199,10 @@ void ApiWrap::gotUserFull(
 void ApiWrap::requestPeerSettings(not_null<PeerData*> peer) {
 	if (!_requestedPeerSettings.emplace(peer).second) {
 		return;
-	} else if (peer->isMonoforum()) {
-		peer->setBarSettings(PeerBarSettings());
-		_requestedPeerSettings.erase(peer);
-		return;
 	}
+	// LoogriGram: a monoforum got empty settings here without asking; only
+	// a user's chat bar asks now - every user is new here since contacts
+	// went (the user, 2026-12-10).
 	request(MTPmessages_GetPeerSettings(
 		peer->input()
 	)).done([=](const MTPmessages_PeerSettings &result) {

@@ -221,7 +221,9 @@ public:
 	virtual Ui::ElasticScroll *listScrollArea() const { return nullptr; }
 	virtual bool listThanosEffectEnabled() const { return true; }
 	virtual bool listShowForumThreadBars() const { return false; }
-	virtual AboutView *listAboutView() { return nullptr; }
+	// LoogriGram: listAboutView() let the chat preview lend its new-user
+	// card - every user is new here since contacts went (the user,
+	// 2026-12-10).
 	virtual bool listInvertedOrder() { return false; }
 };
 

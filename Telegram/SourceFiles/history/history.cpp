@@ -206,10 +206,6 @@ void History::setHasPendingResizedItems() {
 void History::itemRemoved(not_null<HistoryItem*> item) {
 	if (item == _joinedMessage) {
 		_joinedMessage = nullptr;
-	} else if (item == _newPeerNameChange) {
-		_newPeerNameChange = nullptr;
-	} else if (item == _newPeerPhotoChange) {
-		_newPeerPhotoChange = nullptr;
 	}
 	item->removeMainView();
 	if (_lastServerMessage == item) {
@@ -1553,8 +1549,6 @@ void History::mainViewRemoved(
 		not_null<HistoryBlock*> block,
 		not_null<HistoryView::Element*> view) {
 	Expects(_joinedMessage != view->data());
-	Expects(_newPeerNameChange != view->data());
-	Expects(_newPeerPhotoChange != view->data());
 
 	if (_firstUnreadView == view) {
 		getNextFirstUnreadMessage();
@@ -4017,85 +4011,6 @@ HistoryItem *History::insertJoinedMessage() {
 	return _joinedMessage;
 }
 
-void History::checkNewPeerMessages() {
-	if (!loadedAtTop()) {
-		return;
-	}
-	const auto user = peer->asUser();
-	if (!user) {
-		return;
-	}
-	const auto photo = user->photoChangeDate();
-	const auto name = user->nameChangeDate();
-	if (!photo && _newPeerPhotoChange) {
-		_newPeerPhotoChange->destroy();
-	}
-	if (!name && _newPeerNameChange) {
-		_newPeerNameChange->destroy();
-	}
-	if ((!photo || _newPeerPhotoChange) && (!name || _newPeerNameChange)) {
-		return;
-	}
-
-	const auto when = [](TimeId date) {
-		const auto now = base::unixtime::now();
-		const auto passed = now - date;
-		if (passed < 3600) {
-			return tr::lng_new_contact_updated_now(tr::now);
-		} else if (passed < 24 * 3600) {
-			return tr::lng_new_contact_updated_hours(
-				tr::now,
-				lt_count,
-				(passed / 3600));
-		} else if (passed < 60 * 24 * 3600) {
-			return tr::lng_new_contact_updated_days(
-				tr::now,
-				lt_count,
-				(passed / (24 * 3600)));
-		}
-		return tr::lng_new_contact_updated_months(
-			tr::now,
-			lt_count,
-			(passed / (30 * 24 * 3600)));
-	};
-
-	auto firstDate = TimeId();
-	for (const auto &block : blocks) {
-		for (const auto &message : block->messages) {
-			const auto item = message->data();
-			if (item != _newPeerPhotoChange && item != _newPeerNameChange) {
-				firstDate = item->date();
-				break;
-			}
-		}
-		if (firstDate) {
-			break;
-		}
-	}
-	if (!firstDate) {
-		firstDate = base::unixtime::serialize(
-			QDateTime(QDate(2013, 8, 1), QTime(0, 0)));
-	}
-	const auto add = [&](tr::phrase<lngtag_when> phrase, TimeId date) {
-		const auto result = makeMessage({
-			.id = owner().nextLocalMessageId(),
-			.flags = MessageFlag::Local | MessageFlag::HideDisplayDate,
-			.date = (--firstDate),
-		}, PreparedServiceText{ TextWithEntities{
-			phrase(tr::now, lt_when, when(date)),
-		} });
-		insertMessageToBlocks(result);
-		return result;
-	};
-
-	if (photo && !_newPeerPhotoChange) {
-		_newPeerPhotoChange = add(tr::lng_new_contact_updated_photo, photo);
-	}
-	if (name && !_newPeerNameChange) {
-		_newPeerNameChange = add(tr::lng_new_contact_updated_name, name);
-	}
-}
-
 void History::insertMessageToBlocks(not_null<HistoryItem*> item) {
 	Expects(item->mainView() == nullptr);
 
@@ -4149,9 +4064,10 @@ void History::checkLocalMessages() {
 		&& peer->asChannel()->inviter
 		&& goodDate(peer->asChannel()->inviteDate)) {
 		insertJoinedMessage();
-	} else {
-		checkNewPeerMessages();
 	}
+	// LoogriGram: checkNewPeerMessages() added "updated their photo / name
+	// N ago" lines at the top of a new user's chat - every user is new
+	// here since contacts went (the user, 2026-12-10).
 }
 
 HistoryStreamedDrafts &History::streamedDrafts() {
@@ -4172,15 +4088,6 @@ HistoryItem *History::joinedMessageInstance() const {
 void History::removeJoinedMessage() {
 	if (_joinedMessage) {
 		_joinedMessage->destroy();
-	}
-}
-
-void History::removeNewPeerMessages() {
-	if (_newPeerNameChange) {
-		_newPeerNameChange->destroy();
-	}
-	if (_newPeerPhotoChange) {
-		_newPeerPhotoChange->destroy();
 	}
 }
 
@@ -4507,21 +4414,9 @@ HistoryTranslation *History::translation() const {
 	return _translation.get();
 }
 
-void History::refreshHiddenLinksItems() {
-	auto refresh = base::flat_set<FullMsgId>();
-	for (const auto &item : _items) {
-		if (item->hasHiddenLinks()) {
-			refresh.emplace(item->fullId());
-		}
-	}
-	const auto owner = &this->owner();
-	for (const auto &id : refresh) {
-		if (const auto item = owner->message(id)) {
-			item->setHasHiddenLinks(false);
-			owner->requestItemViewRefresh(item);
-		}
-	}
-}
+// LoogriGram: History::refreshHiddenLinksItems() redrew messages whose links
+// were held back - every user is new here since contacts went (the user,
+// 2026-12-10).
 
 HistoryBlock::HistoryBlock(not_null<History*> history)
 : _history(history) {

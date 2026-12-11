@@ -15,20 +15,10 @@ chatIntroWidth: 224px;
 chatIntroTitleMargin: margins(11px, 16px, 11px, 4px);
 chatIntroMargin: margins(11px, 0px, 11px, 0px);
 chatIntroStickerPadding: margins(10px, 8px, 10px, 16px);
-newPeerTitleMargin: margins(11px, 16px, 11px, 6px);
-newPeerSubtitleMargin: margins(11px, 0px, 11px, 16px);
-newPeerNonOfficial: IconEmoji {
-	icon: icon{{ "chat/mini_info_alert", windowFg }};
-	padding: margins(0px, 2px, 0px, 0px);
-}
-newPeerUserpics: GroupCallUserpics {
-	size: 16px;
-	shift: 5px;
-	stroke: 1px;
-	align: align(left);
-}
-newPeerUserpicsPadding: margins(0px, 3px, 0px, 0px);
-newPeerWidth: 320px;
+// LoogriGram: newPeerTitleMargin, newPeerSubtitleMargin, newPeerNonOfficial
+// (with its chat/mini_info_alert icon), newPeerUserpics,
+// newPeerUserpicsPadding and newPeerWidth styled the new-user card - every
+// user is new here since contacts went (the user, 2026-12-10).
 newBotThreadDown: icon {{ "history_down_arrow", msgServiceFg }};
 newBotThreadTopSkip: 24px;
 newThreadAboutMaxWidth: 180px;

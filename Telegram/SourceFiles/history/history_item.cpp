@@ -1965,9 +1965,9 @@ UserData *HistoryItem::getMessageBot() const {
 	return (bot && bot->isBot()) ? bot : nullptr;
 }
 
-bool HistoryItem::hideLinks() const {
-	return !out() && history()->peer->hideLinks();
-}
+// LoogriGram: HistoryItem::hideLinks() held back an incoming message's links
+// while its peer was unknown - every user is new here since contacts went
+// (the user, 2026-12-10).
 
 bool HistoryItem::isHistoryEntry() const {
 	return (_flags & MessageFlag::HistoryEntry);
@@ -3559,25 +3559,10 @@ TextWithEntities HistoryItem::translatedTextWithLocalEntities() const {
 	if (isService()) {
 		return {};
 	}
-	auto result = withLocalEntities(translatedText());
-
-	if (hideLinks()) {
-		const auto isUrl = [](const EntityInText &entity) {
-			const auto type = entity.type();
-			return (type == EntityType::Mention)
-				|| (type == EntityType::Hashtag)
-				|| (type == EntityType::Cashtag)
-				|| (type == EntityType::Url)
-				|| (type == EntityType::CustomUrl);
-		};
-		const auto from = ranges::remove_if(result.entities, isUrl);
-		if (from != result.entities.end()) {
-			result.entities.erase(from, result.entities.end());
-			setHasHiddenLinks(true);
-		}
-	}
-
-	return result;
+	// LoogriGram: an unknown sender's mentions, hashtags, cashtags and links
+	// were stripped here - every user is new here since contacts went (the
+	// user, 2026-12-10).
+	return withLocalEntities(translatedText());
 }
 
 auto HistoryItem::translatedRichPage() const
@@ -3595,17 +3580,9 @@ auto HistoryItem::translatedRichPage() const
 	return original;
 }
 
-void HistoryItem::setHasHiddenLinks(bool has) const {
-	if (has) {
-		_flags |= MessageFlag::HasHiddenLinks;
-	} else {
-		_flags &= ~MessageFlag::HasHiddenLinks;
-	}
-}
-
-bool HistoryItem::hasHiddenLinks() const {
-	return _flags & MessageFlag::HasHiddenLinks;
-}
+// LoogriGram: setHasHiddenLinks() and hasHiddenLinks() kept the
+// HasHiddenLinks message flag - every user is new here since contacts went
+// (the user, 2026-12-10).
 
 TextForMimeData HistoryItem::clipboardText() const {
 	return isService()

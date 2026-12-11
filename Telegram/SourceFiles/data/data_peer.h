@@ -170,11 +170,12 @@ private:
 
 enum class PeerBarSetting {
 	ReportSpam = (1 << 0),
-	AddContact = (1 << 1),
-	BlockContact = (1 << 2),
+	// LoogriGram: bit 1 (add contact) and bit 4 (contacts exception) went
+	// with contacts.
+	// LoogriGram: bit 2 asked the chat bar for BLOCK and bit 5 marked an
+	// auto-archived chat for UNARCHIVE - every user is new here since
+	// contacts went (the user, 2026-12-10).
 	ShareContact = (1 << 3),
-	NeedContactsException = (1 << 4),
-	AutoArchived = (1 << 5),
 	RequestChat = (1 << 6),
 	RequestChatIsBroadcast = (1 << 7),
 	// LoogriGram: bits 8-10 marked a chat our own Business bot works in.
@@ -184,10 +185,9 @@ inline constexpr bool is_flag_type(PeerBarSetting) { return true; };
 using PeerBarSettings = base::flags<PeerBarSetting>;
 
 struct PeerBarDetails {
-	QString phoneCountryCode;
-	int registrationDate = 0; // YYYYMM or 0, YYYY > 2012, MM > 0.
-	TimeId nameChangeDate = 0;
-	TimeId photoChangeDate = 0;
+	// LoogriGram: phoneCountryCode and registrationDate fed the new-user
+	// card - every user is new here since contacts went (the user,
+	// 2026-12-10).
 	QString requestChatTitle;
 	TimeId requestChatDate = 0;
 };
@@ -472,14 +472,13 @@ public:
 			? _barSettings.changes()
 			: (_barSettings.value() | rpl::type_erased);
 	}
-	[[nodiscard]] bool hideLinks() const;
+	// LoogriGram: hideLinks() held back an unknown sender's links - every
+	// user is new here since contacts went (the user, 2026-12-10).
 	[[nodiscard]] QString requestChatTitle() const;
 	[[nodiscard]] TimeId requestChatDate() const;
-	[[nodiscard]] QString phoneCountryCode() const;
-	[[nodiscard]] int registrationMonth() const;
-	[[nodiscard]] int registrationYear() const;
-	[[nodiscard]] TimeId nameChangeDate() const;
-	[[nodiscard]] TimeId photoChangeDate() const;
+	// LoogriGram: phoneCountryCode(), registrationMonth() and
+	// registrationYear() fed the new-user card - every user is new here
+	// since contacts went (the user, 2026-12-10).
 
 	enum class TranslationFlag : uchar {
 		Unknown,

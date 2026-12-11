@@ -35,7 +35,6 @@ public:
 
 	[[nodiscard]] auto sendIntroSticker() const
 		-> rpl::producer<not_null<DocumentData*>>;
-	[[nodiscard]] rpl::producer<> refreshRequests() const;
 	[[nodiscard]] rpl::producer<> destroyRequests() const;
 	[[nodiscard]] rpl::lifetime &lifetime();
 
@@ -52,16 +51,16 @@ private:
 	[[nodiscard]] AdminLog::OwnedItem makePremiumRequired();
 	[[nodiscard]] AdminLog::OwnedItem makePaymentRequired();
 	[[nodiscard]] AdminLog::OwnedItem makeDirectMessagesFree();
-	[[nodiscard]] AdminLog::OwnedItem makeNewPeerInfo(
-		not_null<UserData*> user);
+	// LoogriGram: makeNewPeerInfo() and loadCommonGroups(), with the common
+	// groups and refreshRequests() they kept, built the card atop a
+	// stranger's chat - every user is new here since contacts went (the
+	// user, 2026-12-10).
 	[[nodiscard]] AdminLog::OwnedItem makeEmpty();
 	[[nodiscard]] AdminLog::OwnedItem makeNewBotThread();
 	[[nodiscard]] AdminLog::OwnedItem makeManagedBotInfo(
 		not_null<UserData*> user);
 	void setItem(AdminLog::OwnedItem item, DocumentData *sticker);
 	void toggleStickerRegistered(bool registered);
-
-	void loadCommonGroups();
 
 	[[nodiscard]] bool displayedEmpty() const;
 
@@ -75,10 +74,6 @@ private:
 
 	rpl::event_stream<not_null<DocumentData*>> _sendIntroSticker;
 
-	bool _commonGroupsStale = false;
-	bool _commonGroupsRequested = false;
-	std::vector<not_null<PeerData*>> _commonGroups;
-	rpl::event_stream<> _refreshRequests;
 	rpl::event_stream<> _destroyRequests;
 	rpl::lifetime _lifetime;
 

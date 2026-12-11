@@ -169,7 +169,9 @@ public:
 	[[nodiscard]] UserData *viaBot() const;
 	[[nodiscard]] bool isGuestChatBotMessage() const;
 	[[nodiscard]] UserData *getMessageBot() const;
-	[[nodiscard]] bool hideLinks() const;
+	// LoogriGram: hideLinks() asked the peer whether to hold this message's
+	// links back - every user is new here since contacts went (the user,
+	// 2026-12-10).
 	[[nodiscard]] bool isHistoryEntry() const;
 	[[nodiscard]] bool isAdminLogEntry() const;
 	[[nodiscard]] bool isFromScheduled() const;
@@ -422,8 +424,9 @@ public:
 	void markTextAppearingStarted();
 	void incrementReplyToTopCounter();
 
-	void setHasHiddenLinks(bool has) const;
-	[[nodiscard]] bool hasHiddenLinks() const;
+	// LoogriGram: setHasHiddenLinks() and hasHiddenLinks() kept the
+	// HasHiddenLinks message flag - every user is new here since contacts
+	// went (the user, 2026-12-10).
 
 	[[nodiscard]] bool emptyText() const {
 		return _text.empty();

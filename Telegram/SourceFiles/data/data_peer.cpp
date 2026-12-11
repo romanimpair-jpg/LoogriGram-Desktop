@@ -67,27 +67,9 @@ using UpdateFlag = Data::PeerUpdate::Flag;
 	return session->appConfig().ignoredRestrictionReasons();
 }
 
-[[nodiscard]] int ParseRegistrationDate(const QString &text) {
-	// MM.YYYY
-	if (text.size() != 7 || text[2] != '.') {
-		return 0;
-	}
-	const auto month = text.mid(0, 2).toInt();
-	const auto year = text.mid(3, 4).toInt();
-	return (year > 2012 && year < 2100 && month > 0 && month <= 12)
-		? (year * 100) + month
-		: 0;
-}
-
-[[nodiscard]] int RegistrationYear(int date) {
-	const auto year = date / 100;
-	return (year > 2012 && year < 2100) ? year : 0;
-}
-
-[[nodiscard]] int RegistrationMonth(int date) {
-	const auto month = date % 100;
-	return (month > 0 && month <= 12) ? month : 0;
-}
+// LoogriGram: ParseRegistrationDate(), RegistrationYear() and
+// RegistrationMonth() read the sign-up month for the new-user card - every
+// user is new here since contacts went (the user, 2026-12-10).
 
 } // namespace
 
@@ -775,39 +757,27 @@ void PeerData::saveTranslationDisabled(bool disabled) {
 
 void PeerData::setBarSettings(const MTPPeerSettings &data) {
 	data.match([&](const MTPDpeerSettings &data) {
-		if (!data.vrequest_chat_title()
-			&& !data.vphone_country()
-			&& !data.vregistration_month()
-			&& !data.vname_change_date()
-			&& !data.vphoto_change_date()) {
+		// LoogriGram: phone_country, registration_month, name_change_date
+		// and photo_change_date fed the new-user card and its "updated
+		// their photo / name" lines - every user is new here since
+		// contacts went (the user, 2026-12-10).
+		if (!data.vrequest_chat_title()) {
 			_barDetails = nullptr;
 		} else if (!_barDetails) {
 			_barDetails = std::make_unique<PeerBarDetails>();
 		}
 		if (_barDetails) {
-			_barDetails->phoneCountryCode
-				= qs(data.vphone_country().value_or_empty());
-			_barDetails->registrationDate = ParseRegistrationDate(
-				data.vregistration_month().value_or_empty());
-			_barDetails->nameChangeDate
-				= data.vname_change_date().value_or_empty();
-			_barDetails->photoChangeDate
-				= data.vphoto_change_date().value_or_empty();
 			_barDetails->requestChatTitle
 				= qs(data.vrequest_chat_title().value_or_empty());
 			_barDetails->requestChatDate
 				= data.vrequest_chat_date().value_or_empty();
 		}
 		using Flag = PeerBarSetting;
-		setBarSettings((data.is_add_contact() ? Flag::AddContact : Flag())
-			| (data.is_autoarchived() ? Flag::AutoArchived : Flag())
-			| (data.is_block_contact() ? Flag::BlockContact : Flag())
-			//| (data.is_invite_members() ? Flag::InviteMembers : Flag())
-			| (data.is_need_contacts_exception()
-				? Flag::NeedContactsException
-				: Flag())
-			//| (data.is_report_geo() ? Flag::ReportGeo : Flag())
-			| (data.is_report_spam() ? Flag::ReportSpam : Flag())
+		// LoogriGram: autoarchived and block_contact fed the chat bar's
+		// UNARCHIVE and BLOCK - every user is new here since contacts went
+		// (the user, 2026-12-10).
+		// add_contact and need_contacts_exception went with contacts, too.
+		setBarSettings((data.is_report_spam() ? Flag::ReportSpam : Flag())
 			| (data.is_share_contact() ? Flag::ShareContact : Flag())
 			| (data.vrequest_chat_title() ? Flag::RequestChat : Flag())
 			| (data.is_request_chat_broadcast()
@@ -817,33 +787,10 @@ void PeerData::setBarSettings(const MTPPeerSettings &data) {
 }
 
 void PeerData::setBarSettings(PeerBarSettings which) {
-	const auto was = hideLinks();
+	// LoogriGram: hideLinks() was checked around this, to redraw an
+	// unknown sender's held-back links once the settings allowed them -
+	// every user is new here since contacts went (the user, 2026-12-10).
 	_barSettings.set(which);
-	if (was && !hideLinks()) {
-		if (const auto history = owner().historyLoaded(this)) {
-			crl::on_main(&history->session(), [=] {
-				history->refreshHiddenLinksItems();
-			});
-		}
-		if (const auto from = migrateFrom()) {
-			if (const auto history = owner().historyLoaded(from)) {
-				crl::on_main(&history->session(), [=] {
-					history->refreshHiddenLinksItems();
-				});
-			}
-		}
-	}
-}
-
-bool PeerData::hideLinks() const {
-	//if (!isUser()) {
-	//	return false;
-	//}
-	if (const auto to = migrateTo()) {
-		return to->hideLinks();
-	}
-	const auto settings = barSettings();
-	return !settings || (*settings & PeerBarSetting::ReportSpam);
 }
 
 QString PeerData::requestChatTitle() const {
@@ -854,27 +801,9 @@ TimeId PeerData::requestChatDate() const {
 	return _barDetails ? _barDetails->requestChatDate : 0;
 }
 
-QString PeerData::phoneCountryCode() const {
-	return _barDetails ? _barDetails->phoneCountryCode : QString();
-}
-
-int PeerData::registrationMonth() const {
-	return _barDetails
-		? RegistrationMonth(_barDetails->registrationDate)
-		: 0;
-}
-
-int PeerData::registrationYear() const {
-	return _barDetails ? RegistrationYear(_barDetails->registrationDate) : 0;
-}
-
-TimeId PeerData::nameChangeDate() const {
-	return _barDetails ? _barDetails->nameChangeDate : 0;
-}
-
-TimeId PeerData::photoChangeDate() const {
-	return _barDetails ? _barDetails->photoChangeDate : 0;
-}
+// LoogriGram: PeerData::phoneCountryCode(), registrationMonth() and
+// registrationYear() fed the new-user card - every user is new here since
+// contacts went (the user, 2026-12-10).
 
 bool PeerData::changeBackgroundEmojiId(
 		const tl::conditional<MTPlong> &cloudBackgroundEmoji) {

@@ -352,7 +352,9 @@ enum class MessageFlag : uint64 {
 	// LoogriGram: bit 54 was a story's "shown in profile" state.
 	SavedMusicItem        = (1ULL << 55),
 
-	HasHiddenLinks        = (1ULL << 56),
+	// LoogriGram: bit 56 marked a message whose links were held back from
+	// an unknown sender - every user is new here since contacts went (the
+	// user, 2026-12-10).
 	HasUnreadPollVote     = (1ULL << 59),
 
 	TextAppearing         = (1ULL << 60),

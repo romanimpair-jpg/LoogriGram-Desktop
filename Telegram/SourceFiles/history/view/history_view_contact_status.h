@@ -69,8 +69,7 @@ public:
 	ContactStatus(
 		not_null<Window::SessionController*> controller,
 		not_null<Ui::RpWidget*> parent,
-		not_null<PeerData*> peer,
-		bool showInForum);
+		not_null<UserData*> user);
 
 	void show();
 	void hide();
@@ -88,11 +87,11 @@ private:
 			// LoogriGram: no contacts (2026-12-07). Add, AddOrBlock (now
 			// Block) and SharePhoneNumber offered to add someone or to share
 			// our number with them.
+			// LoogriGram: ReportSpam, Block, UnarchiveOrBlock and
+			// UnarchiveOrReport offered to report, block or unarchive, and
+			// with them went the bar of a group or channel - every user is
+			// new here since contacts went (the user, 2026-12-10).
 			None,
-			ReportSpam,
-			Block,
-			UnarchiveOrBlock,
-			UnarchiveOrReport,
 			RequestChatInfo,
 			SetBotPhoto,
 		};
@@ -102,22 +101,18 @@ private:
 		bool requestChatIsBroadcast = false;
 	};
 
-	void setupState(not_null<PeerData*> peer, bool showInForum);
-	void setupHandlers(not_null<PeerData*> peer);
-	void setupBlockHandler(not_null<UserData*> user);
-	void setupUnarchiveHandler(not_null<PeerData*> peer);
-	void setupReportHandler(not_null<PeerData*> peer);
-	void setupCloseHandler(not_null<PeerData*> peer);
+	void setupState(not_null<UserData*> user);
+	void setupHandlers(not_null<UserData*> user);
+	void setupCloseHandler(not_null<UserData*> user);
 	void setupRequestInfoHandler(not_null<PeerData*> peer);
 	void setupSetBotPhotoHandler(not_null<UserData*> user);
 
-	static rpl::producer<State> PeerState(not_null<PeerData*> peer);
+	static rpl::producer<State> PeerState(not_null<UserData*> user);
 
 	const not_null<Window::SessionController*> _controller;
 	State _state;
 	QPointer<Bar> _inner;
 	SlidingBar _bar;
-	bool _hiddenByForum = false;
 	bool _shown = false;
 
 };

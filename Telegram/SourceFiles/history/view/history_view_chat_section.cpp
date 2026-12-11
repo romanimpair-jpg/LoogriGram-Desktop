@@ -5455,16 +5455,6 @@ void ChatWidget::refreshAboutView(bool force) {
 			_aboutView->setDisplayedEmptyOverride([=] {
 				return _inner->isEmpty();
 			});
-			_aboutView->refreshRequests() | rpl::on_next([=] {
-				if (_aboutView) {
-					const auto was = _aboutView->view();
-					if (_aboutView->refresh()) {
-						_inner->aboutViewReplaced(was);
-						_inner->updateSize();
-						_inner->update();
-					}
-				}
-			}, _aboutView->lifetime());
 			_aboutView->destroyRequests() | rpl::on_next([=] {
 				crl::on_main(this, [=] {
 					refreshAboutView(true);
@@ -5492,15 +5482,15 @@ void ChatWidget::refreshAboutView(bool force) {
 			_inner->update();
 		}
 	};
+	// LoogriGram: a stranger with a known phone country got the new-user
+	// card here, redrawn once its common groups loaded - every user is new
+	// here since contacts went (the user, 2026-12-10).
 	if (const auto user = _peer->asUser()) {
 		if (const auto info = user->botInfo.get()) {
 			refresh();
 			if (!info->inited) {
 				session().api().requestFullPeer(user);
 			}
-		} else if (!user->isContact()
-			&& !user->phoneCountryCode().isEmpty()) {
-			refresh();
 		} else if (_inner->isEmpty()) {
 			if (user->requiresPremiumToWrite()
 				|| user->requiresPaymentToWrite()

@@ -548,12 +548,15 @@ void TopControls::setupRequestsBar() {
 }
 
 void TopControls::setupPeerBars() {
-	if (!_contactStatus) {
+	// LoogriGram: a group or channel got its report or unarchive bar here
+	// too - every user is new here since contacts went (the user,
+	// 2026-12-10).
+	const auto user = _history->peer->asUser();
+	if (!_contactStatus && user) {
 		_contactStatus = std::make_unique<ContactStatus>(
 			_controller,
 			_topBars.get(),
-			_history->peer,
-			showInForum());
+			user);
 		_contactStatus->show();
 		_contactStatusHeight = 0;
 		_contactStatus->bar().heightValue(

@@ -2941,9 +2941,7 @@ void ListWidget::paintEvent(QPaintEvent *e) {
 
 	auto context = preparePaintContext(clip);
 	context.highlightPathCache = &_highlightPathCache;
-	const auto about = _aboutView
-		? _aboutView
-		: _delegate->listAboutView();
+	const auto about = _aboutView;
 	const auto drawAboutView = [&] {
 		if (!about || !about->view()) {
 			return;
@@ -5232,7 +5230,10 @@ int ListWidget::collapseGapsTotal() const {
 }
 
 AboutView *ListWidget::aboutView() const {
-	return _aboutView ? _aboutView : _delegate->listAboutView();
+	// LoogriGram: the delegate's listAboutView() was asked here and in
+	// paintEvent() - every user is new here since contacts went (the user,
+	// 2026-12-10).
+	return _aboutView;
 }
 
 int ListWidget::countBottomPadding() const {

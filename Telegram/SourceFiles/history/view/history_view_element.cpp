@@ -2132,10 +2132,9 @@ void Element::validateInlineKeyboard(HistoryMessageReplyMarkup *markup) {
 		return;
 	}
 	const auto item = data();
-	//if (item->hideLinks()) {
-	//	item->setHasHiddenLinks(true);
-	//	return;
-	//}
+	// LoogriGram: upstream's commented-out hiding of an unknown sender's
+	// buttons went with link hiding - every user is new here since contacts
+	// went (the user, 2026-12-10).
 	markup->inlineKeyboard = std::make_unique<ReplyKeyboard>(
 		item,
 		std::make_unique<KeyboardStyle>(

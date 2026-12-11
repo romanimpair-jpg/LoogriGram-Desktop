@@ -103,7 +103,6 @@ public:
 	[[nodiscard]] HistoryItem *joinedMessageInstance() const;
 	void checkLocalMessages();
 	void removeJoinedMessage();
-	void removeNewPeerMessages();
 
 	void reactionsEnabledChanged(bool enabled);
 
@@ -475,7 +474,9 @@ public:
 
 	[[nodiscard]] HistoryTranslation *translation() const;
 
-	void refreshHiddenLinksItems();
+	// LoogriGram: refreshHiddenLinksItems() redrew messages whose links
+	// were held back - every user is new here since contacts went (the
+	// user, 2026-12-10).
 
 	const not_null<PeerData*> peer;
 
@@ -639,7 +640,6 @@ private:
 
 	HistoryItem *insertJoinedMessage();
 	void insertMessageToBlocks(not_null<HistoryItem*> item);
-	void checkNewPeerMessages();
 
 	// LoogriGram: upstream's chatListBadgesState, which ours extends with the
 	// join requests badge.
@@ -665,8 +665,6 @@ private:
 	Element *_unreadBarView = nullptr;
 	Element *_firstUnreadView = nullptr;
 	HistoryItem *_joinedMessage = nullptr;
-	HistoryItem *_newPeerNameChange = nullptr;
-	HistoryItem *_newPeerPhotoChange = nullptr;
 	bool _loadedAtTop = false;
 	bool _loadedAtBottom = true;
 
