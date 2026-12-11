@@ -722,7 +722,9 @@ Media::ListItemSelectionData Provider::computeSelectionData(
 bool Provider::allowSaveFileAs(
 		not_null<const HistoryItem*> item,
 		not_null<DocumentData*> document) {
-	return item->allowsForward();
+	// LoogriGram: no allowsForward() check - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	return true;
 }
 
 QString Provider::showInFolderPath(

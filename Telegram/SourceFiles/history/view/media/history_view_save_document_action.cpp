@@ -51,7 +51,14 @@ void AddSaveDocumentAction(
 			document,
 			DocumentSaveClickHandler::Mode::ToNewFile);
 	});
-	if (!document->isMusicForProfile() || (fromSaved && inProfile)) {
+	// LoogriGram: protected music gets only the plain save - the submenu's
+	// profile and Saved Messages copies share it, and sharing protected
+	// content stays refused, while saving it does not (the user, 2026-12-10).
+	const auto peer = item->history()->peer;
+	const auto shareable = peer->allowsForwarding() && !item->forbidsForward();
+	if (!document->isMusicForProfile()
+		|| (fromSaved && inProfile)
+		|| !shareable) {
 		const auto text = document->isVideoFile()
 			? tr::lng_context_save_video(tr::now)
 			: document->isVoiceMessage()
@@ -119,7 +126,9 @@ void AddSaveDocumentAction(
 		HistoryItem *item,
 		not_null<DocumentData*> document,
 		not_null<ListWidget*> list) {
-	if (!item || list->hasCopyMediaRestriction(item) || ItemHasTtl(item)) {
+	// LoogriGram: offered for protected and view-once media too - protected
+	// content copies and saves like any other (the user, 2026-12-10).
+	if (!item) {
 		return;
 	}
 	AddSaveDocumentAction(

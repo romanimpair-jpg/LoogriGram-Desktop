@@ -134,11 +134,6 @@ private:
 		const FullMsgId &context) override;
 	void listHandleViaClick(not_null<UserData*> bot) override;
 	not_null<Ui::ChatTheme*> listChatTheme() override;
-	HistoryView::CopyRestrictionType listCopyRestrictionType(
-		HistoryItem *item) override;
-	HistoryView::CopyRestrictionType listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) override;
-	HistoryView::CopyRestrictionType listSelectRestrictionType() override;
 	auto listAllowedReactionsValue()
 		-> rpl::producer<Data::AllowedReactions> override;
 	void listOpenPhoto(
@@ -646,21 +641,8 @@ not_null<Ui::ChatTheme*> ListWidget::Inner::listChatTheme() {
 	return _theme.get();
 }
 
-HistoryView::CopyRestrictionType
-ListWidget::Inner::listCopyRestrictionType(HistoryItem *item) {
-	return HistoryView::CopyRestrictionType::None;
-}
-
-HistoryView::CopyRestrictionType
-ListWidget::Inner::listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) {
-	return HistoryView::CopyRestrictionType::None;
-}
-
-HistoryView::CopyRestrictionType
-ListWidget::Inner::listSelectRestrictionType() {
-	return HistoryView::CopyRestrictionType::None;
-}
+// LoogriGram: the copy and select restriction types are gone - protected
+// content copies and saves like any other (the user, 2026-12-10).
 
 auto ListWidget::Inner::listAllowedReactionsValue()
 -> rpl::producer<Data::AllowedReactions> {

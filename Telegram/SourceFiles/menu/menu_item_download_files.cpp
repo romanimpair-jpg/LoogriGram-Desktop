@@ -44,10 +44,10 @@ using Photos = std::vector<std::pair<not_null<PhotoData*>, FullMsgId>>;
 		HistoryItem *item,
 		Documents &documents,
 		Photos &photos) {
+	// LoogriGram: protected messages are no longer skipped - protected
+	// content copies and saves like any other (the user, 2026-12-10).
 	if (!item) {
 		return false;
-	} else if (item->forbidsSaving()) {
-		return true;
 	} else if (const auto media = item->media()) {
 		if (const auto photo = media->photo()) {
 			photos.emplace_back(photo, item->fullId());

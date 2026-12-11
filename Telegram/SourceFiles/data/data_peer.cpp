@@ -682,7 +682,9 @@ bool PeerData::canEditMessagesIndefinitely() const {
 }
 
 bool PeerData::canExportChatHistory() const {
-	if (isRepliesChat() || isVerifyCodes() || !allowsForwarding()) {
+	// LoogriGram: no allowsForwarding() check - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	if (isRepliesChat() || isVerifyCodes()) {
 		return false;
 	} else if (const auto channel = asChannel()) {
 		if (!channel->amIn() && channel->invitePeekExpires()) {

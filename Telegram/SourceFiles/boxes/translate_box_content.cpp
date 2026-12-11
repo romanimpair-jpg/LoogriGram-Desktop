@@ -63,11 +63,9 @@ rpl::producer<Qt::MouseButton> TranslateShowButton::clicks() const {
 
 Fn<void(TextWithEntities)> AddTranslateCopyButton(
 		not_null<VerticalLayout*> container,
-		not_null<RpWidget*> subtitle,
-		bool hasCopyRestriction) {
-	if (hasCopyRestriction) {
-		return [](TextWithEntities) {};
-	}
+		not_null<RpWidget*> subtitle) {
+	// LoogriGram: the copy button is always there - protected content copies
+	// and saves like any other (the user, 2026-12-10).
 	const auto copy = Ui::CreateChild<FadeWrap<IconButton>>(
 		container.get(),
 		object_ptr<IconButton>(container, st::translateBoxCopy));
@@ -101,7 +99,6 @@ void TranslateBoxContent(
 	const auto container = box->verticalLayout();
 
 	const auto text = std::move(args.text);
-	const auto hasCopyRestriction = args.hasCopyRestriction;
 	const auto textContext = std::move(args.textContext);
 	const auto chooseTo = std::make_shared<Fn<void()>>(
 		std::move(args.chooseTo));
@@ -133,10 +130,9 @@ void TranslateBoxContent(
 		box,
 		object_ptr<FlatLabel>(box, stLabel)));
 	{
-		if (hasCopyRestriction) {
-			original->entity()->setContextMenuHook([](auto&&) {
-			});
-		}
+		// LoogriGram: the original keeps its copy menu and the translation
+		// stays selectable - protected content copies and saves like any
+		// other (the user, 2026-12-10).
 		original->entity()->setAnimationsPausedCallback(animationsPaused);
 		original->entity()->setMarkedText(text, textContext);
 		original->setMinimalHeight(lineHeight);
@@ -180,19 +176,17 @@ void TranslateBoxContent(
 				- padding.left()
 				- padding.right());
 		}, subtitle->lifetime());
-		return AddTranslateCopyButton(container, subtitle, hasCopyRestriction);
+		return AddTranslateCopyButton(container, subtitle);
 	}();
 
 	const auto translated = box->addRow(object_ptr<SlideWrap<FlatLabel>>(
 		box,
 		object_ptr<FlatLabel>(box, stLabel)));
-	translated->entity()->setSelectable(!hasCopyRestriction);
+	translated->entity()->setSelectable(true);
 	translated->entity()->setAnimationsPausedCallback(animationsPaused);
-	if (!hasCopyRestriction) {
-		SetupSelectingScroll(translated->entity(), [=](int pixels) {
-			box->scrollToY(box->scrollTop() + pixels);
-		});
-	}
+	SetupSelectingScroll(translated->entity(), [=](int pixels) {
+		box->scrollToY(box->scrollTop() + pixels);
+	});
 
 	constexpr auto kMaxLines = 3;
 	container->resizeToWidth(box->width());

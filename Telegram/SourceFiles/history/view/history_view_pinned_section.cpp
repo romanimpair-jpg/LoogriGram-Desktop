@@ -893,19 +893,8 @@ not_null<Ui::ChatTheme*> PinnedWidget::listChatTheme() {
 	return _theme.get();
 }
 
-CopyRestrictionType PinnedWidget::listCopyRestrictionType(
-		HistoryItem *item) {
-	return CopyRestrictionTypeFor(_history->peer, item);
-}
-
-CopyRestrictionType PinnedWidget::listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) {
-	return CopyMediaRestrictionTypeFor(_history->peer, item);
-}
-
-CopyRestrictionType PinnedWidget::listSelectRestrictionType() {
-	return SelectRestrictionTypeFor(_history->peer);
-}
+// LoogriGram: the copy and select restriction types are gone - protected
+// content copies and saves like any other (the user, 2026-12-10).
 
 auto PinnedWidget::listAllowedReactionsValue()
 -> rpl::producer<Data::AllowedReactions> {

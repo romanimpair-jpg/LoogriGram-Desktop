@@ -18,12 +18,13 @@ namespace Ui {
 class BoxContent;
 class GenericBox;
 
+// LoogriGram: no hasCopyRestriction - protected content copies and saves
+// like any other (the user, 2026-12-10).
 void TranslateBox(
 	not_null<GenericBox*> box,
 	not_null<PeerData*> peer,
 	MsgId msgId,
-	TextWithEntities text,
-	bool hasCopyRestriction);
+	TextWithEntities text);
 
 [[nodiscard]] bool SkipTranslate(TextWithEntities textWithEntities);
 

@@ -1158,6 +1158,8 @@ Section DetailsFiller::makeInfo() {
 				? tr::lng_context_translate
 				: tr::lng_context_translate_selected)(tr::now);
 			request.menu->addAction(std::move(item), [=] {
+				// LoogriGram: no copy restriction argument - protected content
+				// copies and saves like any other (the user, 2026-12-10).
 				controller->window().show(Box(
 					Ui::TranslateBox,
 					peer,
@@ -1167,8 +1169,7 @@ Section DetailsFiller::makeInfo() {
 						: Ui::Text::Mid(
 							state->labelText.current(),
 							request.selection.from,
-							request.selection.to - request.selection.from),
-					false));
+							request.selection.to - request.selection.from)));
 			});
 		});
 	};

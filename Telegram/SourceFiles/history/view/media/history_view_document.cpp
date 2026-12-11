@@ -1186,8 +1186,9 @@ void Document::ensureDataMediaCreated() const {
 }
 
 bool Document::downloadInCorner() const {
+	// LoogriGram: no allowsMediaDownloadControls() check - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 	return _data->isAudioFile()
-		&& _realParent->allowsMediaDownloadControls()
 		&& _data->canBeStreamed()
 		&& !_data->inappPlaybackFailed();
 }

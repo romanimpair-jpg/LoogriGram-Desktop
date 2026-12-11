@@ -799,7 +799,9 @@ cocoonJoinLabel: FlatLabel(defaultFlatLabel) {
 	align: align(top);
 }
 
-historySponsoredAboutMenuLabelPosition: point(54px, 4px);
+// LoogriGram: historySponsoredAboutMenuLabelPosition went with the notice
+// that used it - protected content copies and saves like any other (the
+// user, 2026-12-10).
 
 historySendDisabled: FlatLabel(defaultFlatLabel) {
 	minWidth: 10px;

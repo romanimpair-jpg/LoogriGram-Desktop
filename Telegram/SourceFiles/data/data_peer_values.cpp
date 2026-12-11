@@ -375,27 +375,9 @@ rpl::producer<bool> CanPinMessagesValue(not_null<PeerData*> peer) {
 	Unexpected("Peer type in CanPinMessagesValue.");
 }
 
-rpl::producer<bool> AllowsForwardingValue(not_null<PeerData*> peer) {
-	if (const auto user = peer->asUser()) {
-		return rpl::combine(
-			PeerFlagValue(user, UserDataFlag::NoForwardsMyEnabled),
-			PeerFlagValue(user, UserDataFlag::NoForwardsPeerEnabled)
-		) | rpl::map([](bool my, bool peer) {
-			return !my && !peer;
-		});
-	} else if (const auto chat = peer->asChat()) {
-		return PeerFlagValue(
-			chat,
-			ChatDataFlag::NoForwards
-		) | rpl::map(!rpl::mappers::_1);
-	} else if (const auto channel = peer->asChannel()) {
-		return PeerFlagValue(
-			channel,
-			ChannelDataFlag::NoForwards
-		) | rpl::map(!rpl::mappers::_1);
-	}
-	return rpl::single(true);
-}
+// LoogriGram: AllowsForwardingValue() is gone - it fed only the selection
+// block and the screenshot protection, and protected content copies and
+// saves like any other (the user, 2026-12-10).
 
 rpl::producer<bool> CanManageGroupCallValue(not_null<PeerData*> peer) {
 	const auto flag = ChatAdminRight::ManageCall;

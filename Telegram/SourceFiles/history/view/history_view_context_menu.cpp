@@ -354,24 +354,20 @@ void ToggleFavedSticker(
 void AddPhotoActions(
 		not_null<Ui::PopupMenu*> menu,
 		not_null<PhotoData*> photo,
-		HistoryItem *item,
 		not_null<ListWidget*> list) {
-	const auto contextId = item ? item->fullId() : FullMsgId();
-	if (!list->hasCopyMediaRestriction(item)) {
-		menu->addAction(
-			tr::lng_context_save_image(tr::now),
-			base::fn_delayed(
-				st::defaultDropdownMenu.menu.ripple.hideDuration,
-				&photo->session(),
-				[=] { SavePhotoToFile(photo); }),
-			&st::menuIconSaveImage);
-		menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
-			const auto item = photo->owner().message(contextId);
-			if (!list->showCopyMediaRestriction(item)) {
-				CopyImage(photo);
-			}
-		}, &st::menuIconCopy);
-	}
+	// LoogriGram: "Save image" and "Copy image" no longer hidden, so no item
+	// to check - protected content copies and saves like any other (the user,
+	// 2026-12-10).
+	menu->addAction(
+		tr::lng_context_save_image(tr::now),
+		base::fn_delayed(
+			st::defaultDropdownMenu.menu.ripple.hideDuration,
+			&photo->session(),
+			[=] { SavePhotoToFile(photo); }),
+		&st::menuIconSaveImage);
+	menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
+		CopyImage(photo);
+	}, &st::menuIconCopy);
 	if (photo->hasAttachedStickers()) {
 		const auto controller = list->controller();
 		auto callback = [=] {
@@ -446,11 +442,11 @@ void AddDocumentActions(
 				}
 			}, &st::menuIconShowInChat);
 		}
-		if (!list->hasCopyMediaRestriction(item)) {
-			menu->addAction(tr::lng_context_save_gif(tr::now), [=] {
-				SaveGif(list->controller(), contextId);
-			}, &st::menuIconGif);
-		}
+		// LoogriGram: "Save GIF" no longer hidden - protected content copies
+		// and saves like any other (the user, 2026-12-10).
+		menu->addAction(tr::lng_context_save_gif(tr::now), [=] {
+			SaveGif(list->controller(), contextId);
+		}, &st::menuIconGif);
 	}
 	if (document->sticker() && document->sticker()->set) {
 		menu->addAction(
@@ -495,7 +491,9 @@ void AddDocumentActions(
 			std::move(callback),
 			&st::menuIconStickers);
 	}
-	if (item && !list->hasCopyMediaRestriction(item)) {
+	// LoogriGram: offered for protected media too - protected content copies
+	// and saves like any other (the user, 2026-12-10).
+	if (item) {
 		const auto controller = list->controller();
 		AddSaveSoundForNotifications(menu, item, document, controller);
 	}
@@ -510,10 +508,9 @@ void AddDocumentActions(
 		}
 	}
 	AddSaveDocumentAction(menu, item, document, list);
-	AddCopyFilename(
-		menu,
-		document,
-		[=] { return list->showCopyRestrictionForSelected(); });
+	// LoogriGram: no restriction callback for "Copy filename" - protected
+	// content copies and saves like any other (the user, 2026-12-10).
+	AddCopyFilename(menu, document);
 }
 
 void AddPostLinkAction(
@@ -1159,9 +1156,9 @@ void AddDownloadFilesAction(
 		not_null<Ui::PopupMenu*> menu,
 		const ContextMenuRequest &request,
 		not_null<ListWidget*> list) {
-	if (!request.overSelection
-		|| request.selectedItems.empty()
-		|| list->hasCopyRestrictionForSelected()) {
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
+	if (!request.overSelection || request.selectedItems.empty()) {
 		return;
 	}
 	Menu::AddDownloadFilesAction(
@@ -1668,9 +1665,10 @@ void FillContextMenuItems(
 		}
 	}
 
-	if (request.overSelection
-		&& !list->hasCopyRestrictionForSelected()
-		&& !list->getSelectedText().empty()) {
+	// LoogriGram: copying the selection and its translation is no longer
+	// refused - protected content copies and saves like any other (the user,
+	// 2026-12-10).
+	if (request.overSelection && !list->getSelectedText().empty()) {
 		const auto text = request.selectedItems.empty()
 			? tr::lng_context_copy_selected(tr::now)
 			: tr::lng_context_copy_selected_items(tr::now);
@@ -1688,15 +1686,14 @@ void FillContextMenuItems(
 					Ui::TranslateBox,
 					item->history()->peer,
 					MsgId(),
-					list->getSelectedText().rich,
-					list->hasCopyRestrictionForSelected()));
+					list->getSelectedText().rich));
 			}
 		}, &st::menuIconTranslate);
 	}
 
 	AddTopMessageActions(result, request, list);
 	if (lnkPhoto && request.selectedItems.empty()) {
-		AddPhotoActions(result, lnkPhoto, item, list);
+		AddPhotoActions(result, lnkPhoto, list);
 	} else if (lnkDocument) {
 		AddDocumentActions(result, lnkDocument, item, list);
 	} else if (poll) {
@@ -1727,25 +1724,24 @@ void FillContextMenuItems(
 			AddDocumentActions(result, document, view->data(), list);
 		}
 		if (!link && (view->hasVisibleText() || mediaHasTextForCopy)) {
-			if (!list->hasCopyRestriction(view->data())) {
-				const auto asGroup = (request.pointState != PointState::GroupPart);
-				result->addAction(tr::lng_context_copy_text(tr::now), [=] {
-					if (const auto item = owner->message(itemId)) {
-						if (!list->showCopyRestriction(item)) {
-							if (asGroup) {
-								if (const auto group = owner->groups().find(item)) {
-									TextUtilities::SetClipboardText(HistoryGroupText(group));
-									return;
-								}
-							}
-							Iv::SetRichBlocksClipboard(
-								HistoryItemText(item),
-								HistoryItemRichBlocks(item),
-								&item->history()->session());
+			// LoogriGram: "Copy text" and the translation's copy are no longer
+			// refused - protected content copies and saves like any other (the
+			// user, 2026-12-10).
+			const auto asGroup = (request.pointState != PointState::GroupPart);
+			result->addAction(tr::lng_context_copy_text(tr::now), [=] {
+				if (const auto item = owner->message(itemId)) {
+					if (asGroup) {
+						if (const auto group = owner->groups().find(item)) {
+							TextUtilities::SetClipboardText(HistoryGroupText(group));
+							return;
 						}
 					}
-				}, &st::menuIconCopy);
-			}
+					Iv::SetRichBlocksClipboard(
+						HistoryItemText(item),
+						HistoryItemRichBlocks(item),
+						&item->history()->session());
+				}
+			}, &st::menuIconCopy);
 
 			const auto translate = mediaHasTextForCopy
 				? (HistoryView::TransribedText(item)
@@ -1763,8 +1759,7 @@ void FillContextMenuItems(
 							mediaHasTextForCopy
 								? MsgId()
 								: item->fullId().msg,
-							translate,
-							list->hasCopyRestriction(item)));
+							translate));
 					}
 				}, &st::menuIconTranslate);
 			}
@@ -1774,7 +1769,6 @@ void FillContextMenuItems(
 	AddCopyLinkAction(result, link);
 	AddMessageActions(result, request, list);
 
-	const auto wasAmount = result->actions().size();
 	if (const auto textItem = view ? view->textItem() : item) {
 		AddEmojiPacksAction(
 			result,
@@ -1782,10 +1776,9 @@ void FillContextMenuItems(
 			HistoryView::EmojiPacksSource::Message,
 			list->controller());
 	}
-	if (item) {
-		const auto added = (result->actions().size() > wasAmount);
-		AddSelectRestrictionAction(result, item, !added);
-	}
+	// LoogriGram: no "copying and forwarding is not allowed" notice - its
+	// copying half is no longer true, protected content copies and saves like
+	// any other (the user, 2026-12-10).
 	if (!skipWhoReacted) {
 		if (hasWhoReactedItem) {
 			AddWhoReactedAction(result, list, item, list->controller());
@@ -2167,12 +2160,14 @@ void AddPollActions(
 				// LoogriGram: Avoid deleted message captures in context menu
 				// actions (upstream ea270d4f63), ported 2026-12-10.
 				if (const auto item = poll->owner().message(itemId)) {
+					// LoogriGram: the translation's copy is no longer refused -
+					// protected content copies and saves like any other (the
+					// user, 2026-12-10).
 					controller->show(Box(
 						Ui::TranslateBox,
 						item->history()->peer,
 						MsgId(),
-						std::move(text),
-						item->forbidsForward()));
+						std::move(text)));
 				}
 			}, &st::menuIconTranslate);
 		}
@@ -2222,9 +2217,8 @@ void AddSaveSoundForNotifications(
 		not_null<HistoryItem*> item,
 		not_null<DocumentData*> document,
 		not_null<Window::SessionController*> controller) {
-	if (ItemHasTtl(item)) {
-		return;
-	}
+	// LoogriGram: offered for view-once media too - protected content copies
+	// and saves like any other (the user, 2026-12-10).
 	const auto &ringtones = document->session().api().ringtones();
 	if (document->size > ringtones.maxSize()) {
 		return;
@@ -2392,8 +2386,9 @@ void MaybeAddWhenEditedForwardedAction(
 
 void AddCopyFilename(
 		not_null<Ui::PopupMenu*> menu,
-		not_null<DocumentData*> document,
-		Fn<bool()> showCopyRestrictionForSelected) {
+		not_null<DocumentData*> document) {
+	// LoogriGram: no restriction toast, so no callback for it - protected
+	// content copies and saves like any other (the user, 2026-12-10).
 	const auto filenameToCopy = [&] {
 		if (document->isAudioFile()) {
 			return TextForMimeData().append(
@@ -2410,9 +2405,7 @@ void AddCopyFilename(
 	}();
 	if (!filenameToCopy.empty()) {
 		menu->addAction(tr::lng_context_copy_filename(tr::now), [=] {
-			if (!showCopyRestrictionForSelected()) {
-				TextUtilities::SetClipboardText(filenameToCopy);
-			}
+			TextUtilities::SetClipboardText(filenameToCopy);
 		}, &st::menuIconCopy);
 	}
 }
@@ -2647,44 +2640,9 @@ void AddEmojiPacksAction(
 		controller);
 }
 
-void AddSelectRestrictionAction(
-		not_null<Ui::PopupMenu*> menu,
-		not_null<HistoryItem*> item,
-		bool addIcon) {
-	const auto peer = item->history()->peer;
-	if (peer->allowsForwarding() && !item->forbidsForward()) {
-		return;
-	}
-	if (addIcon && !menu->empty()) {
-		menu->addSeparator();
-	}
-	const auto user = peer->asUser();
-	auto button = base::make_unique_q<Ui::Menu::MultilineAction>(
-		menu->menu(),
-		menu->st().menu,
-		st::historyHasCustomEmoji,
-		((addIcon && !user)
-			? st::historySponsoredAboutMenuLabelPosition
-			: st::historyHasCustomEmojiPosition),
-		(peer->isMegagroup()
-			? tr::lng_context_noforwards_info_group(tr::now, tr::rich)
-			: (peer->isChannel())
-			? tr::lng_context_noforwards_info_channel(tr::now, tr::rich)
-			: (user && user->isBot())
-			? tr::lng_context_noforwards_info_bot(tr::now, tr::rich)
-			: user
-			? ((user->flags() & UserDataFlag::NoForwardsMyEnabled)
-				? tr::lng_context_noforwards_info_mine(tr::now, tr::rich)
-				: tr::lng_context_noforwards_info_his(
-					tr::now,
-					lt_user,
-					tr::bold(user->shortName()),
-					tr::rich))
-			: tr::lng_context_noforwards_info_channel(tr::now, tr::rich)),
-		(addIcon && !user) ? &st::menuIconCopyright : nullptr);
-	button->setAttribute(Qt::WA_TransparentForMouseEvents);
-	menu->addAction(std::move(button));
-}
+// LoogriGram: AddSelectRestrictionAction() is gone - its "copying and
+// forwarding is not allowed" notice is half untrue now, protected content
+// copies and saves like any other (the user, 2026-12-10).
 
 void AddEphemeralMessageActions(
 		not_null<Ui::PopupMenu*> menu,
@@ -2773,10 +2731,7 @@ TextWithEntities TransribedText(not_null<HistoryItem*> item) {
 	return {};
 }
 
-bool ItemHasTtl(HistoryItem *item) {
-	return (item && item->media())
-		? (item->media()->ttlSeconds() > 0)
-		: false;
-}
+// LoogriGram: ItemHasTtl() is gone - view-once media copies and saves like
+// any other (the user, 2026-12-10).
 
 } // namespace HistoryView

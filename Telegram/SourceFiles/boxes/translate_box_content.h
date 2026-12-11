@@ -47,7 +47,8 @@ private:
 
 struct TranslateBoxContentArgs {
 	TextWithEntities text;
-	bool hasCopyRestriction = false;
+	// LoogriGram: hasCopyRestriction is gone - protected content copies and
+	// saves like any other (the user, 2026-12-10).
 	Text::MarkedContext textContext;
 	rpl::producer<LanguageId> to;
 	Fn<void()> chooseTo;
@@ -60,7 +61,6 @@ void TranslateBoxContent(
 
 [[nodiscard]] Fn<void(TextWithEntities)> AddTranslateCopyButton(
 	not_null<VerticalLayout*> container,
-	not_null<RpWidget*> subtitle,
-	bool hasCopyRestriction);
+	not_null<RpWidget*> subtitle);
 
 } // namespace Ui

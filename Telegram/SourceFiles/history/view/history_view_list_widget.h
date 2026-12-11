@@ -80,12 +80,8 @@ enum class CursorState : char;
 enum class PointState : char;
 enum class Context : char;
 
-enum class CopyRestrictionType : char {
-	None,
-	Group,
-	Channel,
-	User,
-};
+// LoogriGram: CopyRestrictionType is gone - protected content copies and
+// saves like any other (the user, 2026-12-10).
 
 struct SelectedItem {
 	explicit SelectedItem(FullMsgId msgId) : msgId(msgId) {
@@ -155,14 +151,9 @@ public:
 		const FullMsgId &context) = 0;
 	virtual void listHandleViaClick(not_null<UserData*> bot) = 0;
 	virtual not_null<Ui::ChatTheme*> listChatTheme() = 0;
-	virtual CopyRestrictionType listCopyRestrictionType(
-		HistoryItem *item) = 0;
-	CopyRestrictionType listCopyRestrictionType() {
-		return listCopyRestrictionType(nullptr);
-	}
-	virtual CopyRestrictionType listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) = 0;
-	virtual CopyRestrictionType listSelectRestrictionType() = 0;
+	// LoogriGram: listCopyRestrictionType(), listCopyMediaRestrictionType()
+	// and listSelectRestrictionType() are gone - protected content copies and
+	// saves like any other (the user, 2026-12-10).
 	virtual auto listAllowedReactionsValue()
 		-> rpl::producer<Data::AllowedReactions> = 0;
 	virtual void listOpenPhoto(
@@ -406,13 +397,8 @@ public:
 	void checkActivation();
 	void clearUnreadBar();
 
-	[[nodiscard]] bool hasCopyRestriction(HistoryItem *item = nullptr) const;
-	[[nodiscard]] bool hasCopyMediaRestriction(
-		not_null<HistoryItem*> item) const;
-	[[nodiscard]] bool showCopyRestriction(HistoryItem *item = nullptr);
-	[[nodiscard]] bool showCopyMediaRestriction(not_null<HistoryItem*> item);
-	[[nodiscard]] bool hasCopyRestrictionForSelected() const;
-	[[nodiscard]] bool showCopyRestrictionForSelected();
+	// LoogriGram: the copy restriction checks are gone - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 	[[nodiscard]] bool hasSelectRestriction() const;
 	[[nodiscard]] Element *lookupItemByY(int y) const;
 	[[nodiscard]] not_null<HistoryItem*> lookupItemByPoint(
@@ -1087,13 +1073,7 @@ void ConfirmDeleteSelectedItems(not_null<ListWidget*> widget);
 void ConfirmForwardSelectedItems(not_null<ListWidget*> widget);
 void ConfirmSendNowSelectedItems(not_null<ListWidget*> widget);
 
-[[nodiscard]] CopyRestrictionType CopyRestrictionTypeFor(
-	not_null<PeerData*> peer,
-	HistoryItem *item = nullptr);
-[[nodiscard]] CopyRestrictionType CopyMediaRestrictionTypeFor(
-	not_null<PeerData*> peer,
-	not_null<HistoryItem*> item);
-[[nodiscard]] CopyRestrictionType SelectRestrictionTypeFor(
-	not_null<PeerData*> peer);
+// LoogriGram: the restriction type helpers are gone - protected content
+// copies and saves like any other (the user, 2026-12-10).
 
 } // namespace HistoryView

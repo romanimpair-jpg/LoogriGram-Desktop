@@ -5244,19 +5244,8 @@ not_null<Ui::ChatTheme*> ChatWidget::listChatTheme() {
 	return _theme.get();
 }
 
-CopyRestrictionType ChatWidget::listCopyRestrictionType(
-		HistoryItem *item) {
-	return CopyRestrictionTypeFor(_peer, item);
-}
-
-CopyRestrictionType ChatWidget::listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) {
-	return CopyMediaRestrictionTypeFor(_peer, item);
-}
-
-CopyRestrictionType ChatWidget::listSelectRestrictionType() {
-	return SelectRestrictionTypeFor(_peer);
-}
+// LoogriGram: the copy and select restriction types are gone - protected
+// content copies and saves like any other (the user, 2026-12-10).
 
 auto ChatWidget::listAllowedReactionsValue()
 -> rpl::producer<Data::AllowedReactions> {

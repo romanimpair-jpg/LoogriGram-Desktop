@@ -427,7 +427,7 @@ private:
 	void saveDocumentToFile(
 		FullMsgId contextId,
 		not_null<DocumentData*> document);
-	void copyContextImage(not_null<PhotoData*> photo, FullMsgId itemId);
+	void copyContextImage(not_null<PhotoData*> photo);
 	void showStickerPackInfo(not_null<DocumentData*> document);
 
 	void itemRemoved(not_null<const HistoryItem*> item);
@@ -533,15 +533,10 @@ private:
 	void toggleFavoriteReaction(not_null<Element*> view) const;
 	void reactionChosen(const ChosenReaction &reaction);
 
-	void setupSharingDisallowed();
+	// LoogriGram: setupSharingDisallowed() with its _sharingDisallowed, and
+	// the copy restriction checks, are gone - protected content copies and
+	// saves like any other (the user, 2026-12-10).
 	void setupSwipeReplyAndBack();
-	[[nodiscard]] bool hasCopyRestriction(HistoryItem *item = nullptr) const;
-	[[nodiscard]] bool hasCopyMediaRestriction(
-		not_null<HistoryItem*> item) const;
-	bool showCopyRestriction(HistoryItem *item = nullptr);
-	bool showCopyMediaRestriction(not_null<HistoryItem*> item);
-	[[nodiscard]] bool hasCopyRestrictionForSelected() const;
-	bool showCopyRestrictionForSelected();
 	[[nodiscard]] bool hasSelectRestriction() const;
 
 
@@ -660,8 +655,6 @@ private:
 	base::Timer _touchSelectTimer;
 
 	Ui::DraggingScrollManager _selectScroll;
-
-	rpl::variable<bool> _sharingDisallowed = false;
 
 	Ui::TouchScrollState _touchScrollState = Ui::TouchScrollState::Manual;
 	bool _touchPrevPosValid = false;

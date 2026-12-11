@@ -120,10 +120,11 @@ void ShowWhoReactedMenu(
 	const Data::ReactionId &id,
 	not_null<Window::SessionController*> controller,
 	rpl::lifetime &lifetime);
+// LoogriGram: no restriction callback - protected content copies and saves
+// like any other (the user, 2026-12-10).
 void AddCopyFilename(
 	not_null<Ui::PopupMenu*> menu,
-	not_null<DocumentData*> document,
-	Fn<bool()> showCopyRestrictionForSelected);
+	not_null<DocumentData*> document);
 
 enum class EmojiPacksSource {
 	Message,
@@ -144,10 +145,8 @@ void AddEmojiPacksAction(
 	not_null<HistoryItem*> item,
 	EmojiPacksSource source,
 	not_null<Window::SessionController*> controller);
-void AddSelectRestrictionAction(
-	not_null<Ui::PopupMenu*> menu,
-	not_null<HistoryItem*> item,
-	bool addIcon);
+// LoogriGram: AddSelectRestrictionAction() is gone - protected content
+// copies and saves like any other (the user, 2026-12-10).
 void AddEphemeralMessageActions(
 	not_null<Ui::PopupMenu*> menu,
 	std::shared_ptr<Ui::Show> show,
@@ -158,6 +157,7 @@ void AddEphemeralAboutAction(
 
 [[nodiscard]] TextWithEntities TransribedText(not_null<HistoryItem*> item);
 
-[[nodiscard]] bool ItemHasTtl(HistoryItem *item);
+// LoogriGram: ItemHasTtl() is gone - view-once media copies and saves like
+// any other (the user, 2026-12-10).
 
 } // namespace HistoryView

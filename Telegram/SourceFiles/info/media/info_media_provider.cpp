@@ -79,52 +79,14 @@ Type Provider::type() {
 }
 
 bool Provider::hasSelectRestriction() {
-	if (_peer->session().frozen()) {
-		return true;
-	} else if (_peer->allowsForwarding()) {
-		return false;
-	} else if (const auto chat = _peer->asChat()) {
-		return !chat->canDeleteMessages();
-	} else if (const auto channel = _peer->asChannel()) {
-		return !channel->canDeleteMessages();
-	}
-	return true;
+	// LoogriGram: protection no longer blocks selecting, so nothing to watch
+	// for changes - protected content copies and saves like any other (the
+	// user, 2026-12-10).
+	return _peer->session().frozen();
 }
 
 rpl::producer<bool> Provider::hasSelectRestrictionChanges() {
-	if (const auto user = _peer->asUser()) {
-		return rpl::combine(
-			Data::PeerFlagValue(user, UserDataFlag::NoForwardsMyEnabled),
-			Data::PeerFlagValue(user, UserDataFlag::NoForwardsPeerEnabled)
-		) | rpl::map([=] {
-			return hasSelectRestriction();
-		}) | rpl::distinct_until_changed() | rpl::skip(1);
-	}
-	const auto chat = _peer->asChat();
-	const auto channel = _peer->asChannel();
-	auto noForwards = chat
-		? Data::PeerFlagValue(chat, ChatDataFlag::NoForwards)
-		: Data::PeerFlagValue(
-			channel,
-			ChannelDataFlag::NoForwards
-		) | rpl::type_erased;
-
-	auto rights = chat
-		? chat->adminRightsValue()
-		: channel->adminRightsValue();
-	auto canDelete = std::move(
-		rights
-	) | rpl::map([=] {
-		return chat
-			? chat->canDeleteMessages()
-			: channel->canDeleteMessages();
-	});
-	return rpl::combine(
-		std::move(noForwards),
-		std::move(canDelete)
-	) | rpl::map([=] {
-		return hasSelectRestriction();
-	}) | rpl::distinct_until_changed() | rpl::skip(1);
+	return rpl::never<bool>();
 }
 
 bool Provider::sectionHasFloatingHeader() {
@@ -578,7 +540,9 @@ ListItemSelectionData Provider::computeSelectionData(
 bool Provider::allowSaveFileAs(
 		not_null<const HistoryItem*> item,
 		not_null<DocumentData*> document) {
-	return item->allowsForward();
+	// LoogriGram: no allowsForward() check - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	return true;
 }
 
 QString Provider::showInFolderPath(

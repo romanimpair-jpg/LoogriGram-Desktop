@@ -2167,7 +2167,9 @@ void AddSaveRichMessageHtmlActionForItem(
 		not_null<Window::SessionController*> controller,
 		not_null<HistoryItem*> item,
 		Fn<void()> done) {
-	if (!item->richPage() || item->forbidsForward()) {
+	// LoogriGram: no forbidsForward() check - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	if (!item->richPage()) {
 		return;
 	}
 	const auto itemId = item->fullId();
@@ -2186,7 +2188,9 @@ void AddSaveRichMessageHtmlAction(
 		not_null<Window::SessionController*> controller,
 		const std::vector<HistoryView::SelectedItem> &selectedItems,
 		not_null<HistoryView::ListWidget*> list) {
-	if (selectedItems.size() != 1 || list->hasCopyRestrictionForSelected()) {
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
+	if (selectedItems.size() != 1) {
 		return;
 	}
 	const auto item = controller->session().data().message(

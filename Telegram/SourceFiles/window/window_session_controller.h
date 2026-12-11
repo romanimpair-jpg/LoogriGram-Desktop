@@ -709,7 +709,8 @@ private:
 
 	void init();
 	void setupShortcuts();
-	void setupScreenshotProtection();
+	// LoogriGram: setupScreenshotProtection() is gone - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 	void checkOpenedFilter();
 	void activateFirstChatsFilter();
 
@@ -752,10 +753,11 @@ private:
 		const SectionShow &params,
 		MsgId showAtMsgId);
 
+	// LoogriGram: no item - nothing about it is checked any more, protected
+	// content copies and saves like any other (the user, 2026-12-10).
 	[[nodiscard]] bool openPhotoExternal(
 		not_null<PhotoData*> photo,
-		Data::FileOrigin origin,
-		HistoryItem *item);
+		Data::FileOrigin origin);
 	void handleDrawToReplyRequest(Data::DrawToReplyRequest request);
 	[[nodiscard]] Data::Thread *resolveDrawToReplyThread(
 		const Data::DrawToReplyRequest &request) const;

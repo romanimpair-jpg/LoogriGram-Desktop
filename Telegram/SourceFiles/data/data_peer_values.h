@@ -148,8 +148,8 @@ inline auto PeerFullFlagValue(
 	not_null<PeerData*> peer);
 [[nodiscard]] rpl::producer<bool> CanManageGroupCallValue(
 	not_null<PeerData*> peer);
-[[nodiscard]] rpl::producer<bool> AllowsForwardingValue(
-	not_null<PeerData*> peer);
+// LoogriGram: AllowsForwardingValue() is gone - protected content copies
+// and saves like any other (the user, 2026-12-10).
 
 [[nodiscard]] TimeId SortByOnlineValue(not_null<UserData*> user, TimeId now);
 [[nodiscard]] crl::time OnlineChangeTimeout(

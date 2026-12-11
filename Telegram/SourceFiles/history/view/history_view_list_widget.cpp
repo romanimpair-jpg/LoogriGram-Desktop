@@ -2079,79 +2079,12 @@ bool ListWidget::isEmpty() const {
 		&& (_itemsHeight + _itemsRevealHeight == 0);
 }
 
-bool ListWidget::hasCopyRestriction(HistoryItem *item) const {
-	return _delegate->listCopyRestrictionType(item)
-		!= CopyRestrictionType::None;
-}
-
-bool ListWidget::hasCopyMediaRestriction(not_null<HistoryItem*> item) const {
-	return _delegate->listCopyMediaRestrictionType(item)
-		!= CopyRestrictionType::None;
-}
-
-bool ListWidget::showCopyRestriction(HistoryItem *item) {
-	const auto type = _delegate->listCopyRestrictionType(item);
-	if (type == CopyRestrictionType::None) {
-		return false;
-	}
-	_delegate->listUiShow()->showToast((type == CopyRestrictionType::Channel)
-		? tr::lng_error_nocopy_channel(tr::now)
-		: (type == CopyRestrictionType::User)
-		? tr::lng_error_nocopy_user(tr::now)
-		: tr::lng_error_nocopy_group(tr::now));
-	return true;
-}
-
-bool ListWidget::showCopyMediaRestriction(not_null<HistoryItem*> item) {
-	const auto type = _delegate->listCopyMediaRestrictionType(item);
-	if (type == CopyRestrictionType::None) {
-		return false;
-	}
-	_delegate->listUiShow()->showToast((type == CopyRestrictionType::Channel)
-		? tr::lng_error_nocopy_channel(tr::now)
-		: (type == CopyRestrictionType::User)
-		? tr::lng_error_nocopy_user(tr::now)
-		: tr::lng_error_nocopy_group(tr::now));
-	return true;
-}
-
-bool ListWidget::hasCopyRestrictionForSelected() const {
-	if (hasCopyRestriction()) {
-		return true;
-	}
-	if (_selected.empty()) {
-		if (_selectedTextItem && _selectedTextItem->forbidsForward()) {
-			return true;
-		}
-	}
-	for (const auto &[itemId, selection] : _selected) {
-		if (const auto item = session().data().message(itemId)) {
-			if (item->forbidsForward()) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-bool ListWidget::showCopyRestrictionForSelected() {
-	if (_selected.empty()) {
-		if (_selectedTextItem && showCopyRestriction(_selectedTextItem)) {
-			return true;
-		}
-	}
-	for (const auto &[itemId, selection] : _selected) {
-		if (showCopyRestriction(session().data().message(itemId))) {
-			return true;
-		}
-	}
-	return false;
-}
+// LoogriGram: the copy restriction checks and their toasts are gone, and
+// protection no longer blocks selecting - protected content copies and
+// saves like any other (the user, 2026-12-10).
 
 bool ListWidget::hasSelectRestriction() const {
-	return session().frozen()
-		|| (_delegate->listSelectRestrictionType()
-			!= CopyRestrictionType::None);
+	return session().frozen();
 }
 
 Element *ListWidget::lookupItemByY(int y) const {
@@ -3361,9 +3294,8 @@ Iv::RichPageBlocksSlice ListWidget::getSelectedRichBlocks() const {
 }
 
 void ListWidget::copySelectedText() {
-	if (showCopyRestrictionForSelected()) {
-		return;
-	}
+	// LoogriGram: no restriction toast - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	const auto text = getSelectedText();
 	if (text.empty()) {
 		return;
@@ -3647,9 +3579,9 @@ void ListWidget::keyPressEvent(QKeyEvent *e) {
 			_delegate->listCancelRequest();
 		}
 	} else if (e == QKeySequence::Copy
-		&& (hasSelectedText() || hasSelectedItems())
-		&& !showCopyRestriction()
-		&& !hasCopyRestrictionForSelected()) {
+		&& (hasSelectedText() || hasSelectedItems())) {
+		// LoogriGram: no copy restriction - protected content copies and
+		// saves like any other (the user, 2026-12-10).
 		copySelectedText();
 	} else if (e == QKeySequence::Delete || key == Qt::Key_Backspace) {
 		_delegate->listDeleteRequest();
@@ -4745,10 +4677,11 @@ void ListWidget::mouseActionFinish(
 	_mouseTextAnchor = TextState();
 	_selectScroll.cancel();
 
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	if (QGuiApplication::clipboard()->supportsSelection()
 		&& _selectedTextItem
-		&& !_selectedTextSelection.empty()
-		&& !hasCopyRestriction(_selectedTextItem)) {
+		&& !_selectedTextSelection.empty()) {
 		TextUtilities::SetClipboardText(_selectedText, QClipboard::Selection);
 	}
 }
@@ -5085,8 +5018,9 @@ std::unique_ptr<QMimeData> ListWidget::prepareDrag() {
 		return nullptr;
 	}
 	auto pressedHandler = ClickHandler::getPressed();
-	if (dynamic_cast<VoiceSeekClickHandler*>(pressedHandler.get())
-		|| hasCopyRestriction()) {
+	// LoogriGram: protected messages drag out too - protected content copies
+	// and saves like any other (the user, 2026-12-10).
+	if (dynamic_cast<VoiceSeekClickHandler*>(pressedHandler.get())) {
 		return nullptr;
 	}
 
@@ -6480,46 +6414,8 @@ void ConfirmSendNowSelectedItems(not_null<ListWidget*> widget) {
 		clearSelection);
 }
 
-CopyRestrictionType CopyRestrictionTypeFor(
-		not_null<PeerData*> peer,
-		HistoryItem *item) {
-	return (peer->allowsForwarding() && (!item || !item->forbidsForward()))
-		? CopyRestrictionType::None
-		: peer->isUser()
-		? CopyRestrictionType::User
-		: peer->isBroadcast()
-		? CopyRestrictionType::Channel
-		: CopyRestrictionType::Group;
-}
-
-CopyRestrictionType CopyMediaRestrictionTypeFor(
-		not_null<PeerData*> peer,
-		not_null<HistoryItem*> item) {
-	if (const auto all = CopyRestrictionTypeFor(peer, item)
-		; all != CopyRestrictionType::None) {
-		return all;
-	}
-	return !item->forbidsSaving()
-		? CopyRestrictionType::None
-		: peer->isUser()
-		? CopyRestrictionType::User
-		: peer->isBroadcast()
-		? CopyRestrictionType::Channel
-		: CopyRestrictionType::Group;
-}
-
-CopyRestrictionType SelectRestrictionTypeFor(
-		not_null<PeerData*> peer) {
-	if (const auto chat = peer->asChat()) {
-		return chat->canDeleteMessages()
-			? CopyRestrictionType::None
-			: CopyRestrictionTypeFor(peer);
-	} else if (const auto channel = peer->asChannel()) {
-		return channel->canDeleteMessages()
-			? CopyRestrictionType::None
-			: CopyRestrictionTypeFor(peer);
-	}
-	return CopyRestrictionTypeFor(peer);
-}
+// LoogriGram: CopyRestrictionTypeFor(), CopyMediaRestrictionTypeFor() and
+// SelectRestrictionTypeFor() are gone - protected content copies and saves
+// like any other (the user, 2026-12-10).
 
 } // namespace HistoryView

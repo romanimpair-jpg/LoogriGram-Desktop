@@ -48,9 +48,8 @@ void AutostartToggle(bool enabled, Fn<void(bool)> done = nullptr);
 [[nodiscard]] bool AutostartSkip();
 [[nodiscard]] bool TrayIconSupported();
 [[nodiscard]] bool SkipTaskbarSupported();
-[[nodiscard]] bool ScreenshotProtectionSupported();
-[[nodiscard]] bool AmbientScreenshotProtectionSupported();
-void SetWindowScreenshotProtection(not_null<QWidget*> window, bool enabled);
+// LoogriGram: the screenshot protection calls are gone - protected content
+// copies and saves like any other (the user, 2026-12-10).
 void WriteCrashDumpDetails();
 void NewVersionLaunched(int oldVersion);
 [[nodiscard]] QImage DefaultApplicationIcon();

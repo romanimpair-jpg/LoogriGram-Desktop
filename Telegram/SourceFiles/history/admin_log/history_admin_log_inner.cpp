@@ -2199,10 +2199,9 @@ void InnerWidget::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					saveDocumentToFile(lnkDocument);
 				}), &st::menuIconDownload);
 
-				HistoryView::AddCopyFilename(
-					_menu,
-					lnkDocument,
-					[] { return false; });
+				// LoogriGram: no restriction callback - protected content
+				// copies and saves like any other (the user, 2026-12-10).
+				HistoryView::AddCopyFilename(_menu, lnkDocument);
 
 				if (lnkDocument->hasAttachedStickers()) {
 					const auto controller = _controller;
@@ -2246,12 +2245,14 @@ void InnerWidget::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			if (item && !Ui::SkipTranslate(getSelectedText().rich)) {
 				const auto peer = item->history()->peer;
 				_menu->addAction(tr::lng_context_translate_selected({}), [=] {
+					// LoogriGram: no copy restriction argument - protected
+					// content copies and saves like any other (the user,
+					// 2026-12-10).
 					_controller->show(Box(
 						Ui::TranslateBox,
 						peer,
 						MsgId(),
-						getSelectedText().rich,
-						false));
+						getSelectedText().rich));
 				}, &st::menuIconTranslate);
 			}
 		} else {
@@ -2278,12 +2279,14 @@ void InnerWidget::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				if (!item->isService() && !Ui::SkipTranslate(item->originalText())) {
 					const auto peer = item->history()->peer;
 					_menu->addAction(tr::lng_context_translate({}), [=] {
+						// LoogriGram: no copy restriction argument - protected
+						// content copies and saves like any other (the user,
+						// 2026-12-10).
 						_controller->show(Box(
 							Ui::TranslateBox,
 							peer,
 							MsgId(),
-							item->originalText(),
-							false));
+							item->originalText()));
 					}, &st::menuIconTranslate);
 				}
 			}

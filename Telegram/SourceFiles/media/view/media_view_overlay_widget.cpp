@@ -839,13 +839,9 @@ OverlayWidget::OverlayWidget()
 	}
 	_widget->setMouseTracking(true);
 
-	// Toggling between windowed and fullscreen changes the window flags,
-	// and that is a path where Qt recreates the native window, dropping
-	// everything set on the old one. Reapply on every handle change.
-	_window->winIdValue(
-	) | rpl::on_next([=] {
-		Platform::SetWindowScreenshotProtection(_window, _screenshotProtected);
-	}, lifetime());
+	// LoogriGram: no screenshot protection to reapply when Qt recreates the
+	// native window - protected content copies and saves like any other (the
+	// user, 2026-12-10).
 
 	_window->screenValue(
 	) | rpl::skip(1) | rpl::on_next([=](not_null<QScreen*> screen) {
@@ -1333,24 +1329,9 @@ QSize OverlayWidget::flipSizeByRotation(QSize size) const {
 	return FlipSizeByRotation(size, _rotation);
 }
 
-bool OverlayWidget::hasCopyMediaRestriction() const {
-	return (_history && !_history->peer->allowsForwarding())
-		|| (_message && _message->forbidsSaving())
-		|| (_history && _screenshotProtected);
-}
-
-bool OverlayWidget::showCopyMediaRestriction() {
-	if (!hasCopyMediaRestriction()) {
-		return false;
-	} else if (_history) {
-		uiShow()->showToast(_history->peer->isBroadcast()
-			? tr::lng_error_nocopy_channel(tr::now)
-			: _history->peer->isUser()
-			? tr::lng_error_nocopy_user(tr::now)
-			: tr::lng_error_nocopy_group(tr::now));
-	}
-	return true;
-}
+// LoogriGram: hasCopyMediaRestriction() and showCopyMediaRestriction() are
+// gone - protected content copies and saves like any other (the user,
+// 2026-12-10).
 
 bool OverlayWidget::videoShown() const {
 	return _streamed
@@ -1469,11 +1450,10 @@ void OverlayWidget::documentUpdated(not_null<DocumentData*> document) {
 	if (_document != document) {
 		return;
 	} else if (documentBubbleShown()) {
-		if (_message
-			&& _message->forbidsSaving()
-			&& _documentMedia->loaded(true)) {
-			redisplayContent();
-		} else if ((_document->loading() && _docCancel->isHidden())
+		// LoogriGram: no protected branch redisplaying a file the viewer had
+		// fetched itself - protected content copies and saves like any other
+		// (the user, 2026-12-10).
+		if ((_document->loading() && _docCancel->isHidden())
 			|| (!_document->loading() && !_docCancel->isHidden())) {
 			updateControls();
 		} else if (_document->loading()) {
@@ -1534,9 +1514,9 @@ void OverlayWidget::refreshNavVisibility() {
 }
 
 bool OverlayWidget::computeSaveButtonVisible() const {
-	if (hasCopyMediaRestriction()) {
-		return false;
-	} else if (_photo) {
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
+	if (_photo) {
 		return _photo->hasVideo() || _photoMedia->loaded();
 	} else if (_document) {
 		return _document->filepath(true).isEmpty() && !_document->loading();
@@ -1575,21 +1555,14 @@ void OverlayWidget::updateControls() {
 			_docRect.y() + st::mediaviewFilePadding,
 			st::mediaviewFileIconSize,
 			st::mediaviewFileIconSize);
+		// LoogriGram: no protected branch hiding the download and save
+		// buttons - protected content copies and saves like any other (the
+		// user, 2026-12-10).
 		if (_document->loading()) {
 			_docDownload->hide();
 			_docSaveAs->hide();
 			_docCancel->moveToLeft(_docRect.x() + 2 * st::mediaviewFilePadding + st::mediaviewFileIconSize, _docRect.y() + st::mediaviewFilePadding + st::mediaviewFileLinksTop);
 			_docCancel->show();
-		} else if (_message && _message->forbidsSaving()) {
-			_docDownload->hide();
-			_docSaveAs->hide();
-			_docCancel->hide();
-			if (!_documentMedia->loaded(true)) {
-				DocumentSaveClickHandler::Save(
-					fileOrigin(),
-					_document,
-					DocumentSaveClickHandler::Mode::ToCacheOrFile);
-			}
 		} else {
 			if (_documentMedia->loaded(true)) {
 				_docDownload->hide();
@@ -1624,11 +1597,11 @@ void OverlayWidget::updateControls() {
 		QSize(st::mediaviewIconOver, st::mediaviewIconOver));
 	_saveVisible = computeSaveButtonVisible();
 	_rotateVisible = !_themePreviewShown;
+	// LoogriGram: drawing on view-once media is no longer refused -
+	// protected content copies and saves like any other (the user,
+	// 2026-12-10).
 	_drawVisible = _drawButtonEnabled
 		&& !_themePreviewShown
-		&& !(_message
-			&& _message->media()
-			&& _message->media()->ttlSeconds())
 		&& (_photo || (_document && _document->isImage()));
 	_recognizeVisible = _recognitionResult.success
 		&& !_recognitionResult.items.empty();
@@ -2024,9 +1997,9 @@ void OverlayWidget::fillContextMenuActions(
 			}, &st::mediaMenuIconRetractVote);
 		}
 	}
-	if (_document
-		&& !_document->filepath(true).isEmpty()
-		&& !(_message && _message->forbidsSaving())) {
+	// LoogriGram: "Show in folder" no longer hidden - protected content
+	// copies and saves like any other (the user, 2026-12-10).
+	if (_document && !_document->filepath(true).isEmpty()) {
 		const auto text = Platform::IsMac()
 			? tr::lng_context_show_in_finder(tr::now)
 			: tr::lng_context_show_in_folder(tr::now);
@@ -2042,7 +2015,9 @@ void OverlayWidget::fillContextMenuActions(
 			[=] { copyRecognitionSelection(); },
 			&st::mediaMenuIconCopy);
 	}
-	if (!hasRecognitionSelection && !hasCopyMediaRestriction()) {
+	// LoogriGram: "Copy" no longer hidden - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	if (!hasRecognitionSelection) {
 		if ((_document && documentContentShown()) || (_photo && _photoMedia->loaded())) {
 			addAction(
 				((_document && _streamed)
@@ -2113,12 +2088,12 @@ void OverlayWidget::fillContextMenuActions(
 			[=] { deleteMedia(); },
 			&st::mediaMenuIconDelete);
 	}
-	if (!hasCopyMediaRestriction()) {
-		addAction(
-			tr::lng_mediaview_save_as(tr::now),
-			[=] { saveAs(); },
-			&st::mediaMenuIconDownload);
-	}
+	// LoogriGram: "Save as" no longer hidden - protected content copies and
+	// saves like any other (the user, 2026-12-10).
+	addAction(
+		tr::lng_mediaview_save_as(tr::now),
+		[=] { saveAs(); },
+		&st::mediaMenuIconDownload);
 
 	if (const auto overviewType = computeOverviewType()) {
 		const auto text = _document
@@ -2875,9 +2850,8 @@ void OverlayWidget::notifyFileDialogShown(bool shown) {
 }
 
 void OverlayWidget::saveAs() {
-	if (showCopyMediaRestriction()) {
-		return;
-	}
+	// LoogriGram: no restriction toast - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	QString file;
 	if (_document) {
 		const auto &location = _document->location(true);
@@ -3057,9 +3031,9 @@ void OverlayWidget::downloadMedia() {
 		return;
 	} else if (Core::App().settings().askDownloadPath()) {
 		return saveAs();
-	} else if (hasCopyMediaRestriction()) {
-		return;
 	}
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 
 	QString path;
 	const auto session = _photo ? &_photo->session() : &_document->session();
@@ -3303,9 +3277,8 @@ void OverlayWidget::draw() {
 }
 
 void OverlayWidget::copyMedia() {
-	if (showCopyMediaRestriction()) {
-		return;
-	}
+	// LoogriGram: no restriction toast - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	_dropdown->hideAnimated(Ui::DropdownMenu::HideOption::IgnoreShow);
 	if (_document) {
 		const auto filepath = _document->filepath(true);
@@ -5405,15 +5378,8 @@ void OverlayWidget::setSystemMediaControls(
 	_smtcSink = sink;
 }
 
-bool OverlayWidget::contentNeedsScreenshotProtection() const {
-	return (_history && !_history->peer->allowsForwarding())
-		|| (_message && _message->forbidsSaving());
-}
-
-void OverlayWidget::refreshScreenshotProtection() {
-	_screenshotProtected = contentNeedsScreenshotProtection();
-	Platform::SetWindowScreenshotProtection(_window, _screenshotProtected);
-}
+// LoogriGram: the viewer's screenshot protection is gone - protected content
+// copies and saves like any other (the user, 2026-12-10).
 
 void OverlayWidget::refreshSystemMediaControls() {
 	if (!_smtcSink) {
@@ -7002,7 +6968,8 @@ void OverlayWidget::setContext(
 	}
 	_user = _peer ? _peer->asUser() : nullptr;
 	++_displayGeneration;
-	refreshScreenshotProtection();
+	// LoogriGram: no screenshot protection to refresh - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 }
 
 void OverlayWidget::setSession(not_null<Main::Session*> session) {
@@ -7046,9 +7013,8 @@ void OverlayWidget::setSession(not_null<Main::Session*> session) {
 			setContext(v::null);
 			updateControls();
 		} else {
-			if (!_screenshotProtected) {
-				refreshScreenshotProtection();
-			}
+			// LoogriGram: no screenshot protection to refresh - protected
+			// content copies and saves like any other (the user, 2026-12-10).
 			_message = nullptr;
 			if (base::take(_instantViewMedia)) {
 				_instantViewMediaData = std::nullopt;

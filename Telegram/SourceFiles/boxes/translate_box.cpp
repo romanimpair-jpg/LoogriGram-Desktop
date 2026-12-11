@@ -224,8 +224,7 @@ void SetupRichArticleBody(
 		not_null<PeerData*> peer,
 		MsgId msgId,
 		std::shared_ptr<const Iv::RichPage> page,
-		TextWithEntities summaryText,
-		bool hasCopyRestriction) {
+		TextWithEntities summaryText) {
 	struct State {
 		State(not_null<Main::Session*> session)
 		: api(&session->mtp()) {
@@ -280,10 +279,9 @@ void SetupRichArticleBody(
 	const auto summary = box->addRow(object_ptr<SlideWrap<FlatLabel>>(
 		box,
 		object_ptr<FlatLabel>(box, stLabel)));
-	if (hasCopyRestriction) {
-		summary->entity()->setContextMenuHook([](auto&&) {
-		});
-	}
+	// LoogriGram: the summary keeps its copy menu and the translation its
+	// copy button - protected content copies and saves like any other (the
+	// user, 2026-12-10).
 	summary->entity()->setAnimationsPausedCallback(animationsPaused);
 	summary->entity()->setMarkedText(summaryText, textContext);
 	summary->setMinimalHeight(lineHeight);
@@ -330,7 +328,7 @@ void SetupRichArticleBody(
 				- padding.left()
 				- padding.right());
 		}, subtitle->lifetime());
-		return AddTranslateCopyButton(container, subtitle, hasCopyRestriction);
+		return AddTranslateCopyButton(container, subtitle);
 	}();
 
 	const auto translated = box->addRow(
@@ -423,8 +421,9 @@ void TranslateBox(
 		not_null<Ui::GenericBox*> box,
 		not_null<PeerData*> peer,
 		MsgId msgId,
-		TextWithEntities text,
-		bool hasCopyRestriction) {
+		TextWithEntities text) {
+	// LoogriGram: no hasCopyRestriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	struct State {
 		State(not_null<Main::Session*> session)
 		: provider(CreateTranslateProvider(session)) {
@@ -442,8 +441,7 @@ void TranslateBox(
 						peer,
 						msgId,
 						page,
-						text,
-						hasCopyRestriction)) {
+						text)) {
 					return;
 				}
 			}
@@ -459,7 +457,6 @@ void TranslateBox(
 
 	TranslateBoxContent(box, {
 		.text = request->text,
-		.hasCopyRestriction = hasCopyRestriction,
 		.textContext = Core::TextContext({ .session = &peer->session() }),
 		.to = state->to.value(),
 		.chooseTo = [=] {

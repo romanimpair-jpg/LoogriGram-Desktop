@@ -66,7 +66,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/shortcuts.h"
 #include "core/application.h"
-#include "core/core_screenshot_protection.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
 #include "core/ui_integration.h"
@@ -130,11 +129,8 @@ base::options::toggle OptionExternalMediaViewer({
 	.description = "Use system media viewer instead of the internal one.",
 });
 
-[[nodiscard]] bool HasSavingRestriction(HistoryItem *item) {
-	return item
-		&& (item->forbidsSaving()
-			|| !item->history()->peer->allowsForwarding());
-}
+// LoogriGram: HasSavingRestriction() is gone - protected content copies and
+// saves like any other (the user, 2026-12-10).
 
 class MainWindowShow final : public ChatHelpers::Show {
 public:
@@ -1555,18 +1551,9 @@ void SessionController::init() {
 		handleDrawToReplyRequest(std::move(request));
 	}, lifetime());
 	setupShortcuts();
-	setupScreenshotProtection();
-}
-
-void SessionController::setupScreenshotProtection() {
-	Core::App().screenshotProtection().addAmbientReason(activeChatValue(
-	) | rpl::map([](Dialogs::Key key) {
-		const auto peer = key.peer();
-		return peer
-			? (Data::AllowsForwardingValue(peer)
-				| rpl::map(!rpl::mappers::_1))
-			: (rpl::single(false) | rpl::type_erased);
-	}) | rpl::flatten_latest(), lifetime());
+	// LoogriGram: no screenshot protection while a protected chat is open -
+	// protected content copies and saves like any other (the user,
+	// 2026-12-10).
 }
 
 void SessionController::setupShortcuts() {
@@ -2986,10 +2973,10 @@ void SessionController::hideLayer(anim::type animated) {
 
 bool SessionController::openPhotoExternal(
 		not_null<PhotoData*> photo,
-		Data::FileOrigin origin,
-		HistoryItem *item) {
-	if (!OptionExternalMediaViewer.value()
-		|| HasSavingRestriction(item)) {
+		Data::FileOrigin origin) {
+	// LoogriGram: no saving restriction, so no item to check - protected
+	// content copies and saves like any other (the user, 2026-12-10).
+	if (!OptionExternalMediaViewer.value()) {
 		return false;
 	}
 	const auto media = photo->createMediaView();
@@ -3024,7 +3011,7 @@ void SessionController::openPhoto(
 	const auto origin = item
 		? Data::FileOrigin(item->fullId())
 		: Data::FileOrigin();
-	if (openPhotoExternal(photo, origin, item)) {
+	if (openPhotoExternal(photo, origin)) {
 		return;
 	}
 	_window->openInMediaView(Media::View::OpenRequest(
@@ -3044,7 +3031,7 @@ void SessionController::openPhoto(
 			peerToUser(peer->id),
 			photo->id))
 		: Data::FileOrigin(Data::FileOriginPeerPhoto(peer->id));
-	if (openPhotoExternal(photo, origin, nullptr)) {
+	if (openPhotoExternal(photo, origin)) {
 		return;
 	}
 	_window->openInMediaView(Media::View::OpenRequest(this, photo, peer));
@@ -3057,9 +3044,10 @@ void SessionController::openDocument(
 		std::optional<TimeId> videoTimestampOverride) {
 	const auto item = session().data().message(message.id);
 	if (showInMediaView) {
+		// LoogriGram: no saving restriction - protected content copies and
+		// saves like any other (the user, 2026-12-10).
 		if (OptionExternalMediaViewer.value()
-			&& !document->isTheme()
-			&& !HasSavingRestriction(item)) {
+			&& !document->isTheme()) {
 			const auto filepath = document->filepath();
 			if (filepath.isEmpty()) {
 				if (document->loadedInMediaCache()) {

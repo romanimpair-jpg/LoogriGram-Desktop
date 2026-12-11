@@ -1131,19 +1131,8 @@ not_null<Ui::ChatTheme*> WelcomeMessagesWidget::listChatTheme() {
 	return _theme.get();
 }
 
-CopyRestrictionType WelcomeMessagesWidget::listCopyRestrictionType(
-		HistoryItem *item) {
-	return CopyRestrictionType::None;
-}
-
-CopyRestrictionType WelcomeMessagesWidget::listCopyMediaRestrictionType(
-		not_null<HistoryItem*> item) {
-	return CopyRestrictionType::None;
-}
-
-CopyRestrictionType WelcomeMessagesWidget::listSelectRestrictionType() {
-	return CopyRestrictionType::None;
-}
+// LoogriGram: the copy and select restriction types are gone - protected
+// content copies and saves like any other (the user, 2026-12-10).
 
 auto WelcomeMessagesWidget::listAllowedReactionsValue()
 -> rpl::producer<Data::AllowedReactions> {

@@ -557,9 +557,10 @@ void Gif::validateRoundingMask(QSize size) const {
 }
 
 bool Gif::downloadInCorner() const {
+	// LoogriGram: no allowsMediaDownloadControls() check - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 	return _data->isVideoFile()
 		&& (_data->loading() || !autoplayEnabled())
-		&& _realParent->allowsMediaDownloadControls()
 		&& _data->canBeStreamed()
 		&& !_data->inappPlaybackFailed();
 }

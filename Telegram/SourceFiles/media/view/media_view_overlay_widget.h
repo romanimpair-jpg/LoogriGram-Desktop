@@ -529,8 +529,9 @@ private:
 	void validatePhotoCurrentImage();
 	void tryStartTextRecognition();
 
-	[[nodiscard]] bool hasCopyMediaRestriction() const;
-	[[nodiscard]] bool showCopyMediaRestriction();
+	// LoogriGram: hasCopyMediaRestriction() and showCopyMediaRestriction() are
+	// gone - protected content copies and saves like any other (the user,
+	// 2026-12-10).
 
 	[[nodiscard]] QSize flipSizeByRotation(QSize size) const;
 
@@ -560,11 +561,10 @@ private:
 
 	Window::SessionController *findWindow(bool switchTo = true) const;
 
-	void refreshScreenshotProtection();
-	[[nodiscard]] bool contentNeedsScreenshotProtection() const;
+	// LoogriGram: the viewer's screenshot protection is gone - protected
+	// content copies and saves like any other (the user, 2026-12-10).
 
 	bool _opengl = false;
-	bool _screenshotProtected = false;
 	const std::unique_ptr<Ui::GL::Window> _wrap;
 	const not_null<Ui::RpWindow*> _window;
 	const std::unique_ptr<Platform::OverlayWidgetHelper> _helper;

@@ -478,7 +478,8 @@ HistoryInner::HistoryInner(
 		_scroll->scrollToY(_scroll->scrollTop() + d);
 	}, _scroll->lifetime());
 
-	setupSharingDisallowed();
+	// LoogriGram: no setupSharingDisallowed() - protected content copies and
+	// saves like any other (the user, 2026-12-10).
 	setupSwipeReplyAndBack();
 }
 
@@ -502,55 +503,9 @@ Main::Session &HistoryInner::session() const {
 	return _controller->session();
 }
 
-void HistoryInner::setupSharingDisallowed() {
-	Expects(_peer != nullptr);
-
-	_sharingDisallowed = Data::AllowsForwardingValue(
-		_peer
-	) | rpl::map(!rpl::mappers::_1);
-
-	const auto clearIfRestricted = [=] {
-		if (hasSelectRestriction() && !getSelectedItems().empty()) {
-			_widget->clearSelected();
-			if (_mouseAction == MouseAction::PrepareSelect) {
-				mouseActionCancel();
-			}
-		}
-	};
-
-	if (const auto chat = _peer->asChat()) {
-		auto rights = chat->adminRightsValue();
-		auto canDelete = std::move(
-			rights
-		) | rpl::map([=] {
-			return chat->canDeleteMessages();
-		});
-		rpl::combine(
-			_sharingDisallowed.value(),
-			std::move(canDelete)
-		) | rpl::on_next([=] {
-			clearIfRestricted();
-		}, lifetime());
-	} else if (const auto channel = _peer->asChannel()) {
-		auto rights = channel->adminRightsValue();
-		auto canDelete = std::move(
-			rights
-		) | rpl::map([=] {
-			return channel->canDeleteMessages();
-		});
-		rpl::combine(
-			_sharingDisallowed.value(),
-			std::move(canDelete)
-		) | rpl::on_next([=] {
-			clearIfRestricted();
-		}, lifetime());
-	} else {
-		_sharingDisallowed.value(
-		) | rpl::on_next([=] {
-			clearIfRestricted();
-		}, lifetime());
-	}
-}
+// LoogriGram: setupSharingDisallowed() is gone - it dropped the selection
+// once protection blocked selecting, and protected content copies and saves
+// like any other (the user, 2026-12-10).
 
 void HistoryInner::setupSwipeReplyAndBack() {
 	if (!_peer) {
@@ -723,18 +678,12 @@ void HistoryInner::setupSwipeReplyAndBack() {
 }
 
 bool HistoryInner::hasSelectRestriction() const {
+	// LoogriGram: protection no longer blocks selecting - protected content
+	// copies and saves like any other (the user, 2026-12-10).
 	if (_chooseForReportReason.has_value()) {
 		return false;
-	} else if (session().frozen()) {
-		return true;
-	} else if (!_sharingDisallowed.current()) {
-		return false;
-	} else if (const auto chat = _peer->asChat()) {
-		return !chat->canDeleteMessages();
-	} else if (const auto channel = _peer->asChannel()) {
-		return !channel->canDeleteMessages();
 	}
-	return true;
+	return session().frozen();
 }
 
 void HistoryInner::messagesReceived(
@@ -2150,8 +2099,9 @@ std::unique_ptr<QMimeData> HistoryInner::prepareDrag() {
 	}
 
 	const auto pressedHandler = ClickHandler::getPressed();
-	if (dynamic_cast<VoiceSeekClickHandler*>(pressedHandler.get())
-		|| hasCopyRestriction()) {
+	// LoogriGram: protected messages drag out too - protected content copies
+	// and saves like any other (the user, 2026-12-10).
+	if (dynamic_cast<VoiceSeekClickHandler*>(pressedHandler.get())) {
 		return nullptr;
 	}
 
@@ -2462,11 +2412,12 @@ void HistoryInner::mouseActionFinish(
 	_selectScroll.cancel();
 	_widget->updateTopBarSelection();
 
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	if (QGuiApplication::clipboard()->supportsSelection()
 		&& hasSelectedText()
 		&& !_selectedTextSelection.empty()
-		&& _selectedTextItem
-		&& !hasCopyRestriction(_selectedTextItem)) {
+		&& _selectedTextItem) {
 		if (const auto view = viewByItem(_selectedTextItem)) {
 			TextUtilities::SetClipboardText(
 				view->selectedText(_selectedTextSelection),
@@ -2852,15 +2803,17 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				&st::menuIconStats);
 		}
 	};
-	const auto addPhotoActions = [&](not_null<PhotoData*> photo, HistoryItem *item) {
+	const auto addPhotoActions = [&](not_null<PhotoData*> photo) {
 		const auto media = photo->activeMediaView();
-		const auto itemId = item ? item->fullId() : FullMsgId();
-		if (!photo->isNull() && media && media->loaded() && !hasCopyMediaRestriction(item)) {
+		// LoogriGram: "Save image" and "Copy image" no longer hidden, so no
+		// item to check - protected content copies and saves like any other
+		// (the user, 2026-12-10).
+		if (!photo->isNull() && media && media->loaded()) {
 			_menu->addAction(tr::lng_context_save_image(tr::now), base::fn_delayed(st::defaultDropdownMenu.menu.ripple.hideDuration, this, [=] {
 				savePhotoToFile(photo);
 			}), &st::menuIconSaveImage);
 			_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
-				copyContextImage(photo, itemId);
+				copyContextImage(photo);
 			}, &st::menuIconCopy);
 		}
 		if (photo->hasAttachedStickers()) {
@@ -2893,20 +2846,21 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					openContextGif(itemId);
 				}, &st::menuIconShowInChat);
 			}
-			if (!hasCopyMediaRestriction(item)) {
-				_menu->addAction(tr::lng_context_save_gif(tr::now), [=] {
-					saveContextGif(itemId);
-				}, &st::menuIconGif);
-			}
+			// LoogriGram: "Save GIF" no longer hidden - protected content
+			// copies and saves like any other (the user, 2026-12-10).
+			_menu->addAction(tr::lng_context_save_gif(tr::now), [=] {
+				saveContextGif(itemId);
+			}, &st::menuIconGif);
 		}
 		if (!document->filepath(true).isEmpty()) {
 			_menu->addAction(Platform::IsMac() ? tr::lng_context_show_in_finder(tr::now) : tr::lng_context_show_in_folder(tr::now), [=] {
 				showContextInFolder(document);
 			}, &st::menuIconShowInFolder);
 		}
-		if (item
-			&& !hasCopyMediaRestriction(item)
-			&& !HistoryView::ItemHasTtl(item)) {
+		// LoogriGram: offered for protected and view-once media too -
+		// protected content copies and saves like any other (the user,
+		// 2026-12-10).
+		if (item) {
 			HistoryView::AddSaveSoundForNotifications(
 				_menu,
 				item,
@@ -2917,10 +2871,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				item,
 				document,
 				controller);
-			HistoryView::AddCopyFilename(
-				_menu,
-				document,
-				[=] { return showCopyRestrictionForSelected(); });
+			HistoryView::AddCopyFilename(_menu, document);
 		}
 		if (document->hasAttachedStickers()) {
 			_menu->addAction(tr::lng_context_attached_stickers(tr::now), [=] {
@@ -3153,8 +3104,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 
 		if (isUponSelected > 0) {
 			const auto selectedText = getSelectedText();
-			if (!hasCopyRestrictionForSelected()
-				&& !selectedText.empty()) {
+			// LoogriGram: copying the selection and its translation is no
+			// longer refused - protected content copies and saves like any
+			// other (the user, 2026-12-10).
+			if (!selectedText.empty()) {
 				_menu->addAction(
 					(isUponSelected > 1
 						? tr::lng_context_copy_selected_items(tr::now)
@@ -3169,15 +3122,14 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						Ui::TranslateBox,
 						peer,
 						MsgId(),
-						getSelectedText().rich,
-						hasCopyRestrictionForSelected()));
+						getSelectedText().rich));
 				}, &st::menuIconTranslate);
 			}
 		}
 		addItemActions(item, item);
 		if (!selectedState.count) {
 			if (lnkPhoto) {
-				addPhotoActions(lnkPhoto, item);
+				addPhotoActions(lnkPhoto);
 			} else {
 				addDocumentActions(lnkDocument, item);
 			}
@@ -3203,7 +3155,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}, &st::menuIconDelete);
 			}
 			addUnpinSelectedAction();
-			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
+			// LoogriGram: downloading and saving the selection are no longer
+			// refused - protected content copies and saves like any other (the
+			// user, 2026-12-10).
+			if (selectedState.count > 0) {
 				Menu::AddDownloadFilesAction(
 					_menu,
 					controller,
@@ -3300,7 +3255,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		if (isUponSelected > 0) {
 			addReplyAction(item);
 				const auto selectedText = getSelectedText();
-			if (!hasCopyRestrictionForSelected() && !selectedText.empty()) {
+			// LoogriGram: copying the selection and its translation is no
+			// longer refused - protected content copies and saves like any
+			// other (the user, 2026-12-10).
+			if (!selectedText.empty()) {
 				_menu->addAction(
 					((isUponSelected > 1)
 						? tr::lng_context_copy_selected_items(tr::now)
@@ -3315,8 +3273,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						Ui::TranslateBox,
 						peer,
 						MsgId(),
-						selectedText.rich,
-						hasCopyRestrictionForSelected()));
+						selectedText.rich));
 				}, &st::menuIconTranslate);
 			}
 			const auto editItem = [&]() -> HistoryItem* {
@@ -3359,11 +3316,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 								Api::ToggleFavedSticker(controller->uiShow(), document, itemId);
 							}, isFaved ? &st::menuIconUnfave : &st::menuIconFave);
 						}
-						if (!hasCopyMediaRestriction(item)) {
-							_menu->addAction(tr::lng_context_save_image(tr::now), base::fn_delayed(st::defaultDropdownMenu.menu.ripple.hideDuration, this, [=] {
-								saveDocumentToFile(itemId, document);
-							}), &st::menuIconDownload);
-						}
+						// LoogriGram: "Save image" no longer hidden - protected
+						// content copies and saves like any other (the user,
+						// 2026-12-10).
+						_menu->addAction(tr::lng_context_save_image(tr::now), base::fn_delayed(st::defaultDropdownMenu.menu.ripple.hideDuration, this, [=] {
+							saveDocumentToFile(itemId, document);
+						}), &st::menuIconDownload);
 					}
 				}
 				if (const auto media = item->media()) {
@@ -3393,9 +3351,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					}
 				}
 				if (!item->isService() && view && actionText.isEmpty()) {
-					const auto hasRestriction = hasCopyRestriction(item);
-					if (!hasRestriction
-						&& (view->hasVisibleText() || mediaHasTextForCopy)) {
+					// LoogriGram: "Copy text" and the translation's copy are no
+					// longer refused - protected content copies and saves like
+					// any other (the user, 2026-12-10).
+					if (view->hasVisibleText() || mediaHasTextForCopy) {
 						_menu->addAction(
 							tr::lng_context_copy_text(tr::now),
 							[=] { copyContextText(itemId); },
@@ -3417,8 +3376,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 									Ui::TranslateBox,
 									peer,
 									mediaHasTextForCopy ? MsgId() : itemId,
-									translate,
-									hasRestriction));
+									translate));
 							}, &st::menuIconTranslate);
 						}
 					}
@@ -3453,7 +3411,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}, &st::menuIconDelete);
 			}
 			addUnpinSelectedAction();
-			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
+			// LoogriGram: downloading and saving the selection are no longer
+			// refused - protected content copies and saves like any other (the
+			// user, 2026-12-10).
+			if (selectedState.count > 0) {
 				Menu::AddDownloadFilesAction(
 					_menu,
 					controller,
@@ -3526,17 +3487,14 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 	if (_dragStateItem) {
 		const auto view = viewByItem(_dragStateItem);
 		const auto textItem = view ? view->textItem() : _dragStateItem;
-		const auto wasAmount = _menu->actions().size();
 		HistoryView::AddEmojiPacksAction(
 			_menu,
 			textItem ? textItem : _dragStateItem,
 			HistoryView::EmojiPacksSource::Message,
 			_controller);
-		const auto added = (_menu->actions().size() > wasAmount);
-		HistoryView::AddSelectRestrictionAction(
-			_menu,
-			textItem ? textItem : _dragStateItem,
-			!added);
+		// LoogriGram: no "copying and forwarding is not allowed" notice - its
+		// copying half is no longer true, protected content copies and saves
+		// like any other (the user, 2026-12-10).
 	}
 	if (hasWhoReactedItem) {
 		HistoryView::AddWhoReactedAction(
@@ -3620,68 +3578,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 	e->accept();
 }
 
-bool HistoryInner::hasCopyRestriction(HistoryItem *item) const {
-	return !_peer->allowsForwarding() || (item && item->forbidsForward());
-}
-
-bool HistoryInner::hasCopyMediaRestriction(
-		not_null<HistoryItem*> item) const {
-	return hasCopyRestriction(item) || item->forbidsSaving();
-}
-
-bool HistoryInner::showCopyRestriction(HistoryItem *item) {
-	if (!hasCopyRestriction(item)) {
-		return false;
-	}
-	_controller->showToast(_peer->isBroadcast()
-		? tr::lng_error_nocopy_channel(tr::now)
-		: _peer->isUser()
-		? tr::lng_error_nocopy_user(tr::now)
-		: tr::lng_error_nocopy_group(tr::now));
-	return true;
-}
-
-bool HistoryInner::showCopyMediaRestriction(not_null<HistoryItem*> item) {
-	if (!hasCopyMediaRestriction(item)) {
-		return false;
-	}
-	_controller->showToast(_peer->isBroadcast()
-		? tr::lng_error_nocopy_channel(tr::now)
-		: _peer->isUser()
-		? tr::lng_error_nocopy_user(tr::now)
-		: tr::lng_error_nocopy_group(tr::now));
-	return true;
-}
-
-bool HistoryInner::hasCopyRestrictionForSelected() const {
-	if (hasCopyRestriction()) {
-		return true;
-	}
-	for (const auto &item : _selected) {
-		if (item && item->forbidsForward()) {
-			return true;
-		}
-	}
-	return hasSelectedText()
-		&& _selectedTextItem
-		&& _selectedTextItem->forbidsForward();
-}
-
-bool HistoryInner::showCopyRestrictionForSelected() {
-	for (const auto &item : _selected) {
-		if (showCopyRestriction(item)) {
-			return true;
-		}
-	}
-	return hasSelectedText()
-		&& _selectedTextItem
-		&& showCopyRestriction(_selectedTextItem);
-}
+// LoogriGram: the copy restriction checks and their toasts are gone -
+// protected content copies and saves like any other (the user, 2026-12-10).
 
 void HistoryInner::copySelectedText() {
-	if (showCopyRestrictionForSelected()) {
-		return;
-	}
 	const auto text = getSelectedText();
 	if (text.empty()) {
 		return;
@@ -3719,19 +3619,14 @@ void HistoryInner::savePhotoToFile(not_null<PhotoData*> photo) {
 		}));
 }
 
-void HistoryInner::copyContextImage(
-		not_null<PhotoData*> photo,
-		FullMsgId itemId) {
-	const auto item = session().data().message(itemId);
+void HistoryInner::copyContextImage(not_null<PhotoData*> photo) {
+	// LoogriGram: no restriction toast, so no item to look up - protected
+	// content copies and saves like any other (the user, 2026-12-10).
 	const auto media = photo->activeMediaView();
-	const auto restricted = item
-		? showCopyMediaRestriction(item)
-		: IsServerMsgId(itemId.msg);
 	if (photo->isNull() || !media || !media->loaded()) {
 		return;
-	} else if (!restricted) {
-		media->setToClipboard();
 	}
+	media->setToClipboard();
 }
 
 void HistoryInner::showStickerPackInfo(not_null<DocumentData*> document) {
@@ -3769,32 +3664,32 @@ void HistoryInner::openContextGif(FullMsgId itemId) {
 }
 
 void HistoryInner::saveContextGif(FullMsgId itemId) {
+	// LoogriGram: no copy restriction - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	if (const auto item = session().data().message(itemId)) {
-		if (!hasCopyMediaRestriction(item)) {
-			if (const auto media = item->media()) {
-				if (const auto document = media->document()) {
-					Api::ToggleSavedGif(
-						_controller->uiShow(),
-						document,
-						item->fullId(),
-						true);
-				}
+		if (const auto media = item->media()) {
+			if (const auto document = media->document()) {
+				Api::ToggleSavedGif(
+					_controller->uiShow(),
+					document,
+					item->fullId(),
+					true);
 			}
 		}
 	}
 }
 
 void HistoryInner::copyContextText(FullMsgId itemId) {
+	// LoogriGram: no restriction toast - protected content copies and saves
+	// like any other (the user, 2026-12-10).
 	if (const auto item = session().data().message(itemId)) {
-		if (!showCopyRestriction(item)) {
-			if (const auto group = session().data().groups().find(item)) {
-				TextUtilities::SetClipboardText(HistoryGroupText(group));
-			} else {
-				Iv::SetRichBlocksClipboard(
-					HistoryItemText(item),
-					HistoryItemRichBlocks(item),
-					&session());
-			}
+		if (const auto group = session().data().groups().find(item)) {
+			TextUtilities::SetClipboardText(HistoryGroupText(group));
+		} else {
+			Iv::SetRichBlocksClipboard(
+				HistoryItemText(item),
+				HistoryItemRichBlocks(item),
+				&session());
 		}
 	}
 }

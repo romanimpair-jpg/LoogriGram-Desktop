@@ -2991,20 +2991,8 @@ bool HistoryItem::forbidsForward() const {
 	return (_flags & MessageFlag::NoForwards);
 }
 
-bool HistoryItem::forbidsSaving() const {
-	if (forbidsForward()) {
-		return true;
-	} else if (_media && _media->ttlSeconds()) {
-		return true;
-	}
-	return false;
-}
-
-bool HistoryItem::allowsMediaDownloadControls() const {
-	return !forbidsSaving()
-		&& _history->peer->allowsForwarding()
-		&& (!_media || _media->allowsForward());
-}
+// LoogriGram: forbidsSaving() and allowsMediaDownloadControls() are gone -
+// protected content copies and saves like any other (the user, 2026-12-10).
 
 bool HistoryItem::canDelete() const {
 	if (isEphemeral()) {
