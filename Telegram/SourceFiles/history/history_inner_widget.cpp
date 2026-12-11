@@ -683,7 +683,7 @@ bool HistoryInner::hasSelectRestriction() const {
 	if (_chooseForReportReason.has_value()) {
 		return false;
 	}
-	return session().frozen();
+	return !!session().frozen();
 }
 
 void HistoryInner::messagesReceived(

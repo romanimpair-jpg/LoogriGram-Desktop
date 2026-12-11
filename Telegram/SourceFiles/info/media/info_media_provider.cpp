@@ -82,7 +82,7 @@ bool Provider::hasSelectRestriction() {
 	// LoogriGram: protection no longer blocks selecting, so nothing to watch
 	// for changes - protected content copies and saves like any other (the
 	// user, 2026-12-10).
-	return _peer->session().frozen();
+	return !!_peer->session().frozen();
 }
 
 rpl::producer<bool> Provider::hasSelectRestrictionChanges() {

@@ -2084,7 +2084,7 @@ bool ListWidget::isEmpty() const {
 // saves like any other (the user, 2026-12-10).
 
 bool ListWidget::hasSelectRestriction() const {
-	return session().frozen();
+	return !!session().frozen();
 }
 
 Element *ListWidget::lookupItemByY(int y) const {
