@@ -913,12 +913,13 @@ void WebViewInstance::resolveApp(
 		// Check if this app can be added to main menu.
 		// On fail it'll still be opened.
 		using Result = AttachWebView::AddToMenuResult;
+		// LoogriGram: Send Mini App write access only when the user allows
+		// it (upstream 54e2912f1d), ported 2026-12-12 - an app added to the
+		// menu was asked to write without the user's say.
 		const auto done = crl::guard(this, [=](Result value, auto) {
 			if (value == Result::Cancelled) {
 				close();
-			} else if (value != Result::Unsupported) {
-				requestApp(true);
-			} else if (confirm) {
+			} else if (value == Result::Unsupported && confirm) {
 				confirmAppOpen(writeAccess, [=](bool allowWrite) {
 					requestApp(allowWrite);
 				}, forceConfirmation);
@@ -974,7 +975,9 @@ void WebViewInstance::confirmAppOpen(
 	if (!forceConfirmation
 		&& (_bot->isVerified()
 			|| _session->local().isPeerTrustedOpenWebView(_bot->id))) {
-		done(writeAccess);
+		// LoogriGram: upstream 54e2912f1d, ported 2026-12-12 - no box
+		// shown, so no write access granted.
+		done(false);
 		return;
 	}
 	_parentShow->show(Box([=](not_null<Ui::GenericBox*> box) {

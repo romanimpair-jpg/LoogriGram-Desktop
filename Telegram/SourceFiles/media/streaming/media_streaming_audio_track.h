@@ -7,12 +7,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include "base/weak_ptr.h"
 #include "media/streaming/media_streaming_utility.h"
 
 namespace Media {
 namespace Streaming {
 
-class AudioTrack final {
+// LoogriGram: weak-pointable for its playPosition() guard (upstream
+// 8ad4324cf4), ported 2026-12-12.
+class AudioTrack final : public base::has_weak_ptr {
 public:
 	// Called from some unspecified thread.
 	// Callbacks are assumed to be thread-safe.

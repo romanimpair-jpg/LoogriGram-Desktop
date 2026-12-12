@@ -2735,7 +2735,10 @@ Result JsonWriter::writeDialogEnd() {
 }
 
 Result JsonWriter::writeDialogsEnd() {
-	if (_settings.onlySinglePeer()) {
+	// LoogriGram: Don't close a chats section that was never opened - two
+	// pops of an empty nesting failed popNesting's check (upstream
+	// 57934e1f0f), ported 2026-12-12.
+	if (_settings.onlySinglePeer() || _dialogsMode == DialogsMode::None) {
 		return Result::Success();
 	}
 	return writeChatsEnd();

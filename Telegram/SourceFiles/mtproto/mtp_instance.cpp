@@ -370,6 +370,12 @@ Instance::Private::Private(
 			_configLoader->setProxyEnabled(_proxySettings.isEnabled());
 		}
 	}, _lifetime);
+
+	// LoogriGram: upstream f89fba6b91, ported 2026-12-12.
+	Core::App().proxyChanges(
+	) | rpl::on_next([=](const Core::Application::ProxyChange &) {
+		_httpUnixtimeLoader = nullptr;
+	}, _lifetime);
 }
 
 void Instance::Private::start() {
@@ -541,7 +547,13 @@ void Instance::Private::badConfigurationError(const ProxyData &proxy) {
 }
 
 void Instance::Private::syncHttpUnixtime() {
-	if (base::unixtime::http_valid() || _httpUnixtimeLoader) {
+	// LoogriGram: Don't sync time around an enabled SOCKS5 or HTTP proxy
+	// (upstream f89fba6b91), ported 2026-12-12.
+	// Only a fake-TLS MTProto proxy needs this request going around it.
+	if (base::unixtime::http_valid()
+		|| _httpUnixtimeLoader
+		|| (_proxySettings.isEnabled()
+			&& _proxySettings.selected().type != ProxyData::Type::Mtproto)) {
 		return;
 	}
 	_httpUnixtimeLoader = std::make_unique<SpecialConfigRequest>([=] {

@@ -236,6 +236,12 @@ void ConfigLoader::specialConfigLoaded(const MTPConfig &result) {
 
 void ConfigLoader::setProxyEnabled(bool value) {
 	_proxyEnabled = value;
+	// LoogriGram: Don't sync time around an enabled SOCKS5 or HTTP proxy
+	// (upstream f89fba6b91), ported 2026-12-12 - its direct requests would
+	// show the user's address.
+	if (_proxyEnabled) {
+		_specialLoader.reset();
+	}
 }
 
 } // namespace details

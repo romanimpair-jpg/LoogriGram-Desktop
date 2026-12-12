@@ -128,21 +128,32 @@ std::vector<GroupMediaLayout> Layouter::layout() const {
 	}
 
 	using namespace rpl::mappers;
-	if (_count >= 5 || ranges::find_if(_ratios, _1 > 2) != _ratios.end()) {
+	// LoogriGram: Keep album layouts from producing empty parts (upstream
+	// 9b47cc5013), ported 2026-12-12 - a degenerate simple layout falls back
+	// to the complex one, and a single item is at least 1px tall. Its third
+	// change bounds ScaleGroupMediaGeometry, which this tree does not have.
+	const auto complex = [&] {
 		return ComplexLayouter(
 			_ratios,
 			_averageRatio,
 			_maxWidth,
 			_minWidth,
 			_spacing).layout();
+	};
+	if (_count >= 5 || ranges::find_if(_ratios, _1 > 2) != _ratios.end()) {
+		return complex();
 	}
 
-	if (_count == 2) {
-		return layoutTwo();
-	} else if (_count == 3) {
-		return layoutThree();
-	}
-	return layoutFour();
+	auto result = (_count == 2)
+		? layoutTwo()
+		: (_count == 3)
+		? layoutThree()
+		: layoutFour();
+	const auto degenerate = ranges::any_of(
+		result,
+		&QRect::isEmpty,
+		&GroupMediaLayout::geometry);
+	return degenerate ? complex() : result;
 }
 
 std::vector<GroupMediaLayout> Layouter::layoutTwo() const {
@@ -182,7 +193,9 @@ std::vector<GroupMediaLayout> Layouter::layoutOne() const {
 	Expects(_count == 1);
 
 	const auto width = _maxWidth;
-	const auto height = (_sizes[0].height() * width) / _sizes[0].width();
+	const auto height = std::max(
+		(_sizes[0].height() * width) / _sizes[0].width(),
+		1);
 
 	return {
 		{

@@ -162,7 +162,14 @@ void Player::trackReceivedTill(
 	} else if (state.duration != kTimeUnknown) {
 		if (state.receivedTill < position) {
 			state.receivedTill = position;
+			// LoogriGram: Don't use a streaming player after its handler
+			// destroys it (upstream c1d5bd081e), ported 2026-12-12; also in
+			// trackPlayedTill, audioReceivedTill and videoReceivedTill.
+			const auto guard = base::make_weak(&_sessionGuard);
 			trackSendReceivedTill(track, state);
+			if (!guard) {
+				return;
+			}
 		}
 	} else {
 		state.receivedTill = position;
@@ -188,7 +195,8 @@ void Player::trackPlayedTill(
 			: position;
 		_updates.fire({ PlaybackUpdate<Track>{ value } });
 	}
-	if (_pauseReading
+	if (guard
+		&& _pauseReading
 		&& (!bothReceivedEnough(loadInAdvanceFor()) || receivedTillEnd())) {
 		_pauseReading = false;
 		_file->wake();
@@ -217,8 +225,11 @@ void Player::trackSendReceivedTill(
 void Player::audioReceivedTill(crl::time position) {
 	Expects(_audio != nullptr);
 
+	const auto guard = base::make_weak(&_sessionGuard);
 	trackReceivedTill(*_audio, _information.audio.state, position);
-	checkResumeFromWaitingForData();
+	if (guard) {
+		checkResumeFromWaitingForData();
+	}
 }
 
 void Player::audioPlayedTill(crl::time position) {
@@ -230,8 +241,11 @@ void Player::audioPlayedTill(crl::time position) {
 void Player::videoReceivedTill(crl::time position) {
 	Expects(_video != nullptr);
 
+	const auto guard = base::make_weak(&_sessionGuard);
 	trackReceivedTill(*_video, _information.video.state, position);
-	checkResumeFromWaitingForData();
+	if (guard) {
+		checkResumeFromWaitingForData();
+	}
 }
 
 void Player::videoPlayedTill(crl::time position) {
