@@ -209,10 +209,10 @@ unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`), released in `g84f1c4b3` (full build
 48427979123, green, 2026-12-10); the rest mend desktop-only code. Parts
 4-10, the TON removal, the URL login fix and everything after it on
-2026-12-10/11 (`8548a783be`..`538021b81d`) wait for the next full build.
-Android's halves of all of them are released in `gf0bae647` (full build
-48873666533, green, 2026-12-12). The second try, 48873661132
-(2026-12-12), failed on three `return session().frozen();` from the
+2026-12-10/11 (`8548a783be`..`538021b81d`) are released in `g3a27db1`
+(full build 48895934424, green, 2026-12-12); Android's halves of all of
+them in `gf0bae647` (full build 48873666533, green, 2026-12-12). The
+second try, 48873661132 (2026-12-12), failed on three `return session().frozen();` from the
 content protection removal - `FreezeInfo`'s bool conversion is explicit
 - fixed in `8f7e522cd1`; with `-k 0` everything else compiled and the
 link was checked by script. The first try,
