@@ -70,6 +70,7 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - A bot asking you to pick several chats lists every admin right it would get there before anything is sent.
 - An image larger than 4096 pixels on a side opens in the viewer scaled down to 4096, so zooming in shows less detail than the file has.
 - An SVG file sent in a chat shows as a plain file, with no preview picture, so its content isn't read until you open it.
+- Pictures and files that a bot or a Mini App points to (inline results and their previews, Mini App downloads) load only from the internet: an address on your own computer or local network is refused, even when a redirect leads there.
 
 ## Installing and updating
 

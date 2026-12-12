@@ -253,9 +253,17 @@ login answer excepted); already defended here - a link confirmation shows
 a suspicious URL encoded (`IsSuspicious`), a conference drops plaintext
 group call messages (`GroupCall::handleIncomingMessage`), and IV tables
 clamp spans and cap cells (`ClampNativeIvTable*`, `limits.maxCells`).
-Still to check here: a shared theme's background decoded at any size
-(Android now caps it at twice the screen's pixels), and plain web files
-fetched from private or loopback addresses (Android's `isSafeHttpUrl`).
+Checked 2026-12-12: a shared theme's background was bounded here
+already - refused above 25 megapixels before decoding
+(`kBackgroundSizeLimit`; every `Images::Read` refuses above `kReadMaxArea`)
+and scaled to 2960 px by `PreprocessBackgroundImage`. Plain web files did
+reach private and loopback addresses, and now come only from public ones
+(`4cd77fc219`): `WebLoadManager` checks the first request and every
+redirect (`UserVerifiedRedirectPolicy`; http(s), no https -> http, at most
+five), resolving a name asynchronously - but not when a proxy makes the
+connection, where a local lookup would only tell the local resolver what
+is fetched; literal addresses and `localhost` are refused either way.
+Android's side: `HttpImageTask` and Mini App downloads (`db86a222e`).
 
 **Our library forks** (the user's choice, 2026-12-09): Telegram's own
 libraries publish no versions - one running line each, moved in step with
@@ -635,6 +643,16 @@ guard forwarding, which the server refuses for protected content.
 `393e9b0dc8`), with lib_ui `b3d0cee5` (the sanitizer rejects markers,
 text and reapplied pattern paints).
 
+**Text recognition** (2026-12-12, `1417988fc1`): upstream's macOS
+feature, whose Windows stub always reported it unavailable, so none of it
+ever ran here. Gone: `Platform::TextRecognition`, `RecognitionSelection`,
+the viewer's recognition cache, results and Recognize button, both
+renderers' overlay and the `mediaview/recognize` icons. Recognize was the
+control atlas's last slot, so `kControlsCount` is 6 in both renderers.
+Nothing visible changed: Ctrl+C and the menu's Copy copy the image as
+before. The rescaling half of the `261b57a8d1` port has nothing to act
+on. Android has no counterpart (its ML Kit went in September).
+
 ### Paid messages
 
 A user who charges Stars per message is **locked**, like one who only accepts
@@ -912,12 +930,6 @@ did, and the contacts removal's dozens), so no salt is raised for them.
 
 ## Open and known
 
-- **The media viewer's text recognition is dead code here.** It is
-  upstream's macOS feature: `platform/win/text_recognition_win.h` reports
-  it unavailable, so `tryStartTextRecognition`, the recognition cache,
-  `RecognitionSelection` and their members in `OverlayWidget` never run on
-  Windows. A deletion candidate, like the rest of macOS (found 2026-12-10,
-  porting `261b57a8d1`, whose recognition half was left out for this).
 - **Rebasing onto upstream will conflict widely.** Removing macOS and Linux
   touched 272 files, the money and story removals far more. Take ours for
   anything deleted, and expect to re-resolve `#ifdef` chains by hand.
