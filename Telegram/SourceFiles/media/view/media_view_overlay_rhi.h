@@ -74,10 +74,6 @@ private:
 	void paintGroupThumbs(QRect outer, float64 opacity) override;
 	void paintRoundedCorners(int radius) override;
 
-	void paintRecognitionOverlay(
-		const QImage &image,
-		ContentGeometry geometry);
-
 	struct Control {
 		int index = -1;
 		not_null<const style::icon*> icon;
@@ -186,7 +182,8 @@ private:
 	int _nextPoolIndex = 0;
 	[[nodiscard]] QRhiTexture *acquirePoolTexture(QSize size);
 
-	static constexpr auto kControlsCount = 7;
+	// LoogriGram: 6 - Recognize, the seventh, is gone (2026-12-12).
+	static constexpr auto kControlsCount = 6;
 	QRhiTexture *_controlsAtlasTexture = nullptr;
 	QSize _controlsAtlasSize;
 	std::array<QRect, kControlsCount + 1> _controlsTextures;

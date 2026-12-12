@@ -18,10 +18,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_cloud_themes.h" // Data::CloudTheme.
 #include "media/view/media_view_playback_controls.h"
 #include "media/view/media_view_open_common.h"
-#include "media/view/media_view_recognition_selection.h"
 #include "media/media_common.h"
 #include "media/system_media_controls_video.h"
-#include "platform/platform_text_recognition.h"
 
 class History;
 struct PollAnswer;
@@ -145,7 +143,6 @@ private:
 		Rotate,
 		More,
 		Draw,
-		Recognize,
 		Icon,
 		Video,
 		Caption,
@@ -269,17 +266,10 @@ private:
 	void deleteMedia();
 	void showMediaOverview();
 	void copyMedia();
-	void recognize();
 	void draw();
 	void receiveMouse();
 	void showAttachedStickers();
 
-	[[nodiscard]] auto scaledRecognitionRect(QPoint position)
-	const -> std::optional<Platform::TextRecognition::RectWithText>;
-	[[nodiscard]] bool recognitionTakesMouse(QPoint position) const;
-	void updateRecognitionSelection(QPoint position);
-	void clearRecognitionSelection();
-	bool copyRecognitionSelection();
 	void showDropdown();
 	void handleTouchTimer();
 	void handleDocumentClick();
@@ -527,7 +517,6 @@ private:
 
 	void validatePhotoImage(Image *image, bool blurred);
 	void validatePhotoCurrentImage();
-	void tryStartTextRecognition();
 
 	// LoogriGram: hasCopyMediaRestriction() and showCopyMediaRestriction() are
 	// gone - protected content copies and saves like any other (the user,
@@ -608,7 +597,6 @@ private:
 	QRect _headerNav, _nameNav, _dateNav, _separatorNav;
 	QRect _rotateNav, _rotateNavOver, _rotateNavIcon;
 	QRect _drawNav, _drawNavOver, _drawNavIcon;
-	QRect _recognizeNav, _recognizeNavOver, _recognizeNavIcon;
 	QRect _saveNav, _saveNavOver, _saveNavIcon;
 	QRect _moreNav, _moreNavOver, _moreNavIcon;
 	bool _leftNavVisible = false;
@@ -617,7 +605,6 @@ private:
 	bool _rotateVisible = false;
 	bool _drawButtonEnabled = true;
 	bool _drawVisible = false;
-	bool _recognizeVisible = false;
 	bool _headerHasLink = false;
 	QString _dateText;
 	QString _headerText;
@@ -807,14 +794,8 @@ private:
 	bool _zoomAtLimit = false;
 	bool _swipeNavigating = false;
 
-	Platform::TextRecognition::Result _recognitionResult;
-	uint64 _recognitionPendingSessionUniqueId = 0;
-	PhotoId _recognitionPendingPhotoId = 0;
-	DocumentId _recognitionPendingDocumentId = 0;
-	bool _recognitionRetryOnLarge = false;
-	bool _showRecognitionResults = false;
-	Ui::Animations::Simple _recognitionAnimation;
-	RecognitionSelection _recognition;
+	// LoogriGram: text recognition is gone, with its results, pending
+	// requests, selection and Recognize button (2026-12-12).
 
 	bool _themePreviewShown = false;
 	uint64 _themePreviewId = 0;

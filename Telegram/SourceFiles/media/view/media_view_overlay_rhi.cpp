@@ -1207,101 +1207,6 @@ void OverlayWidget::RendererRhi::paintTransformedVideoFrame(
 		.srb = srb,
 		.vertexIndex = slot,
 	});
-
-	if (_owner->_recognitionResult.success
-		&& !_owner->_recognitionResult.items.empty()) {
-		const auto opacity = _owner->_recognitionAnimation.value(
-			_owner->_showRecognitionResults ? 1. : 0.);
-		if (opacity > 0.) {
-			paintRecognitionOverlay(data.image, geometry);
-		}
-	}
-}
-
-void OverlayWidget::RendererRhi::paintRecognitionOverlay(
-		const QImage &image,
-		ContentGeometry geometry) {
-	if (!_owner->_recognitionResult.success
-		|| _owner->_recognitionResult.items.empty()) {
-		return;
-	}
-	const auto opacity = _owner->_recognitionAnimation.value(
-		_owner->_showRecognitionResults ? 1. : 0.);
-	if (opacity <= 0.) {
-		return;
-	}
-	const auto rect = geometry.rect;
-	const auto overlaySize = rect.size().toSize() * _ifactor;
-	if (overlaySize.isEmpty()) {
-		return;
-	}
-	auto overlay = QImage(
-		overlaySize,
-		QImage::Format_ARGB32_Premultiplied);
-	overlay.setDevicePixelRatio(_factor);
-	overlay.fill(QColor(0, 0, 0, int(77 * opacity)));
-
-	const auto scale = rect.width() / float(image.width());
-	{
-		auto p = QPainter(&overlay);
-		p.setCompositionMode(QPainter::CompositionMode_Clear);
-		for (const auto &item : _owner->_recognitionResult.items) {
-			const auto &r = item.rect;
-			p.fillRect(QRectF(
-				r.x() * _ifactor * scale,
-				r.y() * _ifactor * scale,
-				r.width() * _ifactor * scale,
-				r.height() * _ifactor * scale), Qt::transparent);
-		}
-		const auto spans = _owner->_recognition.spans();
-		if (!spans.empty()) {
-			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-			const auto color = QColor(48, 128, 255, int(128 * opacity));
-			for (const auto &span : spans) {
-				const auto band = _owner->_recognition.bandFor(
-					span.item,
-					span.from,
-					span.till);
-				if (!band.isEmpty()) {
-					p.fillRect(QRectF(
-						band.x() * _ifactor * scale,
-						band.y() * _ifactor * scale,
-						band.width() * _ifactor * scale,
-						band.height() * _ifactor * scale), color);
-				}
-			}
-		}
-	}
-
-	auto *tex = acquirePoolTexture(overlaySize);
-	_rub->uploadTexture(
-		tex,
-		QRhiTextureUploadDescription(
-			QRhiTextureUploadEntry(0, 0,
-				QRhiTextureSubresourceUploadDescription(overlay))));
-
-	const auto rRect = scaleRect(transformRect(rect), geometry.scale);
-	const auto centerx = rRect.x() + rRect.width() / 2;
-	const auto centery = rRect.y() + rRect.height() / 2;
-	const auto rsin = float(std::sin(geometry.rotation * M_PI / 180.));
-	const auto rcos = float(std::cos(geometry.rotation * M_PI / 180.));
-	const auto rotated = [&](float x, float y) -> std::array<float, 2> {
-		x -= centerx;
-		y -= centery;
-		return { centerx + x * rcos + y * rsin,
-		         centery + y * rcos - x * rsin };
-	};
-	const auto tl = rotated(rRect.left(), rRect.bottom());
-	const auto tr = rotated(rRect.right(), rRect.bottom());
-	const auto bl = rotated(rRect.left(), rRect.top());
-	const auto br = rotated(rRect.right(), rRect.top());
-	const float coords[] = {
-		tl[0], tl[1], 0.f, 0.f,
-		tr[0], tr[1], 1.f, 0.f,
-		bl[0], bl[1], 0.f, 1.f,
-		br[0], br[1], 1.f, 1.f,
-	};
-	drawTexturedQuad(_imagePipeline, tex, coords, 1.f, true);
 }
 
 void OverlayWidget::RendererRhi::paintTransformedStaticContent(
@@ -1369,7 +1274,6 @@ void OverlayWidget::RendererRhi::paintTransformedStaticContent(
 		geometry,
 		fillTransparentBackground,
 		blend);
-	paintRecognitionOverlay(image, geometry);
 }
 
 void OverlayWidget::RendererRhi::paintRadialLoading(
@@ -1423,7 +1327,8 @@ void OverlayWidget::RendererRhi::paintSpeedBoost(QRect outer) {
 auto OverlayWidget::RendererRhi::controlMeta(Over control) const
 -> Control {
 	// LoogriGram: stories drew their own arrows and a locked save icon, and
-	// had a Share control at index 3; the rest moved up.
+	// had a Share control at index 3; the rest moved up. Recognize, the
+	// last at index 6, is gone with text recognition (2026-12-12).
 	switch (control) {
 	case Over::Left: return { 0, &st::mediaviewLeft };
 	case Over::Right: return { 1, &st::mediaviewRight };
@@ -1431,7 +1336,6 @@ auto OverlayWidget::RendererRhi::controlMeta(Over control) const
 	case Over::Rotate: return { 3, &st::mediaviewRotate };
 	case Over::More: return { 4, &st::mediaviewMore };
 	case Over::Draw: return { 5, &st::mediaviewDraw };
-	case Over::Recognize: return { 6, &st::mediaviewRecognize };
 	}
 	Unexpected("Control value in OverlayWidget::RendererRhi::controlMeta.");
 }
@@ -1447,7 +1351,6 @@ void OverlayWidget::RendererRhi::validateControls() {
 		controlMeta(Over::Rotate),
 		controlMeta(Over::More),
 		controlMeta(Over::Draw),
-		controlMeta(Over::Recognize),
 	};
 	auto maxWidth = 0;
 	auto fullHeight = 0;

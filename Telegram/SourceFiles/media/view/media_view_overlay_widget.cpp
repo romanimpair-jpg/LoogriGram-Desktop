@@ -111,7 +111,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_dialogs.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_ttl_media.h"
-#include "platform/platform_text_recognition.h"
 
 #include <QGraphicsOpacityEffect>
 
@@ -130,23 +129,9 @@ namespace Media {
 namespace View {
 namespace {
 
-struct RecognitionId {
-	uint64 sessionUniqueId = 0;
-	PhotoId photoId = 0;
-	DocumentId documentId = 0;
-
-	friend inline auto operator<=>(RecognitionId, RecognitionId) = default;
-};
-
-using RecognitionResult = Platform::TextRecognition::Result;
-using RecognitionCacheMap = base::flat_map<RecognitionId, RecognitionResult>;
-
-[[nodiscard]] RecognitionCacheMap *RecognitionCache() {
-	static auto cache = Platform::TextRecognition::IsAvailable()
-		? std::make_unique<base::flat_map<RecognitionId, RecognitionResult>>()
-		: nullptr;
-	return cache.get();
-}
+// LoogriGram: text recognition is gone - upstream's macOS feature, whose
+// Windows stub always reported it unavailable, so its cache, button,
+// overlay and selection never ran here (2026-12-12).
 
 [[nodiscard]] bool InstantViewMediaItemMatches(
 		const HistoryMessageMediaForInstantView::Item &item,
@@ -268,8 +253,8 @@ QWidget *PipDelegate::pipParentWidget() {
 
 // LoogriGram: Bound image allocations in the media viewer (upstream
 // 261b57a8d1), ported 2026-12-10. Its other half rescales text recognition
-// results to the bounded image; recognition never runs on Windows (the
-// platform stub reports it unavailable), so that half is not taken.
+// results to the bounded image; this viewer has no text recognition (gone
+// 2026-12-12, never available on Windows), so that half has nothing to do.
 [[nodiscard]] QSize BoundDisplaySize(
 		QSize size,
 		int limit = kMaxDisplayImageSize) {
@@ -607,8 +592,6 @@ OverlayWidget::OverlayWidget()
 }) {
 	_layerBg->setStyleOverrides(&st::groupCallBox, &st::groupCallLayerBox);
 	_layerBg->setHideByBackgroundClick(true);
-
-	_recognition.setSources(&_recognitionResult, &_staticContent);
 
 	CrashReports::SetAnnotation("OpenGL Renderer", "[not-initialized]");
 
@@ -952,14 +935,6 @@ void OverlayWidget::setupWindow() {
 		} else if ((_w > _widget->width() || _h > _maxUsedHeight)
 				&& (widgetPoint.y() > st::mediaviewHeaderTop)
 				&& QRect(_x, _y, _w, _h).contains(widgetPoint)) {
-		} else if (_showRecognitionResults
-			&& _recognitionResult.success
-			&& !_recognitionResult.items.empty()
-			&& _recognition.positionAt(
-				widgetPoint,
-				finalContentRect(),
-				_rotation,
-				false).item >= 0) {
 		} else if (_windowed) {
 			result |= Flag::Move;
 		}
@@ -1603,8 +1578,6 @@ void OverlayWidget::updateControls() {
 	_drawVisible = _drawButtonEnabled
 		&& !_themePreviewShown
 		&& (_photo || (_document && _document->isImage()));
-	_recognizeVisible = _recognitionResult.success
-		&& !_recognitionResult.items.empty();
 	const auto navRect = [&](int i) {
 		return QRect(
 			width() - st::mediaviewIconSize.width() * i,
@@ -1632,12 +1605,8 @@ void OverlayWidget::updateControls() {
 	_drawNav = navRect(index);
 	_drawNavOver = style::centerrect(_drawNav, overRect);
 	_drawNavIcon = style::centerrect(_drawNav, st::mediaviewDraw);
-	if (_drawVisible) {
-		++index;
-	}
-	_recognizeNav = navRect(index);
-	_recognizeNavOver = style::centerrect(_recognizeNav, overRect);
-	_recognizeNavIcon = style::centerrect(_recognizeNav, st::mediaviewRecognize);
+	// LoogriGram: Recognize, the next slot after Draw, is gone with text
+	// recognition (2026-12-12).
 
 	const auto dNow = QDateTime::currentDateTime();
 	const auto d = [&] {
@@ -2008,24 +1977,16 @@ void OverlayWidget::fillContextMenuActions(
 			[=] { showInFolder(); },
 			&st::mediaMenuIconShowInFolder);
 	}
-	const auto hasRecognitionSelection = _recognition.hasSelection();
-	if (hasRecognitionSelection) {
-		addAction(
-			tr::lng_context_copy_selected(tr::now),
-			[=] { copyRecognitionSelection(); },
-			&st::mediaMenuIconCopy);
-	}
 	// LoogriGram: "Copy" no longer hidden - protected content copies and
-	// saves like any other (the user, 2026-12-10).
-	if (!hasRecognitionSelection) {
-		if ((_document && documentContentShown()) || (_photo && _photoMedia->loaded())) {
-			addAction(
-				((_document && _streamed)
-					? tr::lng_mediaview_copy_frame(tr::now)
-					: tr::lng_mediaview_copy(tr::now)),
-				[=] { copyMedia(); },
-				&st::mediaMenuIconCopy);
-		}
+	// saves like any other (the user, 2026-12-10). No "Copy Selected" of
+	// recognized text in its place: text recognition is gone (2026-12-12).
+	if ((_document && documentContentShown()) || (_photo && _photoMedia->loaded())) {
+		addAction(
+			((_document && _streamed)
+				? tr::lng_mediaview_copy_frame(tr::now)
+				: tr::lng_mediaview_copy(tr::now)),
+			[=] { copyMedia(); },
+			&st::mediaMenuIconCopy);
 	}
 	if ((_photo && _photo->hasAttachedStickers())
 		|| (_document && _document->hasAttachedStickers())) {
@@ -2272,9 +2233,6 @@ bool OverlayWidget::updateControlsAnimation(crl::time now) {
 		+ (_over == Over::Rotate ? _rotateNavOver : _rotateNavIcon)
 		+ (_over == Over::More ? _moreNavOver : _moreNavIcon)
 		+ (_over == Over::Draw ? _drawNavOver : _drawNavIcon)
-		+ (_over == Over::Recognize
-			? _recognizeNavOver
-			: _recognizeNavIcon)
 		+ _headerNav
 		+ _nameNav
 		+ _separatorNav
@@ -3245,18 +3203,6 @@ void OverlayWidget::showMediaOverview() {
 	}
 }
 
-void OverlayWidget::recognize() {
-	_showRecognitionResults = !_showRecognitionResults;
-	if (!_showRecognitionResults) {
-		clearRecognitionSelection();
-	}
-	_recognitionAnimation.start(
-		[=] { update(); },
-		_showRecognitionResults ? 0. : 1.,
-		_showRecognitionResults ? 1. : 0.,
-		st::widgetFadeDuration);
-}
-
 void OverlayWidget::draw() {
 	if (!_session) {
 		return;
@@ -4132,19 +4078,9 @@ void OverlayWidget::displayPhoto(
 	destroyThemePreview();
 
 	_fullScreenVideo = false;
-	const auto photoChanged = (_photo != photo);
 	assignMediaPointer(photo);
 	_rotation = _photo->owner().mediaRotation().get(_photo);
 	_radial.stop();
-	if (photoChanged) {
-		_showRecognitionResults = false;
-		_recognitionResult = {};
-		_recognitionPendingSessionUniqueId = 0;
-		_recognitionPendingPhotoId = 0;
-		_recognitionPendingDocumentId = 0;
-		_recognitionRetryOnLarge = false;
-		clearRecognitionSelection();
-	}
 
 	refreshMediaViewer();
 
@@ -4152,8 +4088,6 @@ void OverlayWidget::displayPhoto(
 	if (_photo->videoCanBePlayed()) {
 		initStreaming();
 	}
-
-	tryStartTextRecognition();
 
 	refreshCaption();
 
@@ -4220,7 +4154,6 @@ void OverlayWidget::displayDocument(
 		const StartStreaming &startStreaming) {
 	_fullScreenVideo = false;
 	_staticContent = QImage();
-	const auto documentChanged = (_document != doc);
 	clearStreaming(_document != doc);
 	destroyThemePreview();
 	assignMediaPointer(doc);
@@ -4230,16 +4163,6 @@ void OverlayWidget::displayDocument(
 		: 0;
 	_themeCloudData = cloud;
 	_radial.stop();
-	if (documentChanged) {
-		_showRecognitionResults = false;
-		_recognitionResult = {};
-		_recognitionPendingSessionUniqueId = 0;
-		_recognitionPendingPhotoId = 0;
-		_recognitionPendingDocumentId = 0;
-		_recognitionRetryOnLarge = false;
-		clearRecognitionSelection();
-	}
-
 
 	refreshMediaViewer();
 	if (_document) {
@@ -4281,8 +4204,6 @@ void OverlayWidget::displayDocument(
 		}
 	}
 	refreshCaption();
-
-	tryStartTextRecognition();
 
 	const auto docGeneric = Layout::DocumentGenericPreview::Create(_document);
 	_docExt = docGeneric.ext;
@@ -5555,114 +5476,6 @@ void OverlayWidget::validatePhotoCurrentImage() {
 	if (_staticContent.isNull()) {
 		_photoMedia->wanted(Data::PhotoSize::Small, fileOrigin());
 	}
-	if (_recognitionRetryOnLarge) {
-		if (const auto image = _photoMedia->image(Data::PhotoSize::Large)
-			; image && !image->original().isNull()) {
-			tryStartTextRecognition();
-		}
-	}
-}
-
-void OverlayWidget::tryStartTextRecognition() {
-	if (!_session
-		|| !Platform::TextRecognition::IsAvailable()) {
-		return;
-	}
-	const auto forPhoto = (_photo != nullptr) && (_photoMedia != nullptr);
-	const auto forDocument = !_photo
-		&& _document
-		&& _document->isImage()
-		&& !_staticContent.isNull();
-	if (!forPhoto && !forDocument) {
-		return;
-	}
-	const auto cache = RecognitionCache();
-	if (!cache) {
-		return;
-	}
-	const auto id = RecognitionId{
-		.sessionUniqueId = _session->uniqueId(),
-		.photoId = forPhoto ? _photo->id : PhotoId(),
-		.documentId = forDocument ? _document->id : DocumentId(),
-	};
-	if (const auto cached = cache->find(id); cached != cache->end()) {
-		_recognitionRetryOnLarge = false;
-		const auto changed = (_recognitionResult.success != cached->second.success)
-			|| (_recognitionResult.items.size() != cached->second.items.size());
-		_recognitionResult = cached->second;
-		if (changed) {
-			updateControls();
-		}
-		return;
-	}
-	if (_recognitionPendingSessionUniqueId == id.sessionUniqueId
-		&& _recognitionPendingPhotoId == id.photoId
-		&& _recognitionPendingDocumentId == id.documentId) {
-		_recognitionRetryOnLarge = false;
-		return;
-	}
-	auto original = QImage();
-	auto recognizeSize = QSize();
-	if (forPhoto) {
-		_photoMedia->wanted(Data::PhotoSize::Large, fileOrigin());
-		if (const auto image = _photoMedia->image(Data::PhotoSize::Large)) {
-			original = image->original();
-		}
-	} else {
-		const auto ratio = style::DevicePixelRatio();
-		const auto percent = style::Scale();
-		const auto target = QSize(
-			(_staticContent.width() * 100) / (ratio * percent),
-			(_staticContent.height() * 100) / (ratio * percent));
-		original = _staticContent;
-		if (!target.isEmpty() && target != original.size()) {
-			recognizeSize = target;
-		}
-	}
-	if (original.isNull()) {
-		_recognitionRetryOnLarge = true;
-		return;
-	}
-	_recognitionRetryOnLarge = false;
-	_recognitionPendingSessionUniqueId = id.sessionUniqueId;
-	_recognitionPendingPhotoId = id.photoId;
-	_recognitionPendingDocumentId = id.documentId;
-	const auto weak = base::make_weak(_widget);
-	crl::async([=] {
-		const auto input = recognizeSize.isEmpty()
-			? original
-			: original.scaled(
-				recognizeSize,
-				Qt::IgnoreAspectRatio,
-				Qt::SmoothTransformation);
-		auto result = Platform::TextRecognition::RecognizeText(input);
-		crl::on_main(weak, [=, result = std::move(result)]() mutable {
-			const auto cache = RecognitionCache();
-			if (!cache) {
-				return;
-			}
-			const auto pendingMatches = (_recognitionPendingSessionUniqueId
-				== id.sessionUniqueId)
-				&& (_recognitionPendingPhotoId == id.photoId)
-				&& (_recognitionPendingDocumentId == id.documentId);
-			if (pendingMatches) {
-				_recognitionPendingSessionUniqueId = 0;
-				_recognitionPendingPhotoId = 0;
-				_recognitionPendingDocumentId = 0;
-			}
-			(*cache)[id] = result;
-			const auto stillSame = _session
-				&& (_session->uniqueId() == id.sessionUniqueId)
-				&& (id.photoId
-					? (_photo && _photo->id == id.photoId)
-					: (_document && _document->id == id.documentId));
-			if (!stillSame) {
-				return;
-			}
-			_recognitionResult = std::move(result);
-			updateControls();
-		});
-	});
 }
 
 Ui::GL::ChosenRenderer OverlayWidget::chooseRenderer(
@@ -6346,12 +6159,8 @@ void OverlayWidget::paintControls(
 			_drawNavOver,
 			_drawNavIcon,
 			st::mediaviewDraw },
-		{
-			Over::Recognize,
-			_recognizeVisible,
-			_recognizeNavOver,
-			_recognizeNavIcon,
-			st::mediaviewRecognize },
+		// LoogriGram: Over::Recognize is gone with text recognition
+		// (2026-12-12); the renderers' kControlsCount is 6.
 	};
 
 	renderer->paintControlsStart();
@@ -6597,9 +6406,7 @@ void OverlayWidget::handleKeyPress(not_null<QKeyEvent*> e) {
 	} else if (e == QKeySequence::Save || e == QKeySequence::SaveAs) {
 		saveAs();
 	} else if (key == Qt::Key_Copy || (key == Qt::Key_C && ctrl)) {
-		if (!copyRecognitionSelection()) {
-			copyMedia();
-		}
+		copyMedia();
 	} else if (key == Qt::Key_Enter
 		|| key == Qt::Key_Return
 		|| key == Qt::Key_Space) {
@@ -7152,7 +6959,6 @@ void OverlayWidget::handleMousePress(
 				|| _over == Over::Save
 				|| _over == Over::Rotate
 				|| _over == Over::Draw
-				|| _over == Over::Recognize
 				|| _over == Over::Icon
 				|| _over == Over::More
 				|| _over == Over::Video) {
@@ -7163,19 +6969,6 @@ void OverlayWidget::handleMousePress(
 					_speedBoostHoldTimer.callOnce(
 						st::mediaviewSpeedBoostHoldDelay);
 				}
-			} else if (const auto at = ((_showRecognitionResults
-					&& _recognitionResult.success
-					&& !_recognitionResult.items.empty())
-					? _recognition.positionAt(
-						position,
-						finalContentRect(),
-						_rotation,
-						false)
-					: RecognitionPosition())
-				; at.item >= 0) {
-				_recognition.start(at);
-				_mStart = position;
-				update();
 			} else if (!_saveMsg.contains(position) || !isSaveMsgShown()) {
 				_pressed = true;
 				_dragging = 0;
@@ -7229,79 +7022,6 @@ void OverlayWidget::snapXY() {
 	accumulate_min(_y, ymax);
 }
 
-auto OverlayWidget::scaledRecognitionRect(QPoint position)
-const -> std::optional<Platform::TextRecognition::RectWithText> {
-	auto contentRect = finalContentRect();
-	if (_rotation) {
-		auto transform = QTransform();
-		const auto center = rect::center(contentRect);
-		transform.translate(center.x(), center.y());
-		transform.rotate(-_rotation);
-		transform.translate(-center.x(), -center.y());
-		contentRect = transform.mapRect(contentRect);
-		position = transform.map(position);
-	}
-	const auto imageSize = _staticContent.size()
-		/ style::DevicePixelRatio();
-	if (imageSize.isEmpty() || !contentRect.contains(position)) {
-		return std::nullopt;
-	}
-	const auto scale = contentRect.width() / float64(imageSize.width());
-	for (const auto &item : _recognitionResult.items) {
-		const auto &rect = item.rect;
-		const auto scaledRect = QRect(
-			contentRect.x() + int(rect.x() * scale),
-			contentRect.y() + int(rect.y() * scale),
-			int(rect.width() * scale),
-			int(rect.height() * scale));
-		if (scaledRect.contains(position)) {
-			return Platform::TextRecognition::RectWithText{
-				.text = item.text,
-				.rect = scaledRect,
-			};
-		}
-	}
-	return std::nullopt;
-}
-
-bool OverlayWidget::recognitionTakesMouse(QPoint position) const {
-	return _showRecognitionResults
-		&& _recognitionResult.success
-		&& !_recognitionResult.items.empty()
-		&& (_recognition.selecting()
-			|| scaledRecognitionRect(position).has_value());
-}
-
-void OverlayWidget::updateRecognitionSelection(QPoint position) {
-	const auto focus = _recognition.positionAt(
-		position,
-		finalContentRect(),
-		_rotation,
-		true);
-	if (_recognition.updateFocus(focus)) {
-		update();
-	}
-}
-
-void OverlayWidget::clearRecognitionSelection() {
-	if (_recognition.clear()) {
-		update();
-	}
-}
-
-bool OverlayWidget::copyRecognitionSelection() {
-	const auto text = _recognition.selectedText();
-	if (text.isEmpty()) {
-		return false;
-	}
-	TextUtilities::SetClipboardText(TextForMimeData::Simple(text));
-	showSaveMsgToastWith(
-		QString(),
-		{ tr::lng_text_copied(tr::now) },
-		1000);
-	return true;
-}
-
 void OverlayWidget::handleMouseMove(QPoint position) {
 	if (_speedBoostFromMouse && !_speedBoostActive) {
 		if (_speedBoostHoldTimer.isActive()) {
@@ -7330,25 +7050,6 @@ void OverlayWidget::handleMouseMove(QPoint position) {
 		&& ((position - _lastAction).manhattanLength()
 			>= st::mediaviewDeltaFromLastAction)) {
 		_lastAction = QPoint(-st::mediaviewDeltaFromLastAction, -st::mediaviewDeltaFromLastAction);
-	}
-	if (_recognition.selecting()) {
-		if (!_recognition.dragged()
-			&& ((position - _mStart).manhattanLength()
-				>= QApplication::startDragDistance())) {
-			_recognition.setDragged(true);
-		}
-		updateRecognitionSelection(position);
-		setCursor(style::cur_text);
-		return;
-	}
-	if (_recognitionResult.success
-		&& !_recognitionResult.items.empty()
-		&& _showRecognitionResults) {
-		if (scaledRecognitionRect(position)) {
-			setCursor(style::cur_text);
-		} else if (!_pressed) {
-			updateCursor();
-		}
 	}
 	if (_pressed) {
 		if (!_dragging
@@ -7384,7 +7085,6 @@ void OverlayWidget::updateOverRect(Over state) {
 	case Over::Icon: update(_docIconRect); break;
 	case Over::Header: update(_headerNav); break;
 	case Over::More: update(_moreNavOver); break;
-	case Over::Recognize: update(_recognizeNavOver); break;
 	}
 }
 
@@ -7468,13 +7168,9 @@ void OverlayWidget::updateOver(QPoint pos) {
 
 	if (_fullScreenVideo) {
 		updateOverState(Over::Video);
-	} else if (_leftNavVisible
-		&& _leftNav.contains(pos)
-		&& !recognitionTakesMouse(pos)) {
+	} else if (_leftNavVisible && _leftNav.contains(pos)) {
 		updateOverState(Over::Left);
-	} else if (_rightNavVisible
-		&& _rightNav.contains(pos)
-		&& !recognitionTakesMouse(pos)) {
+	} else if (_rightNavVisible && _rightNav.contains(pos)) {
 		updateOverState(Over::Right);
 	} else if (_from && _nameNav.contains(pos)) {
 		updateOverState(Over::Name);
@@ -7496,8 +7192,6 @@ void OverlayWidget::updateOver(QPoint pos) {
 		updateOverState(Over::More);
 	} else if (_drawVisible && _drawNav.contains(pos)) {
 		updateOverState(Over::Draw);
-	} else if (_recognizeVisible && _recognizeNav.contains(pos)) {
-		updateOverState(Over::Recognize);
 	} else if (contentShown() && finalContentRect().contains(pos)) {
 		if (_streamed
 			&& _document
@@ -7538,38 +7232,6 @@ void OverlayWidget::handleMouseRelease(
 		return;
 	}
 
-	if (_recognition.selecting()) {
-		_recognition.setSelecting(false);
-		if (_recognition.dragged()) {
-			_recognition.setDragged(false);
-			_over = _down = Over::None;
-			_pressed = false;
-			_dragging = 0;
-			return;
-		}
-		_recognition.setDragged(false);
-		clearRecognitionSelection();
-	}
-
-	if (_recognitionResult.success
-		&& !_dragging
-		&& !_recognitionResult.items.empty()
-		&& _showRecognitionResults
-		&& button == Qt::LeftButton) {
-		if (const auto result = scaledRecognitionRect(position)) {
-			TextUtilities::SetClipboardText(
-				TextForMimeData::Simple(result->text));
-			showSaveMsgToastWith(
-				QString(),
-				{ tr::lng_text_copied(tr::now) },
-				1000);
-			_over = _down = Over::None;
-			_pressed = false;
-			_dragging = 0;
-			return;
-		}
-	}
-
 	if (_over == Over::Name && _down == Over::Name) {
 		if (_from) {
 			if (!_windowed) {
@@ -7594,8 +7256,6 @@ void OverlayWidget::handleMouseRelease(
 		InvokeQueued(_widget, [=] { showDropdown(); });
 	} else if (_over == Over::Draw && _down == Over::Draw) {
 		draw();
-	} else if (_over == Over::Recognize && _down == Over::Recognize) {
-		recognize();
 	} else if (_down == Over::Video) {
 		_speedBoostHoldTimer.cancel();
 		if (_speedBoostActive && _speedBoostFromMouse) {
@@ -7622,9 +7282,7 @@ void OverlayWidget::handleMouseRelease(
 			&& position.y() > st::mediaviewTitleButton.height
 			&& (position - _lastAction).manhattanLength()
 				>= st::mediaviewDeltaFromLastAction) {
-			if (_recognition.hasSelection()) {
-				clearRecognitionSelection();
-			} else if (_themePreviewShown) {
+			if (_themePreviewShown) {
 				if (!_themePreviewRect.contains(position)) {
 					close();
 				}
@@ -7921,16 +7579,9 @@ void OverlayWidget::clearBeforeHide() {
 	_voteButton.destroy();
 	_pollVotersWidget.destroy();
 	_pollUpdateLifetime.destroy();
-	_showRecognitionResults = false;
 }
 
 void OverlayWidget::clearAfterHide() {
-	_recognitionResult = {};
-	_recognitionPendingSessionUniqueId = 0;
-	_recognitionPendingPhotoId = 0;
-	_recognitionPendingDocumentId = 0;
-	_recognitionRetryOnLarge = false;
-	clearRecognitionSelection();
 	_ttlTooltip = nullptr;
 	_ttlBadge = nullptr;
 	_ttlBadgeItem = FullMsgId();

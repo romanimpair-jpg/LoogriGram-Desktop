@@ -423,15 +423,6 @@ void OverlayWidget::RendererGL::paintTransformedVideoFrame(
 
 	toggleBlending(geometry.roundRadius > 0.);
 	paintTransformedContent(program, geometry, false);
-
-	if (_owner->_recognitionResult.success
-		&& !_owner->_recognitionResult.items.empty()) {
-		const auto opacity = _owner->_recognitionAnimation.value(
-			_owner->_showRecognitionResults ? 1. : 0.);
-		if (opacity > 0.) {
-			paintRecognitionOverlay(data.image, geometry, opacity);
-		}
-	}
 }
 
 void OverlayWidget::RendererGL::paintTransformedStaticContent(
@@ -508,16 +499,6 @@ void OverlayWidget::RendererGL::paintTransformedStaticContent(
 		&*program,
 		geometry,
 		fillTransparentBackground);
-
-	if (_owner->_recognitionResult.success
-		&& !_owner->_recognitionResult.items.empty()
-		&& !image.isNull()) {
-		const auto opacity = _owner->_recognitionAnimation.value(
-			_owner->_showRecognitionResults ? 1. : 0.);
-		if (opacity > 0.) {
-			paintRecognitionOverlay(image, geometry, opacity);
-		}
-	}
 }
 
 void OverlayWidget::RendererGL::paintTransformedContent(
@@ -753,7 +734,8 @@ void OverlayWidget::RendererGL::paintControl(
 
 auto OverlayWidget::RendererGL::controlMeta(Over control) const -> Control {
 	// LoogriGram: stories drew their own arrows and a locked save icon, and
-	// had a Share control at index 3; the rest moved up.
+	// had a Share control at index 3; the rest moved up. Recognize, the
+	// last at index 6, is gone with text recognition (2026-12-12).
 	switch (control) {
 	case Over::Left: return { 0, &st::mediaviewLeft };
 	case Over::Right: return { 1, &st::mediaviewRight };
@@ -761,7 +743,6 @@ auto OverlayWidget::RendererGL::controlMeta(Over control) const -> Control {
 	case Over::Rotate: return { 3, &st::mediaviewRotate };
 	case Over::More: return { 4, &st::mediaviewMore };
 	case Over::Draw: return { 5, &st::mediaviewDraw };
-	case Over::Recognize: return { 6, &st::mediaviewRecognize };
 	}
 	Unexpected("Control value in OverlayWidget::RendererGL::ControlIndex.");
 }
@@ -777,7 +758,6 @@ void OverlayWidget::RendererGL::validateControls() {
 		controlMeta(Over::Rotate),
 		controlMeta(Over::More),
 		controlMeta(Over::Draw),
-		controlMeta(Over::Recognize),
 	};
 	auto maxWidth = 0;
 	auto fullHeight = 0;
@@ -1062,114 +1042,6 @@ Rect OverlayWidget::RendererGL::scaleRect(
 		unscaled.y() - addh / 2,
 		unscaled.width() + addw,
 		unscaled.height() + addh);
-}
-
-void OverlayWidget::RendererGL::paintRecognitionOverlay(
-		const QImage &image,
-		ContentGeometry geometry,
-		float64 opacity) {
-	const auto rect = scaleRect(
-		transformRect(geometry.rect),
-		geometry.scale);
-	const auto centerx = rect.x() + rect.width() / 2;
-	const auto centery = rect.y() + rect.height() / 2;
-	const auto radians = float(geometry.rotation * M_PI / 180.);
-	const auto rsin = std::sin(radians);
-	const auto rcos = std::cos(radians);
-	const auto rotated = [&](float x, float y) -> std::array<float, 2> {
-		x -= centerx;
-		y -= centery;
-		return std::array<float, 2>{
-			centerx + (x * rcos + y * rsin),
-			centery + (y * rcos - x * rsin)
-		};
-	};
-
-	const auto scale = rect.width() / float64(image.width());
-	const auto imageTopLeft = QPointF(rect.left(), rect.top());
-
-	_fillProgram->bind();
-	_fillProgram->setUniformValue("viewport", _uniformViewport);
-	_contentBuffer->bind();
-
-	_f->glEnable(GL_STENCIL_TEST);
-	_f->glClear(GL_STENCIL_BUFFER_BIT);
-	_f->glStencilFunc(GL_ALWAYS, 1, 0xFF);
-	_f->glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-	_f->glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-
-	for (const auto &item : _owner->_recognitionResult.items) {
-		const auto &r = item.rect;
-		const auto lightRect = QRectF(
-			imageTopLeft.x() + r.left() * _ifactor * scale,
-			imageTopLeft.y()
-				+ (image.height() - (r.y() + r.height()) * _ifactor) * scale,
-			r.width() * _ifactor * scale,
-			r.height() * _ifactor * scale);
-		const auto tl = rotated(lightRect.left(), lightRect.top());
-		const auto tr = rotated(lightRect.right(), lightRect.top());
-		const auto br = rotated(lightRect.right(), lightRect.bottom());
-		const auto bl = rotated(lightRect.left(), lightRect.bottom());
-		const GLfloat coords[] = {
-			tl[0], tl[1], tr[0], tr[1], br[0], br[1], bl[0], bl[1],
-		};
-		_contentBuffer->write(0, coords, sizeof(coords));
-		FillRectangle(*_f, &*_fillProgram, 0, QColor(255, 255, 255));
-	}
-
-	_f->glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-	_f->glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-	_f->glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-
-	_f->glEnable(GL_BLEND);
-	_f->glBlendFuncSeparate(GL_ZERO, GL_SRC_COLOR, GL_ZERO, GL_ONE);
-
-	const auto tl = rotated(rect.left(), rect.top());
-	const auto tr = rotated(rect.right(), rect.top());
-	const auto br = rotated(rect.right(), rect.bottom());
-	const auto bl = rotated(rect.left(), rect.bottom());
-	const auto dark = int(150 + (255 - 150) * (1. - opacity));
-	const GLfloat darkRect[] = {
-		tl[0], tl[1], tr[0], tr[1], br[0], br[1], bl[0], bl[1],
-	};
-	_contentBuffer->write(0, darkRect, sizeof(darkRect));
-	FillRectangle(*_f, &*_fillProgram, 0, QColor(dark, dark, dark, 255));
-
-	const auto spans = _owner->_recognition.spans();
-	if (!spans.empty()) {
-		_f->glDisable(GL_STENCIL_TEST);
-		_f->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		const auto alpha = int(128 * opacity);
-		for (const auto &span : spans) {
-			const auto band = _owner->_recognition.bandFor(
-				span.item,
-				span.from,
-				span.till);
-			if (band.isEmpty()) {
-				continue;
-			}
-			const auto selRect = QRectF(
-				imageTopLeft.x() + band.left() * _ifactor * scale,
-				imageTopLeft.y()
-					+ (image.height() - (band.y() + band.height()) * _ifactor)
-						* scale,
-				band.width() * _ifactor * scale,
-				band.height() * _ifactor * scale);
-			const auto stl = rotated(selRect.left(), selRect.top());
-			const auto str = rotated(selRect.right(), selRect.top());
-			const auto sbr = rotated(selRect.right(), selRect.bottom());
-			const auto sbl = rotated(selRect.left(), selRect.bottom());
-			const GLfloat selCoords[] = {
-				stl[0], stl[1], str[0], str[1],
-				sbr[0], sbr[1], sbl[0], sbl[1],
-			};
-			_contentBuffer->write(0, selCoords, sizeof(selCoords));
-			FillRectangle(*_f, &*_fillProgram, 0, QColor(48, 128, 255, alpha));
-		}
-	}
-
-	_f->glDisable(GL_BLEND);
-	_f->glDisable(GL_STENCIL_TEST);
 }
 
 } // namespace Media::View

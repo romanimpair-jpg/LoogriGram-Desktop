@@ -261,9 +261,7 @@ PRIVATE
     passport/ui/passport_form_row.h
 
 
-    platform/win/text_recognition_win.h
     platform/platform_file_bookmark.h
-    platform/platform_text_recognition.h
 
     profile/profile_back_button.cpp
     profile/profile_back_button.h

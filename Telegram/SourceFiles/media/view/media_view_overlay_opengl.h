@@ -70,10 +70,6 @@ private:
 	void paintCaption(QRect outer, float64 opacity) override;
 	void paintGroupThumbs(QRect outer, float64 opacity) override;
 	void paintRoundedCorners(int radius) override;
-	void paintRecognitionOverlay(
-		const QImage &image,
-		ContentGeometry geometry,
-		float64 opacity);
 
 	//void invalidate();
 
@@ -146,7 +142,8 @@ private:
 	Ui::GL::Image _groupThumbsImage;
 	Ui::GL::Image _controlsImage;
 
-	static constexpr auto kControlsCount = 7;
+	// LoogriGram: 6 - Recognize, the seventh, is gone (2026-12-12).
+	static constexpr auto kControlsCount = 6;
 	[[nodiscard]] Control controlMeta(Over control) const;
 
 	// Last one is for the over circle image.

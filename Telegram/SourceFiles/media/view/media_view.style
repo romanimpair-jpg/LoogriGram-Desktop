@@ -121,7 +121,6 @@ mediaviewRight: icon {
 mediaviewSave: icon {{ "mediaview/download", mediaviewControlFg }};
 mediaviewRotate: icon {{ "mediaview/rotate", mediaviewControlFg }};
 mediaviewMore: icon {{ "title_menu_dots", mediaviewControlFg }};
-mediaviewRecognize: icon {{ "mediaview/recognize", mediaviewControlFg }};
 mediaviewDraw: icon {{ "mediaview/draw", mediaviewControlFg }};
 
 mediaviewVoteButton: RoundButton(defaultActiveButton) {
