@@ -324,13 +324,12 @@ bool LoadTheme(
 
 		if (!backgroundContent.isEmpty()) {
 			auto check = QBuffer(&backgroundContent);
-			auto reader = QImageReader(&check);
-			// LoogriGram: Route every received SVG decode through the sanitizer
-			// (upstream 38ef4fc342), ported 2026-12-09.
-			if (Images::IsSvgFormat(reader.format())) {
-				LOG(("Theme Error: SVG background is not supported."));
-				return false;
-			}
+			// LoogriGram: Decode images only with allowlisted formats
+			// (upstream 231aa9f527), ported 2026-12-12; it replaces the SVG
+			// check of 38ef4fc342 (2026-12-09) - an SVG is not on the list,
+			// so its size reads empty and the theme is refused below.
+			auto reader = QImageReader(&check, Images::DetectFormat(&check));
+			reader.setAutoDetectImageFormat(false);
 			const auto size = reader.size();
 			if (size.isEmpty()
 				|| (int64(size.width()) * size.height() > kBackgroundSizeLimit)) {

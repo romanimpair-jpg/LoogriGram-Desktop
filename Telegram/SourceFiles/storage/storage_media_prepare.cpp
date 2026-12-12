@@ -91,8 +91,10 @@ bool ValidatePhotoEditorMediaDragData(not_null<const QMimeData*> data) {
 			using namespace Core;
 			const auto file = Platform::File::UrlToLocal(url);
 			const auto info = QFileInfo(file);
+			// LoogriGram: Decode images only with allowlisted formats
+			// (upstream 231aa9f527), ported 2026-12-12; also below.
 			return FileIsImage(file, MimeTypeForFile(info).name())
-				&& QImageReader(file).canRead();
+				&& !Images::DetectFormat(file).isEmpty();
 		}
 	}
 
@@ -163,7 +165,7 @@ MimeDataState ComputeMimeDataState(const QMimeData *data) {
 				const auto mime = MimeTypeForFile(info).name();
 				if (mime == u"image/gif"_q
 					|| !FileIsImage(file, mime)
-					|| !QImageReader(file).canRead()) {
+					|| Images::DetectFormat(file).isEmpty()) {
 					allAreSmallImages = false;
 				}
 			}

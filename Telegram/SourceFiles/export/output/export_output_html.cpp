@@ -4806,10 +4806,10 @@ QByteArray HtmlWriter::Wrap::pushRichVideoMedia(
 	const auto &thumbPath = presentation.thumb.file.relativePath;
 	if (!thumbPath.isEmpty()) {
 		QImageReader reader(basePath + thumbPath);
-		// LoogriGram: Route every received SVG decode through the sanitizer
-		// (upstream 38ef4fc342), ported 2026-12-09.
+		// LoogriGram: Decode images only with allowlisted formats (upstream
+		// 231aa9f527), ported 2026-12-12; it replaces 38ef4fc342's SVG check.
 		if (!reader.canRead()
-			|| Data::IsSvgFormat(reader.format())
+			|| !Data::IsSupportedFormat(reader.format())
 			|| reader.read().isNull()) {
 			presentation.thumb.file.relativePath.clear();
 		}
