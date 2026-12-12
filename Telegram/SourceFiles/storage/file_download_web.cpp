@@ -12,6 +12,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/weak_ptr.h"
 
 #include <QtNetwork/QAuthenticator>
+#include <QtNetwork/QHostAddress>
+#include <QtNetwork/QHostInfo>
+#include <QtNetwork/QNetworkProxy>
 
 namespace {
 
@@ -63,6 +66,66 @@ struct UpdateForLoader {
 			|| scheme == QLatin1String("https"));
 }
 
+// LoogriGram: a web file is fetched only from a public address, checked
+// for the first request and again for every redirect, as Android's
+// isSafeHttpUrl from upstream's 13.4.3 (2026-12-12). Inline bot results,
+// web documents and Mini App downloads name their own URLs, and could
+// otherwise make the app reach this computer or its local network.
+[[nodiscard]] bool IsPublicAddress(QHostAddress address) {
+	auto ipv4 = false;
+	if (const auto value = address.toIPv4Address(&ipv4); ipv4) {
+		address = QHostAddress(value); // IPv4-mapped IPv6 included.
+	}
+	static const auto kLocal = [] {
+		auto result = std::vector<QPair<QHostAddress, int>>();
+		for (const auto subnet : {
+			"0.0.0.0/8",
+			"10.0.0.0/8",
+			"100.64.0.0/10",
+			"127.0.0.0/8",
+			"169.254.0.0/16",
+			"172.16.0.0/12",
+			"192.168.0.0/16",
+			"224.0.0.0/4",
+			"240.0.0.0/4",
+			"::/128",
+			"::1/128",
+			"fc00::/7",
+			"fe80::/10",
+			"fec0::/10",
+			"ff00::/8",
+		}) {
+			result.push_back(
+				QHostAddress::parseSubnet(QString::fromLatin1(subnet)));
+		}
+		return result;
+	}();
+	return !address.isNull()
+		&& ranges::none_of(kLocal, [&](const QPair<QHostAddress, int> &s) {
+			return address.isInSubnet(s);
+		});
+}
+
+[[nodiscard]] bool IsLocalHostName(QString host) {
+	host = host.toLower();
+	if (host.endsWith('.')) {
+		host.chop(1);
+	}
+	return (host == u"localhost"_q) || host.endsWith(u".localhost"_q);
+}
+
+// Through a proxy the proxy resolves the name and connects from its own
+// network, so a name is looked up here only for a direct connection - a
+// lookup would otherwise just tell the local resolver what is fetched.
+// A literal address or localhost is refused either way, since a proxy
+// client running on this computer would connect to it from here.
+[[nodiscard]] bool IsDirectConnection(const QUrl &url) {
+	const auto proxies = QNetworkProxyFactory::proxyForQuery(
+		QNetworkProxyQuery(url));
+	return proxies.isEmpty()
+		|| (proxies.front().type() == QNetworkProxy::NoProxy);
+}
+
 } // namespace
 
 class WebLoadManager final : public base::has_weak_ptr {
@@ -90,6 +153,7 @@ private:
 		int64 ready = 0;
 		int64 total = 0;
 		int redirectsLeft = kMaxHttpRedirects;
+		int checkToken = 0; // The redirect target being checked.
 	};
 
 	// Constructor.
@@ -100,6 +164,7 @@ private:
 	void remove(int id);
 	void resetGeneration();
 	void checkSendNext();
+	void checkAddress(const QUrl &url, Fn<void(bool)> done);
 	void send(const Enqueued &entry);
 	[[nodiscard]] not_null<QNetworkReply*> send(int id, const QString &url);
 	[[nodiscard]] Sent *findSent(int id, not_null<QNetworkReply*> reply);
@@ -113,7 +178,10 @@ private:
 		int id,
 		not_null<QNetworkReply*> reply,
 		QNetworkReply::NetworkError error);
-	void redirect(int id, not_null<QNetworkReply*> reply);
+	void redirected(
+		int id,
+		not_null<QNetworkReply*> reply,
+		const QUrl &url);
 	void notify(
 		int id,
 		not_null<QNetworkReply*> reply,
@@ -146,6 +214,8 @@ private:
 	// Worker thread.
 	std::deque<Enqueued> _queue;
 	std::deque<Enqueued> _previousGeneration;
+	base::flat_map<int, int> _checking; // id -> check token.
+	int _checkToken = 0;
 	base::flat_map<int, Sent> _sent;
 	std::vector<QPointer<QNetworkReply>> _repliesBeingDeleted;
 
@@ -154,10 +224,12 @@ private:
 WebLoadManager::WebLoadManager()
 : _network(std::make_unique<QNetworkAccessManager>())
 , _resetGenerationTimer(&_thread, [=] { resetGeneration(); }) {
-	// Follow redirects in Qt itself (the default in Qt 6, but not in Qt 5),
-	// so that unsafe targets (scheme changes or https -> http downgrades)
-	// are rejected by the HTTP layer, not re-issued by redirect() below.
-	_network->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+	// LoogriGram: Qt follows a redirect only once redirected() allows it:
+	// http(s) only, no https -> http downgrade, at most kMaxHttpRedirects
+	// and a public address. Upstream let Qt follow any redirect that kept
+	// https (NoLessSafeRedirectPolicy); its manual redirect() for a 301 or
+	// 302 status, which no following policy ever lets through, is gone.
+	_network->setRedirectPolicy(QNetworkRequest::UserVerifiedRedirectPolicy);
 	handleNetworkErrors();
 
 	_network->moveToThread(&_thread);
@@ -255,6 +327,9 @@ void WebLoadManager::remove(int id) {
 	_previousGeneration.erase(
 		ranges::remove(_previousGeneration, id, &Enqueued::id),
 		end(_previousGeneration));
+	if (_checking.remove(id)) {
+		checkSendNext();
+	}
 	removeSent(id);
 }
 
@@ -270,7 +345,7 @@ void WebLoadManager::resetGeneration() {
 }
 
 void WebLoadManager::checkSendNext() {
-	if (_sent.size() >= kMaxWebFileQueries
+	if (_sent.size() + _checking.size() >= kMaxWebFileQueries
 		|| (_queue.empty() && _previousGeneration.empty())) {
 		return;
 	}
@@ -281,10 +356,55 @@ void WebLoadManager::checkSendNext() {
 	send(entry);
 }
 
+// Calls done() later, on this thread, never from inside this call.
+void WebLoadManager::checkAddress(const QUrl &url, Fn<void(bool)> done) {
+	const auto host = url.host();
+	const auto later = [=](bool good) {
+		InvokeQueued(_network.get(), [=] { done(good); });
+	};
+	auto literal = QHostAddress();
+	if (host.isEmpty() || IsLocalHostName(host)) {
+		later(false);
+	} else if (literal.setAddress(host)) {
+		later(IsPublicAddress(literal));
+	} else if (!IsDirectConnection(url)) {
+		later(true);
+	} else {
+		QHostInfo::lookupHost(host, _network.get(), [=](
+				const QHostInfo &info) {
+			const auto addresses = info.addresses();
+			done((info.error() == QHostInfo::NoError)
+				&& !addresses.isEmpty()
+				&& std::all_of(
+					addresses.begin(),
+					addresses.end(),
+					IsPublicAddress));
+		});
+	}
+}
+
 void WebLoadManager::send(const Enqueued &entry) {
 	const auto id = entry.id;
 	const auto url = entry.url;
-	_sent.emplace(id, Sent{ url, send(id, url), entry.stream });
+	const auto token = ++_checkToken;
+	_checking[id] = token;
+	checkAddress(QUrl(url), [=](bool good) {
+		const auto i = _checking.find(id);
+		if (i == end(_checking) || i->second != token) {
+			return;
+		}
+		_checking.erase(i);
+		if (!good) {
+			LOG(("Network Error: "
+				"Not a public address in WebLoadManager::send(): '%1'"
+				).arg(url));
+			queueFailedUpdate(id);
+		} else if (!_sent.contains(id)) {
+			_sent.emplace(id, Sent{ url, send(id, url), entry.stream });
+			return;
+		}
+		checkSendNext();
+	});
 }
 
 void WebLoadManager::removeSent(int id) {
@@ -303,11 +423,15 @@ not_null<QNetworkReply*> WebLoadManager::send(int id, const QString &url) {
 	const auto handleError = [=](QNetworkReply::NetworkError error) {
 		failed(id, result, error);
 	};
+	const auto handleRedirect = [=](const QUrl &target) {
+		redirected(id, result, target);
+	};
 	QObject::connect(
 		result,
 		&QNetworkReply::downloadProgress,
 		handleProgress);
 	QObject::connect(result, &QNetworkReply::errorOccurred, handleError);
+	QObject::connect(result, &QNetworkReply::redirected, handleRedirect);
 	return result;
 }
 
@@ -335,9 +459,7 @@ void WebLoadManager::progress(
 	const auto statusCode = reply->attribute(
 		QNetworkRequest::HttpStatusCodeAttribute);
 	const auto status = statusCode.isValid() ? statusCode.toInt() : 200;
-	if (status == 301 || status == 302) {
-		redirect(id, reply);
-	} else if (status != 200 && status != 206 && status != 416) {
+	if (status != 200 && status != 206 && status != 416) {
 		LOG(("Network Error: "
 			"Bad HTTP status received in WebLoadManager::onProgress() %1"
 			).arg(status));
@@ -347,35 +469,44 @@ void WebLoadManager::progress(
 	}
 }
 
-void WebLoadManager::redirect(int id, not_null<QNetworkReply*> reply) {
-	// The cooked LocationHeader value is empty for relative targets,
-	// because Qt parses it into a QUrl only when it carries a scheme.
-	const auto raw = reply->rawHeader("Location");
-	auto url = QUrl(QString::fromUtf8(raw));
-	if (!url.isValid()) {
-		url = QUrl(QString::fromLatin1(raw));
+// LoogriGram: Qt resolves the target and waits for redirectAllowed().
+void WebLoadManager::redirected(
+		int id,
+		not_null<QNetworkReply*> reply,
+		const QUrl &url) {
+	const auto sent = findSent(id, reply);
+	if (!sent) {
+		return;
+	} else if (!IsSupportedWebUrl(url)
+		|| (QUrl(sent->url).scheme() == u"https"_q
+			&& url.scheme() == u"http"_q)) {
+		LOG(("Network Error: "
+			"Bad redirect target in WebLoadManager::redirected() "
+			"for web file loader: %1").arg(url.toString()));
+		failed(id, reply);
+		return;
+	} else if (!sent->redirectsLeft--) {
+		LOG(("Network Error: "
+			"Too many HTTP redirects in WebLoadManager::redirected() "
+			"for web file loader: %1").arg(url.toString()));
+		failed(id, reply);
+		return;
 	}
-
-	if (const auto sent = findSent(id, reply)) {
-		const auto next = reply->url().resolved(url);
-		if (raw.isEmpty() || !IsSupportedWebUrl(next)) {
-			LOG(("Network Error: "
-				"Bad redirect target in WebLoadManager::redirect() "
-				"for web file loader: %1").arg(QString::fromUtf8(raw)));
-			failed(id, reply);
+	const auto token = sent->checkToken = ++_checkToken;
+	checkAddress(url, [=](bool good) {
+		const auto checked = findSent(id, reply);
+		if (!checked || checked->checkToken != token) {
 			return;
-		} else if (!sent->redirectsLeft--) {
+		} else if (!good) {
 			LOG(("Network Error: "
-				"Too many HTTP redirects in onFinished() "
-				"for web file loader: %1").arg(next.toString()));
+				"Not a public address in WebLoadManager::redirected() "
+				"for web file loader: %1").arg(url.toString()));
 			failed(id, reply);
 			return;
 		}
-		const auto target = next.toString();
-		deleteDeferred(reply);
-		sent->url = target;
-		sent->reply = send(id, target);
-	}
+		checked->url = url.toString();
+		reply->redirectAllowed(); // A signal: Qt follows the redirect.
+	});
 }
 
 void WebLoadManager::notify(
@@ -473,6 +604,7 @@ void WebLoadManager::finished(int id, not_null<QNetworkReply*> reply) {
 }
 
 void WebLoadManager::clear() {
+	_checking.clear();
 	for (const auto &[id, sent] : base::take(_sent)) {
 		sent.reply->abort();
 		delete sent.reply;
