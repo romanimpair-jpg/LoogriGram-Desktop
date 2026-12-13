@@ -468,11 +468,22 @@ if customRunCommand:
 # Qt SVG's own renderer; the frozen set has no qtsvg patches, so the Qt
 # stage applies that folder too. Its neighbour c0f9482030 bounds SVG filter
 # memory, which only Qt 6's SVG module has.
+# From 76c76d4 (2026-12-12, the tdesktop side is upstream 43f5a41d66 and
+# a17e3a68a4), libvpx instead of 4f7bfe7's: the same 0001-0013 plus VP8
+# decoder fixes 0014-0017 - mode info and postprocessing state cleared on
+# free, frame buffers reset on free, a key frame required after a resolution
+# change, the MFQE partition map zeroed whole. And ffmpeg/0030, FFmpeg's
+# 921877e766 (H.264 slices overlapping decoded macroblocks are rejected),
+# applied after ffmpeg.patch; it applies to n6.1.7 with offsets only. Not
+# taken from that range: its Opus DRED and FARGAN fixes (our Opus 1.5.2 is
+# built without DRED, OSCE or deep PLC, so those files are not compiled),
+# its HEVC and MOV IAMF fixes (multi-layer HEVC and IAMF arrived after 6.1),
+# and its Qt text and SVG fixes, which are for Qt 6.12.
 stage('patches', """
     git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
-    git checkout 4f7bfe7f831859ab0d7e5955fda39acece29d783 -- libvpx
+    git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
     git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch qtsvg_5.15.19/0001-bound-dash-expansion-per-render.patch
 mac:
     git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
@@ -1239,6 +1250,8 @@ stage('ffmpeg', """
 win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch
+depends:patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
+    git apply ../patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
 
     SET PATH=%THIRDPARTY_DIR%\\msys64\\usr\\bin;%PATH%
     SET CHERE_INVOKING=enabled_from_arguments
