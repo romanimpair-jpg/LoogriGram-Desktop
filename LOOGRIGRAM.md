@@ -246,6 +246,42 @@ markers needs Qt 6.7's marker support), `15914dc8ec` (Qt 6's D3D11),
 `e72f8612f8` (no DRED here), LZ4 1.11 (argument checks, no CVE), and the
 Linux and wallet ones.
 
+**Hardening part 11** (2026-12-12/13, upstream `dev` `8f36519379`..
+`2ace1e8945`, 62 commits, read one by one - a title search had missed
+them). Invisible, `b6faea7a7d`: no time sync or special config around a
+SOCKS5/HTTP proxy (`f89fba6b91`), Mini App write access only when the
+user allows it (`54e2912f1d`), album layouts without empty parts
+(`9b47cc5013`, two of three hunks), streaming use-after-destroy
+(`8ad4324cf4`, `c1d5bd081e`), a conference-invite null dereference
+(`4cc0814d9c`), an export crash (`57934e1f0f`). `130040aef5`: images
+decode only from an allowlist (`231aa9f527`, lib_ui `ccbec5c6` = our
+`1c386fdf`) - PPM, PGM, PBM, XBM and XPM files now show as files.
+`ca7ed833cd`: libvpx's VP8 decoder fixes 0014-0017 and FFmpeg's H.264
+overlapping-slice fix, overlaid from patches `76c76d4` (the patches,
+libvpx and ffmpeg stages rebuild; Qt does not). The two visible ones, at
+the user's call (2026-12-13), `09ab851aeb`: launch warnings are skipped
+only in verified channels (`80f75469e9`), and an extension with a space
+counts as none, so the file opens through "Open with" (`cc3bc6cfa9`).
+Not taken: Opus DRED/FARGAN (not compiled here), FFmpeg's HEVC and IAMF
+fixes (newer than 6.1), Qt 6.12's text and SVG fixes, Hunspell 1.7.6
+(unused on Windows 8+), AV1 in calls (a feature), UI and plain bug fixes,
+and what touches removed code. Declined by the user: `121899bf8e`
+(self-destructing video kept out of the disk cache), and `b22a68565e`'s
+problem stays - with an MTProto-only proxy the updater and web files go
+direct, which the README now says. Found on the way: the content
+protection removal had left `FileSaveForbidden`, which kept Save As and
+automatic saves off for every self-destructing document; gone in
+`ac985e2c1e`. Android's side: Mini App write access (`9ec5ad6df`) and
+FFmpeg's H.264 fix in its prebuilts (`283b6e914`); the rest has no
+Android weakness (tgnet already asks for addresses only without a proxy
+or on a fake-TLS mismatch, libvpx 1.17.0 has the four VP8 fixes, and the
+album layout there is float-based with minimum sizes).
+
+Open, the user's call: a Mini App page still reaches WebView2's own
+geolocation prompt (`lib_webview` denies permissions only for a restricted
+origin, the web proxy); Android refuses page geolocation since
+`6e350cc7f`. Closing it needs a `lib_webview` fork or a script shim.
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
