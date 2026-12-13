@@ -300,9 +300,9 @@ void DocumentMedia::automaticLoad(
 		return;
 	}
 	const auto toCache = _owner->saveToCache();
-	if (!toCache && _owner->forbidsFileSave()) {
-		return;
-	} else if (!toCache && !Core::App().canSaveFileWithoutAskingForPath()) {
+	// LoogriGram: no forbidsFileSave() refusal - self-destructing documents
+	// save like any other (2026-12-13).
+	if (!toCache && !Core::App().canSaveFileWithoutAskingForPath()) {
 		// We need a filename, but we're supposed to ask user for it.
 		// No automatic download in this case.
 		return;

@@ -352,7 +352,7 @@ void Uploader::upload(
 		} else if (!preparing
 			&& !file->content.isEmpty()
 			&& !document->saveToCache()
-			&& !document->forbidsFileSave()
+			// LoogriGram: no forbidsFileSave() exception (2026-12-13).
 			&& !document->useStreamingLoader()
 			&& Core::App().canSaveFileWithoutAskingForPath()) {
 			const auto path = DocumentFileNameForSave(document);

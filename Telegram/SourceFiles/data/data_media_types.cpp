@@ -853,9 +853,9 @@ MediaFile::MediaFile(
 , _spoiler(args.spoiler) {
 	parent->history()->owner().registerDocumentItem(_document, parent);
 
-	if (_ttlSeconds) {
-		_document->setForbidsFileSave();
-	}
+	// LoogriGram: a self-destructing document is not marked unsaveable -
+	// view-once media saves like any other (the user, 2026-12-10); the
+	// FileSaveForbidden flag this set is gone (2026-12-13).
 
 	if (!_emoji.isEmpty()) {
 		if (const auto emoji = Ui::Emoji::Find(_emoji)) {

@@ -81,9 +81,8 @@ void DocumentSaveClickHandler::Save(
 		return;
 	}
 
-	if (data->forbidsFileSave()) {
-		return;
-	}
+	// LoogriGram: no forbidsFileSave() refusal - Save As works for
+	// self-destructing documents too (2026-12-13).
 	auto savename = QString();
 	if (mode == Mode::ToCacheOrFile && data->saveToCache()) {
 		data->save(origin, savename);
