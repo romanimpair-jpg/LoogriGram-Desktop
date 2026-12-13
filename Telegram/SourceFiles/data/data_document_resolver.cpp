@@ -144,10 +144,10 @@ void LaunchWithWarning(
 				lt_extension,
 				rpl::single(tr::bold('.' + extension)),
 				tr::marked);
-	const auto canRemember = isIpReveal || !extension.contains(' ');
-	auto check = !canRemember
-		? rpl::producer<QString>()
-		: isIpReveal
+	// LoogriGram: Treat extensions with spaces as none (upstream
+	// cc3bc6cfa9), ported 2026-12-13 - FileExtension() stops at a space, so
+	// an extension here never has one and "don't ask again" always shows.
+	auto check = isIpReveal
 		? tr::lng_launch_exe_dont_ask()
 		: tr::lng_launch_dont_ask();
 	auto confirm = ((nameType == Core::NameType::Executable)
@@ -204,7 +204,11 @@ bool LauncherWouldWarn(
 		bool isIpReveal,
 		const QString &extension,
 		HistoryItem *item) {
-	if (item && item->history()->peer->isVerified()) {
+	// LoogriGram: Skip launch warnings only in verified broadcast channels
+	// (upstream 80f75469e9), ported 2026-12-13 - a verified group, bot or
+	// user no longer skips them.
+	const auto peer = item ? item->history()->peer.get() : nullptr;
+	if (peer && peer->isBroadcast() && peer->isVerified()) {
 		return false;
 	}
 	return (isIpReveal && settings.ipRevealWarning())

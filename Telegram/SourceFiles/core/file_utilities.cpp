@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/mime_type.h"
 #include "core/version.h"
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
@@ -210,7 +211,13 @@ void OpenWith(const QString &filepath, Fn<void()> fallback) {
 void Launch(const QString &filepath) {
 	crl::on_main([=] {
 		Ui::PreventDelayedActivation();
-		Platform::File::UnsafeLaunch(filepath);
+		// LoogriGram: upstream cc3bc6cfa9, ported 2026-12-13 - a file the
+		// shell sees without an extension goes to "Open with".
+		if (Core::FileExtension(filepath).isEmpty()) {
+			Platform::File::UnsafeShowOpenWith(filepath);
+		} else {
+			Platform::File::UnsafeLaunch(filepath);
+		}
 	});
 }
 

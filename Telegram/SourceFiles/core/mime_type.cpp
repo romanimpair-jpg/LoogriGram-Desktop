@@ -246,8 +246,10 @@ bool CanSendFiles(not_null<const QMimeData*> data) {
 }
 
 QString FileExtension(const QString &filepath) {
+	// LoogriGram: upstream cc3bc6cfa9, ported 2026-12-13 - the Windows shell
+	// sees no extension where one has a space in it.
 	const auto reversed = ranges::views::reverse(filepath);
-	const auto last = ranges::find_first_of(reversed, ".\\/");
+	const auto last = ranges::find_first_of(reversed, ". \\/");
 	if (last == reversed.end() || *last != '.') {
 		return QString();
 	}
