@@ -69,8 +69,10 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - When your proxy turns out to be misconfigured, the app asks whether to disable it instead of disabling it.
 - A bot asking you to pick several chats lists every admin right it would get there before anything is sent.
 - An image larger than 4096 pixels on a side opens in the viewer scaled down to 4096, so zooming in shows less detail than the file has.
-- An SVG file sent in a chat shows as a plain file, with no preview picture, so its content isn't read until you open it.
+- An SVG file sent in a chat shows as a plain file, with no preview picture, so its content isn't read until you open it. So does an image in a rare format (PPM, PGM, PBM, XBM or XPM): pictures are decoded only from the common formats.
 - Pictures and files that a bot or a Mini App points to (inline results and their previews, Mini App downloads) load only from the internet: an address on your own computer or local network is refused, even when a redirect leads there.
+- A Mini App gets permission to message you only when you allow it in the box it opens with. It used to get it when added to the menu, or when a verified bot skipped the box.
+- A file from a verified group, bot or person gets the usual "this file could harm your computer" warning; only verified channels skip it. A file whose extension contains a space, which Windows treats as having none, opens through "Open with".
 
 ## Installing and updating
 
@@ -79,7 +81,7 @@ Security fixes from newer Telegram releases are carried over without the rest of
 
 Your session and settings are stored in a `tdata` folder next to the executable, so **always run it from the same folder**. A copy started from somewhere else starts a fresh, logged-out profile. To update by hand, replace only the `.exe`.
 
-The app checks this repository's releases when it starts and then every hour while it runs, and offers new builds from the main menu. The check is an anonymous request to GitHub and carries nothing about your account. Releases are verified only by GitHub's HTTPS, not by a signature.
+The app checks this repository's releases when it starts and then every hour while it runs, and offers new builds from the main menu. The check is an anonymous request to GitHub and carries nothing about your account. Like pictures that bots point to, it goes through your proxy when that's a SOCKS5 or HTTP proxy; an MTProto proxy can't carry it, so with one it goes directly from your own connection. Releases are verified only by GitHub's HTTPS, not by a signature.
 
 Each time it starts, LoogriGram makes itself the app for `tg://` links, which t.me web pages use to open a chat in the app. If you also have another Telegram app, Windows lists both in its Default apps settings under the TG link type, and whichever you pick there keeps those links.
 
