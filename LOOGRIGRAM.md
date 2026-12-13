@@ -277,10 +277,12 @@ Android weakness (tgnet already asks for addresses only without a proxy
 or on a fake-TLS mismatch, libvpx 1.17.0 has the four VP8 fixes, and the
 album layout there is float-based with minimum sizes).
 
-Open, the user's call: a Mini App page still reaches WebView2's own
-geolocation prompt (`lib_webview` denies permissions only for a restricted
-origin, the web proxy); Android refuses page geolocation since
-`6e350cc7f`. Closing it needs a `lib_webview` fork or a script shim.
+Decided by the user (2026-12-13): a Mini App page asking for geolocation
+is prompted every time - WebView2 shows its own prompt today and may
+remember an Allow (`lib_webview` denies permissions only for a restricted
+origin, the web proxy). Owed with desktop's location half (see "Picking
+or finding a location"): handling the request ourselves needs a
+`lib_webview` fork.
 
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
@@ -579,9 +581,19 @@ All deleted, not gated. Roughly in the order they were done.
   `Spec::dayDependent`, which only the birthday one used. Priorities 1 and
   3 stay unused.
 - **Picking or finding a location** (`680eee9198`, 2026-10-04, parity with
-  Android): the attach menu's and poll answers' "Location" items, the
-  Mapbox web-map picker, Windows geolocation with its reverse geocoding,
-  and venue search. The config's venue bot name is read and dropped, and
+  Android) - **being reversed, owed here** (the user, 2026-12-13): location
+  is to be available on request only, never by default or remembered;
+  Android's removal it copied was ours, not the user's call. Desktop's
+  half, owed: the picker back with an OpenStreetMap map instead of
+  Mapbox, "send my current location" reading Windows' location only on
+  that click (Windows 10 has no per-request prompt, so the rule lives
+  here), no automatic venue search around the user (search around the
+  pin, on a click), and a Mini App page asking for geolocation prompted
+  every time (WebView2's own prompt may remember an Allow; handling the
+  request needs a `lib_webview` fork). Android's step 1 is in its notes
+  ("Location, on request"). As removed: the attach menu's and poll
+  answers' "Location" items, the Mapbox web-map picker, Windows
+  geolocation with its reverse geocoding, and venue search. The config's venue bot name is read and dropped, and
   an empty string written in its place, so the stored format is unchanged.
   Received locations still draw and open maps.google.com.
 - **Telegram's updater** (`DESKTOP_APP_DISABLE_AUTOUPDATE=ON`, which also
