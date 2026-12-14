@@ -2091,17 +2091,18 @@ QByteArray RichHtmlRenderer::renderMap(
 	media.title = "Location";
 	media.classes = "media_location";
 	if (const auto coordinates = RichMapCoordinates(point)) {
-		const auto joined = coordinates->latitude
-			+ ','
-			+ coordinates->longitude;
 		media.status = coordinates->latitude
 			+ ", "
 			+ coordinates->longitude;
-		const auto target = QByteArray("https://maps.google.com/maps?q=")
-			+ joined
-			+ "&ll="
-			+ joined
-			+ "&z=16";
+		// LoogriGram: OpenStreetMap, not Google Maps, as in the app.
+		const auto target = QByteArray("https://www.openstreetmap.org/?mlat=")
+			+ coordinates->latitude
+			+ "&mlon="
+			+ coordinates->longitude
+			+ "#map=16/"
+			+ coordinates->latitude
+			+ '/'
+			+ coordinates->longitude;
 		if (const auto href = SafeHttpHref(target)) {
 			media.link = QString::fromUtf8(*href);
 		}
@@ -5267,13 +5268,16 @@ MediaData HtmlWriter::Wrap::prepareMediaData(
 		if (data.valid) {
 			const auto latitude = NumberToString(data.latitude);
 			const auto longitude = NumberToString(data.longitude);
-			const auto coords = latitude + ',' + longitude;
 			result.status = latitude + ", " + longitude;
-			result.link = "https://maps.google.com/maps?q="
-				+ coords
-				+ "&ll="
-				+ coords
-				+ "&z=16";
+			// LoogriGram: OpenStreetMap, not Google Maps, as in the app.
+			result.link = "https://www.openstreetmap.org/?mlat="
+				+ latitude
+				+ "&mlon="
+				+ longitude
+				+ "#map=16/"
+				+ latitude
+				+ '/'
+				+ longitude;
 		}
 	}, [&](const Venue &data) {
 		result.classes = "media_venue";
@@ -5282,12 +5286,15 @@ MediaData HtmlWriter::Wrap::prepareMediaData(
 		if (data.point.valid) {
 			const auto latitude = NumberToString(data.point.latitude);
 			const auto longitude = NumberToString(data.point.longitude);
-			const auto coords = latitude + ',' + longitude;
-			result.link = "https://maps.google.com/maps?q="
-				+ coords
-				+ "&ll="
-				+ coords
-				+ "&z=16";
+			// LoogriGram: OpenStreetMap, not Google Maps, as in the app.
+			result.link = "https://www.openstreetmap.org/?mlat="
+				+ latitude
+				+ "&mlon="
+				+ longitude
+				+ "#map=16/"
+				+ latitude
+				+ '/'
+				+ longitude;
 		}
 	}, [&](const Game &data) {
 		result.classes = "media_game";

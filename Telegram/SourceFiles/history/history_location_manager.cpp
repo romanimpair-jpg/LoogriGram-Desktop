@@ -32,11 +32,19 @@ void LocationClickHandler::setup() {
 	_text = Url(_point);
 }
 
+// LoogriGram: a received location goes to the default geo: maps app first
+// (Platform::LaunchMaps), as on Android, where the user chose that; when
+// Windows has none, to OpenStreetMap's site with a marker on the point, not
+// to maps.google.com.
 QString LocationClickHandler::Url(const Data::LocationPoint &point) {
-	const auto latlon = point.latAsString() + ',' + point.lonAsString();
-	return u"https://maps.google.com/maps?q="_q
-		+ latlon
-		+ u"&ll="_q
-		+ latlon
-		+ u"&z=16"_q;
+	const auto lat = point.latAsString();
+	const auto lon = point.lonAsString();
+	return u"https://www.openstreetmap.org/?mlat="_q
+		+ lat
+		+ u"&mlon="_q
+		+ lon
+		+ u"#map=16/"_q
+		+ lat
+		+ '/'
+		+ lon;
 }
