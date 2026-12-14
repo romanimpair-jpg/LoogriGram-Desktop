@@ -33,6 +33,14 @@ missing include (`d49ecac6ce`). Released as `gd49ecac` (full build
 47849634718, green); the two runs before it failed on stale precompiled
 headers (see "The build store") and on that include.
 
+**Location on request, 2026-12-14**, both clients (see "Removed": "Mapbox
+and Google Maps; location only on request"): `0d0914c99a` (the picker back
+on OpenStreetMap, located only on a click), `6a25546cfe` (received
+locations to openstreetmap.org instead of Google), `fad13d663b` (bots,
+Mini Apps and their pages ask every time; `lib_webview` from our fork).
+Unbuilt - no compile mode - and written without a compiler: the next full
+build checks them with everything else since `g3a27db1`.
+
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
 both directions, matching Android - `12f173a996` (a free suggestion shows with
@@ -322,6 +330,13 @@ one commit of ours, `fe967fe`, building `1b30b82`'s hashing with Qt 5. The
 forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
+A fifth, **`lib_webview`** (2026-12-14), exists for a change of ours rather
+than upstream's: the user accepted "ask every time" for a Mini App page's
+location knowing it needed one. Branch `loogrigram` = the pinned `71301e3`
+plus `313472c`, which hands WebView2's geolocation permission requests to
+a `PermissionRequestHandler` set on the Window, answers them through a
+deferral and turns `SavesInProfile` off, denying when no handler is set;
+pinned in `fad13d663b`. Like the others it carries no `LoogriGram:` lines.
 
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1, the WebRTC M159
 rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
@@ -580,35 +595,43 @@ All deleted, not gated. Roughly in the order they were done.
   Android `a0e53171`): their spec files are deleted, and so is
   `Spec::dayDependent`, which only the birthday one used. Priorities 1 and
   3 stay unused.
-- **Picking or finding a location** (`680eee9198`, 2026-10-04, parity with
-  Android) - **being reversed, owed here** (the user, 2026-12-13): location
-  is to be available on request only, never by default or remembered;
-  Android's removal it copied was ours, not the user's call. Desktop's
-  half, owed: the picker back with an OpenStreetMap map instead of
-  Mapbox, "send my current location" reading Windows' location only on
-  that click (Windows 10 has no per-request prompt, so the rule lives
-  here), no automatic venue search around the user (search around the
-  pin, on a click), and a Mini App page asking for geolocation prompted
-  every time (WebView2's own prompt may remember an Allow; handling the
-  request needs a `lib_webview` fork). Android's step 1 is in its notes
-  ("Location, on request"). As removed: the attach menu's and poll
-  answers' "Location" items, the Mapbox web-map picker, Windows
-  geolocation with its reverse geocoding, and venue search. The config's venue bot name is read and dropped, and
-  an empty string written in its place, so the stored format is unchanged.
-  Received locations still draw and open maps.google.com. Android's map
-  (its step 2, 2026-12-13/14, its notes' "Location, on request") sets what
-  desktop's should match: OpenStreetMap's standard tiles under the tile
-  policy (exactly tile.openstreetmap.org, User-Agent `LoogriGram/<version>`,
-  the credit always on the map, caching honoured), coordinates instead of
-  any geocoding, venue search only on a click and around the pin, the app's
-  own pin instead of Foursquare's category icons, and poll answers' places
-  back. A received still location goes to a maps app first there (the
-  user's choice), the app's own map only when none answers; desktop's
-  counterpart of that - maps.google.com today - is owed with the picker
-  (an OpenStreetMap link, or desktop's own map). Android's step 3 (the
-  chooser lists the phone's maps apps; Organic Maps and CoMaps hand a
-  point back, others share a place back) has no counterpart here: Windows
-  has no maps apps to hand a pick to.
+- **Mapbox and Google Maps; location only on request** - the picker and
+  geolocation that `680eee9198` (2026-10-04) deleted for parity with
+  Android came back on 2026-12-14 under the user's rule of 2026-12-13
+  (location read only right after the user asks, never by default or
+  remembered; Android's removal it copied was ours, not the user's call):
+  - `0d0914c99a`: the attach menu's and a poll answer's Location items,
+    the picker (ui/controls/location_picker.*, picker_html, picker.qrc),
+    the session's LocationPickers, Api::SendLocation/SendVenue, the config's
+    venue bot and core/current_geo_location, restored by reverting
+    `680eee9198` and `7785ce633d`, then changed: Leaflet 1.9.4 (bundled,
+    hashes in the commit) drawing tile.openstreetmap.org instead of Mapbox
+    GL from api.mapbox.com, no maps token from the app config, no location
+    read on opening (upstream read Windows' location and kept it for the
+    next opening) - the map's locate button asks Windows once on the click,
+    Windows 10 having no prompt of its own - no reverse geocoding (it was
+    Mapbox's geocoding API with the "geo" token; coordinates now), venues
+    only on "Places in this area" or a search, around the pin, with our own
+    pin instead of Foursquare's icons. The page is served from
+    http://desktop-app-resource/, so tiles carry that Referer and WebView2's
+    Edge User-Agent (lib_webview offers no header override on Windows; its
+    dataRequestRedirectHost is not used there). The country table's
+    minLat/minLon hold longitudes (US: -125, 25, ...): Mapbox wanted them
+    first, Leaflet wants latitude first, so DefaultBounds swaps them.
+  - `6a25546cfe`: a received location goes to Windows' default geo: app
+    first (upstream already did), and to openstreetmap.org instead of
+    maps.google.com when there is none; the export's links too.
+  - `fad13d663b`: a bot's location button, a Mini App's
+    web_app_request_location and a Mini App page's navigator.geolocation
+    each ask every time with our box and read Windows once after an Allow;
+    upstream refused the first two outright ("unavailable" / available:
+    false). The page's request needs the lib_webview fork (Our library
+    forks): without a handler a webview is refused geolocation, which is
+    what Instant View, embeds, the web proxy and the picker get.
+  Android's step 3 (the chooser lists the phone's maps apps) has no
+  counterpart here: Windows has no maps apps to hand a pick to. Owed for
+  parity, small: inline bots that want the user's location (bot_inline_geo)
+  still get none here, where Android asks at every search.
 - **Telegram's updater** (`DESKTOP_APP_DISABLE_AUTOUPDATE=ON`, which also
   drops the `Updater.exe` target) and **crash-report uploads**
   (`DESKTOP_APP_DISABLE_CRASH_REPORTS=ON`; Windows still writes a local dump).
