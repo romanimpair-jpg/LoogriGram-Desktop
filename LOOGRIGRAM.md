@@ -595,7 +595,20 @@ All deleted, not gated. Roughly in the order they were done.
   answers' "Location" items, the Mapbox web-map picker, Windows
   geolocation with its reverse geocoding, and venue search. The config's venue bot name is read and dropped, and
   an empty string written in its place, so the stored format is unchanged.
-  Received locations still draw and open maps.google.com.
+  Received locations still draw and open maps.google.com. Android's map
+  (its step 2, 2026-12-13/14, its notes' "Location, on request") sets what
+  desktop's should match: OpenStreetMap's standard tiles under the tile
+  policy (exactly tile.openstreetmap.org, User-Agent `LoogriGram/<version>`,
+  the credit always on the map, caching honoured), coordinates instead of
+  any geocoding, venue search only on a click and around the pin, the app's
+  own pin instead of Foursquare's category icons, and poll answers' places
+  back. A received still location goes to a maps app first there (the
+  user's choice), the app's own map only when none answers; desktop's
+  counterpart of that - maps.google.com today - is owed with the picker
+  (an OpenStreetMap link, or desktop's own map). Android's step 3 (the
+  chooser lists the phone's maps apps; Organic Maps and CoMaps hand a
+  point back, others share a place back) has no counterpart here: Windows
+  has no maps apps to hand a pick to.
 - **Telegram's updater** (`DESKTOP_APP_DISABLE_AUTOUPDATE=ON`, which also
   drops the `Updater.exe` target) and **crash-report uploads**
   (`DESKTOP_APP_DISABLE_CRASH_REPORTS=ON`; Windows still writes a local dump).
