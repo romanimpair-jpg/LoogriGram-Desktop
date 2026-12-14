@@ -84,7 +84,11 @@
 	branch = loogrigram
 [submodule "Telegram/lib_webview"]
 	path = Telegram/lib_webview
-	url = https://github.com/desktop-app/lib_webview.git
+	# LoogriGram: our fork - branch loogrigram is the commit we pinned plus
+	# our geolocation question (asked every time, never saved); see
+	# LOOGRIGRAM.md, "Our library forks".
+	url = https://github.com/romanimpair-jpg/lib_webview.git
+	branch = loogrigram
 [submodule "Telegram/ThirdParty/kimageformats"]
 	path = Telegram/ThirdParty/kimageformats
 	url = https://github.com/KDE/kimageformats.git

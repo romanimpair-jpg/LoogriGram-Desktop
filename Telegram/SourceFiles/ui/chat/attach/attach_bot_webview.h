@@ -124,6 +124,14 @@ public:
 	virtual void botRequestEmojiStatusAccess(
 		Fn<void(bool allowed)> callback) = 0;
 	virtual void botSharePhone(Fn<void(bool shared)> callback) = 0;
+	// LoogriGram: asks the user, every time, and reads the location once -
+	// the point (latitude, longitude) or nothing when refused or not found.
+	virtual void botRequestLocation(
+		Fn<void(std::optional<QPointF> point)> callback) = 0;
+	// LoogriGram: the same question for the page's own geolocation.
+	virtual void botAllowPageLocation(
+		QString origin,
+		Fn<void(bool allowed)> callback) = 0;
 	virtual void botInvokeCustomMethod(CustomMethodRequest request) = 0;
 	virtual void botSetEmojiStatus(SetEmojiStatusRequest request) = 0;
 	virtual void botDownloadFile(DownloadFileRequest request) = 0;
@@ -234,6 +242,8 @@ private:
 	void replyRequestWriteAccess(bool allowed);
 	void requestPhone();
 	void replyRequestPhone(bool shared);
+	void requestLocation();
+	void replyRequestLocation(std::optional<QPointF> point);
 	void invokeCustomMethod(const QJsonObject &args);
 	void replyCustomMethod(QJsonValue requestId, QJsonObject response);
 	void requestClipboardText(const QJsonObject &args);

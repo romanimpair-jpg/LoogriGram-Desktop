@@ -1676,13 +1676,20 @@ bool Panel::createWebview(const Webview::ThemeParams &params) {
 				{ u"error"_q, u"UNSUPPORTED"_q },
 			});
 		} else if (command == "web_app_check_location") {
+			// LoogriGram: location on request (the user, 2026-12-13), as on
+			// Android: asked at every request and kept nowhere, so nothing is
+			// ever already requested or granted. Upstream answered "not
+			// available".
 			postEvent("location_checked", QJsonObject{
-				{ u"available"_q, false },
+				{ u"available"_q, true },
+				{ u"access_requested"_q, false },
 			});
 		} else if (command == "web_app_request_location") {
-			postEvent("location_requested", QJsonObject{
-				{ u"available"_q, false },
-			});
+			requestLocation();
+		} else if (command == "web_app_open_location_settings") {
+			// LoogriGram: no per-bot setting is kept to show; Windows'
+			// own location settings instead.
+			File::OpenUrl(u"ms-settings:privacy-location"_q);
 		} else if (command == "web_app_biometry_get_info") {
 			postEvent("biometry_info_received", QJsonObject{
 				{ u"available"_q, false },
@@ -1769,6 +1776,21 @@ bool Panel::createWebview(const Webview::ThemeParams &params) {
 		return _closeRequested
 			? Webview::DialogResult()
 			: Webview::DefaultDialogHandler(std::move(args));
+	});
+	// LoogriGram: the page's own geolocation is asked every time and never
+	// saved in the WebView2 profile (our lib_webview fork); the delegate
+	// asks the user. Anything else the page asks for that way is refused.
+	raw->setPermissionRequestHandler([=](
+			Webview::PermissionRequest request,
+			Fn<void(bool allowed)> done) {
+		if (_closeRequested
+			|| request.kind != Webview::PermissionKind::Geolocation) {
+			done(false);
+			return;
+		}
+		_delegate->botAllowPageLocation(
+			QString::fromStdString(request.origin),
+			std::move(done));
 	});
 
 	auto initScript = QByteArray(R"(
@@ -2273,6 +2295,43 @@ void Panel::requestPhone() {
 void Panel::replyRequestPhone(bool shared) {
 	postEvent("phone_requested", QJsonObject{
 		{ u"status"_q, shared ? u"sent"_q : u"cancelled"_q }
+	});
+}
+
+void Panel::requestLocation() {
+	if (_inBlockingRequest) {
+		replyRequestLocation(std::nullopt);
+		return;
+	}
+	_inBlockingRequest = true;
+	const auto weak = base::make_weak(this);
+	_delegate->botRequestLocation([=](std::optional<QPointF> point) {
+		if (!weak) {
+			return;
+		}
+		_inBlockingRequest = false;
+		replyRequestLocation(point);
+	});
+}
+
+void Panel::replyRequestLocation(std::optional<QPointF> point) {
+	if (!point) {
+		postEvent("location_requested", QJsonObject{
+			{ u"available"_q, false },
+		});
+		return;
+	}
+	postEvent("location_requested", QJsonObject{
+		{ u"available"_q, true },
+		{ u"latitude"_q, point->x() },
+		{ u"longitude"_q, point->y() },
+		{ u"altitude"_q, QJsonValue() },
+		{ u"course"_q, QJsonValue() },
+		{ u"speed"_q, QJsonValue() },
+		{ u"horizontal_accuracy"_q, QJsonValue() },
+		{ u"vertical_accuracy"_q, QJsonValue() },
+		{ u"course_accuracy"_q, QJsonValue() },
+		{ u"speed_accuracy"_q, QJsonValue() },
 	});
 }
 

@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "api/api_cloud_password.h"
 #include "api/api_send_progress.h"
+#include "api/api_sending.h"
 #include "api/api_suggest_post.h"
 #include "boxes/peers/choose_peer_box.h"
 #include "boxes/peers/create_managed_bot_box.h"
@@ -20,6 +21,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/bot_command.h"
 #include "core/core_cloud_password.h"
 #include "core/click_handler_types.h"
+#include "core/current_geo_location.h"
+#include "core/loogrigram_lang.h"
 #include "data/components/ephemeral_messages.h"
 #include "data/data_changes.h"
 #include "data/data_peer.h"
@@ -365,9 +368,47 @@ void ActivateBotButton(ClickHandlerContext context, BotButtonLookup lookup) {
 	} break;
 
 	case ButtonType::RequestLocation: {
+		// LoogriGram: asked every time, as on Android: Windows is asked for
+		// the location once, right after the user agrees, and nothing keeps
+		// the answer (the user, 2026-12-13). Upstream said location sharing
+		// was unavailable here.
 		HideSingleUseKeyboard(controller, item);
-		controller->show(
-			Ui::MakeInformBox(tr::lng_bot_share_location_unavailable()));
+		const auto itemId = item->fullId();
+		const auto topicRootId = item->topicRootId();
+		const auto history = item->history();
+		const auto name = item->from()->name();
+		const auto weak = base::make_weak(controller);
+		controller->show(Ui::MakeConfirmBox({
+			.text = LoogriGram::Lang::LocationAsk(Ui::Text::Bold(name)),
+			.confirmed = [=] {
+				Core::ResolveCurrentGeoLocation([=](
+						Core::GeoLocation location) {
+					const auto strong = weak.get();
+					if (!strong) {
+						return;
+					} else if (!location.exact()) {
+						strong->showToast(
+							LoogriGram::Lang::MapLocationNotFound());
+						return;
+					}
+					strong->showPeerHistory(
+						history,
+						Window::SectionShow::Way::Forward,
+						ShowAtTheEndMsgId);
+					auto action = Api::SendAction(history);
+					action.clearDraft = false;
+					action.replyTo = {
+						.messageId = itemId,
+						.topicRootId = topicRootId,
+					};
+					Api::SendLocation(
+						action,
+						location.point.x(),
+						location.point.y());
+				});
+			},
+			.confirmText = tr::lng_allow_bot(),
+		}));
 	} break;
 
 	case ButtonType::RequestPhone: {

@@ -27,7 +27,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_panel.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/current_geo_location.h"
 #include "core/local_url_handlers.h"
+#include "core/loogrigram_lang.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h" // TextContext
 #include "data/components/ephemeral_messages.h"
@@ -1688,6 +1690,74 @@ void WebViewInstance::botSharePhone(Fn<void(bool shared)> callback) {
 		_session->user(),
 		action,
 		std::move(callback));
+}
+
+// LoogriGram: a Mini App's location request is asked every time, here, and
+// Windows is asked once after an Allow; nothing keeps the answer (the user,
+// 2026-12-13, as Android's Mini Apps). Closing the box refuses.
+void WebViewInstance::botRequestLocation(
+		Fn<void(std::optional<QPointF> point)> callback) {
+	if (!_panel) {
+		callback(std::nullopt);
+		return;
+	}
+	const auto answered = std::make_shared<bool>(false);
+	const auto finish = [=](std::optional<QPointF> point) {
+		if (!*answered) {
+			*answered = true;
+			callback(point);
+		}
+	};
+	_panel->showBox(Ui::MakeConfirmBox({
+		.text = LoogriGram::Lang::LocationAsk(Ui::Text::Bold(_bot->name())),
+		.confirmed = [=](Fn<void()> close) {
+			*answered = true;
+			close();
+			Core::ResolveCurrentGeoLocation(crl::guard(this, [=](
+					Core::GeoLocation location) {
+				callback(location.exact()
+					? std::make_optional(location.point)
+					: std::nullopt);
+			}));
+		},
+		.cancelled = [=](Fn<void()> close) {
+			finish(std::nullopt);
+			close();
+		},
+		.confirmText = tr::lng_allow_bot(),
+	}));
+}
+
+// LoogriGram: a Mini App page's own geolocation (navigator.geolocation),
+// asked every time; lib_webview keeps the answer out of the profile.
+void WebViewInstance::botAllowPageLocation(
+		QString origin,
+		Fn<void(bool allowed)> callback) {
+	if (!_panel) {
+		callback(false);
+		return;
+	}
+	const auto host = QUrl(origin).host();
+	const auto answered = std::make_shared<bool>(false);
+	const auto finish = [=](bool allowed) {
+		if (!*answered) {
+			*answered = true;
+			callback(allowed);
+		}
+	};
+	_panel->showBox(Ui::MakeConfirmBox({
+		.text = LoogriGram::Lang::PageLocationAsk(
+			Ui::Text::Bold(host.isEmpty() ? origin : host)),
+		.confirmed = [=](Fn<void()> close) {
+			finish(true);
+			close();
+		},
+		.cancelled = [=](Fn<void()> close) {
+			finish(false);
+			close();
+		},
+		.confirmText = tr::lng_allow_bot(),
+	}));
 }
 
 void WebViewInstance::botInvokeCustomMethod(

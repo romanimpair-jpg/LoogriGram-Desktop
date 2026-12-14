@@ -311,6 +311,11 @@ private:
 	void botRequestEmojiStatusAccess(
 		Fn<void(bool allowed)> callback) override;
 	void botSharePhone(Fn<void(bool shared)> callback) override;
+	void botRequestLocation(
+		Fn<void(std::optional<QPointF> point)> callback) override;
+	void botAllowPageLocation(
+		QString origin,
+		Fn<void(bool allowed)> callback) override;
 	void botInvokeCustomMethod(
 		Ui::BotWebView::CustomMethodRequest request) override;
 	void botSendPreparedMessage(
