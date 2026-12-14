@@ -2527,13 +2527,16 @@ object_ptr<Ui::RpWidget> CreatePollBox::setupContent() {
 			std::shared_ptr<PollMediaState> media) {
 		const auto session = &_controller->session();
 		const auto applyGeo = [=](float64 lat, float64 lon) {
-			const auto point = Data::LocationPoint(
-				lat,
-				lon,
-				Data::LocationPoint::NoAccessHash);
+			// LoogriGram: through FromCoordinates, which refuses a point off
+			// the globe - the constructor is private since the hardening's
+			// d45cb7105d, after this code was removed and before it came back.
+			const auto point = Data::LocationPoint::FromCoordinates(lat, lon);
+			if (!point) {
+				return;
+			}
 			auto pollMedia = PollMedia();
 			pollMedia.geo = point;
-			const auto cloudImage = session->data().location(point);
+			const auto cloudImage = session->data().location(*point);
 			auto thumbnail = Ui::MakeGeoThumbnailWithPin(
 				cloudImage,
 				session,
