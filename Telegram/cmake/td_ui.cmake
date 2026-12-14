@@ -51,6 +51,7 @@ set(style_files
     chat_helpers/chat_helpers.style
     chat_helpers/emoji_picker_overlay.style
     history/view/controls/history_view_voice_record_bar.style
+    ui/controls/location_picker.style
     calls/calls.style
     export/view/export.style
     info/info.style
@@ -112,6 +113,8 @@ PRIVATE
     chat_helpers/field_characters_count_manager.cpp
     chat_helpers/field_characters_count_manager.h
 
+    core/current_geo_location.cpp
+    core/current_geo_location.h
     core/file_location.cpp
     core/file_location.h
     core/mime_type.cpp
@@ -261,7 +264,10 @@ PRIVATE
     passport/ui/passport_form_row.h
 
 
+    platform/win/current_geo_location_win.cpp
+    platform/win/current_geo_location_win.h
     platform/platform_file_bookmark.h
+    platform/platform_current_geo_location.h
 
     profile/profile_back_button.cpp
     profile/profile_back_button.h
@@ -581,6 +587,15 @@ PRIVATE
     window/window_slide_animation.h
 
     ui/ui_pch.h
+)
+
+nice_target_sources(td_ui ${res_loc}
+PRIVATE
+    picker_html/leaflet.css
+    picker_html/leaflet.js
+    picker_html/leaflet_license.txt
+    picker_html/picker.css
+    picker_html/picker.js
 )
 
 if (DESKTOP_APP_SPECIAL_TARGET)

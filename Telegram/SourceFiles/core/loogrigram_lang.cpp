@@ -59,6 +59,19 @@ constexpr auto kPrivacyPhoneNobodyFinds = Entry{
 	.en = "Users who add your number to their contacts won't see it on "
 		"Telegram.",
 };
+constexpr auto kMapShowMyLocation = Entry{ .en = "Show my location" };
+constexpr auto kMapLocationNotFound = Entry{
+	.en = "Couldn't find where you are. Check that location is on in "
+		"Windows Settings, under Privacy & security.",
+};
+constexpr auto kLocationAsk = Entry{
+	.en = "%1 wants to know where you are. Share your location this time? "
+		"It is read once, now, and nothing remembers your answer.",
+};
+constexpr auto kPageLocationAsk = Entry{
+	.en = "%1 wants to know where you are. Allow it this time? "
+		"Nothing remembers your answer.",
+};
 
 [[nodiscard]] QString Pick(const Entry &entry, const QString &languageId) {
 	// Nothing is translated yet, so the id is unused. When a locale is added,
@@ -173,6 +186,22 @@ rpl::producer<QString> NewChats() {
 	return Value(kNewChats);
 }
 
+QString MapShowMyLocation() {
+	return Pick(kMapShowMyLocation, ::Lang::GetInstance().id());
+}
+
+QString MapLocationNotFound() {
+	return Pick(kMapLocationNotFound, ::Lang::GetInstance().id());
+}
+
+TextWithEntities LocationAsk(TextWithEntities who) {
+	return Substitute(kLocationAsk, std::move(who));
+}
+
+TextWithEntities PageLocationAsk(TextWithEntities page) {
+	return Substitute(kPageLocationAsk, std::move(page));
+}
+
 rpl::producer<QString> AutoArchiveAbout() {
 	return Value(kAutoArchiveAbout);
 }
@@ -184,7 +213,6 @@ bool KeepCompiledString(const QByteArray &key) {
 	static constexpr auto kBranded = std::array{
 		"lng_bad_photo"sv,
 		"lng_bad_video"sv,
-		"lng_bot_share_location_unavailable"sv,
 		"lng_download_path_default_radio"sv,
 		"lng_error_start_minimized_passcoded"sv,
 		"lng_export_progress"sv,

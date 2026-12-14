@@ -31,7 +31,10 @@ ConfigFields::ConfigFields(Environment environment)
 , reactionDefaultEmoji(ConfigDefaultReactionEmoji())
 , gifSearchUsername(environment == Environment::Test
 	? u"izgifbot"_q
-	: u"gif"_q) {
+	: u"gif"_q)
+, venueSearchUsername(environment == Environment::Test
+	? u"foursquarebot"_q
+	: u"foursquare"_q) {
 }
 
 Config::Config(Environment environment)
@@ -57,7 +60,7 @@ QByteArray Config::serialize() const {
 		+ sizeof(quint64)
 		+ sizeof(qint32)
 		+ Serialize::stringSize(_fields.gifSearchUsername)
-		+ Serialize::stringSize(QString()); // LoogriGram: see below.
+		+ Serialize::stringSize(_fields.venueSearchUsername);
 
 	auto result = QByteArray();
 	result.reserve(size);
@@ -104,9 +107,7 @@ QByteArray Config::serialize() const {
 			<< quint64(_fields.reactionDefaultCustom)
 			<< qint32(_fields.ratingDecay)
 			<< _fields.gifSearchUsername
-			// LoogriGram: the venue search bot's name was stored here. Nothing
-			// searches venues now; an empty string keeps the stored format.
-			<< QString();
+			<< _fields.venueSearchUsername;
 	}
 	return result;
 }
@@ -207,8 +208,7 @@ std::unique_ptr<Config> Config::FromSerialized(const QByteArray &serialized) {
 	}
 	if (!stream.atEnd()) {
 		read(raw->_fields.gifSearchUsername);
-		auto venueSearchUsername = QString(); // LoogriGram: read, unused.
-		read(venueSearchUsername);
+		read(raw->_fields.venueSearchUsername);
 	}
 
 	if (stream.status() != QDataStream::Ok
@@ -284,6 +284,7 @@ void Config::apply(const MTPDconfig &data) {
 		).ratingDecay;
 	}
 	_fields.gifSearchUsername = qs(data.vgif_search_username().value_or_empty());
+	_fields.venueSearchUsername = qs(data.vvenue_search_username().value_or_empty());
 
 	if (data.vdc_options().v.empty()) {
 		LOG(("MTP Error: config with empty dc_options received!"));

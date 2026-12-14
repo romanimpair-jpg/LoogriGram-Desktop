@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/picker">
+    <file alias="picker.css">../../picker_html/picker.css</file>
+    <file alias="picker.js">../../picker_html/picker.js</file>
+    <file alias="leaflet.css">../../picker_html/leaflet.css</file>
+    <file alias="leaflet.js">../../picker_html/leaflet.js</file>
+    <file alias="leaflet_license.txt">../../picker_html/leaflet_license.txt</file>
+  </qresource>
+</RCC>

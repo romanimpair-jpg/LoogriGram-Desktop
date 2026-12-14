@@ -75,6 +75,17 @@ namespace LoogriGram::Lang {
 [[nodiscard]] rpl::producer<QString> NewChats();
 [[nodiscard]] rpl::producer<QString> AutoArchiveAbout();
 
+// Location on request (2026-12-13/14, the user's rule on both clients: read
+// only right after the user asks, never remembered). The map picker's locate
+// button and the toast when Windows can't say where the user is; then what is
+// asked every time something else wants the location - a bot's location
+// button or a Mini App's request (%1 the bot), or a page's own geolocation
+// in a Mini App (%1 its address).
+[[nodiscard]] QString MapShowMyLocation();
+[[nodiscard]] QString MapLocationNotFound();
+[[nodiscard]] TextWithEntities LocationAsk(TextWithEntities who);
+[[nodiscard]] TextWithEntities PageLocationAsk(TextWithEntities page);
+
 // Keys whose compiled text must survive the cloud language pack.
 //
 // Editing lang.strings changes only the compiled default. On startup the
