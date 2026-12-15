@@ -38,8 +38,13 @@ and Google Maps; location only on request"): `0d0914c99a` (the picker back
 on OpenStreetMap, located only on a click), `6a25546cfe` (received
 locations to openstreetmap.org instead of Google), `fad13d663b` (bots,
 Mini Apps and their pages ask every time; `lib_webview` from our fork).
-Unbuilt - no compile mode - and written without a compiler: the next full
-build checks them with everything else since `g3a27db1`.
+Released as `g6820adc` (full build 49379836999, green, 2026-12-14), with
+everything unbuilt since `g3a27db1`: the web-file check, text recognition
+deleted, hardening part 11, self-destructing documents saving. The run
+before it, 49241936469, failed on one object: the poll box's restored point
+built `Data::LocationPoint` directly, whose constructor the hardening's
+`d45cb7105d` had made private since (`6820adc491` goes through
+`FromCoordinates`).
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
