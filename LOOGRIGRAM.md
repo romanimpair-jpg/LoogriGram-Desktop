@@ -632,7 +632,11 @@ All deleted, not gated. Roughly in the order they were done.
     upstream refused the first two outright ("unavailable" / available:
     false). The page's request needs the lib_webview fork (Our library
     forks): without a handler a webview is refused geolocation, which is
-    what Instant View, embeds, the web proxy and the picker get.
+    what Instant View, embeds, the web proxy and the picker get. That is
+    Android's state too (checked 2026-12-16): its WebInstantView sets
+    geolocation off and its article embeds install no prompt handler;
+    only Mini Apps and its in-app browser (BotWebViewContainer) ask, and
+    desktop has no in-app browser - links open in Windows' browser.
   Android's step 3 (the chooser lists the phone's maps apps) has no
   counterpart here: Windows has no maps apps to hand a pick to. Owed for
   parity, small: inline bots that want the user's location (bot_inline_geo)
