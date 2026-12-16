@@ -78,20 +78,12 @@ jobs:
     strategy:
       matrix:
         arch: [x64]
-        # LoogriGram: empty means upstream's default Qt, which on Windows is
-        # Qt 5 - and that is what the official client actually ships. It
-        # matters far beyond the version number: ANGLE is compiled in only
-        # when QT_VERSION < 6 (lib_ui, ui/gl/gl_detection.h), so Qt 5 puts us
-        # on the OpenGL renderer the official build uses, while Qt 6 has no
-        # ANGLE and falls through to QRhi/D3D11.
-        #
-        # This was never a decision. Upstream builds x64 twice, qt: ["", qt6],
-        # and trimming the matrix to one entry kept the wrong one - which put
-        # us alone on a renderer the official Windows build never exercises.
-        # The media viewer's white flash on every open was the first bug that
-        # came of it: it lives in media_view_overlay_rhi.cpp, and the official
-        # client cannot reproduce it because it never runs that file.
-        qt: [""]
+        # LoogriGram: no qt dimension since the move to Qt 6.12.1 (2026-12-16):
+        # Telegram/build/qt_version.py picks it alone, as upstream's does since
+        # dropping Qt 5 (38e42cc143). Until then qt: [""] kept us on Qt 5 and
+        # its ANGLE/OpenGL renderer, the official client's then; it now runs
+        # QRhi/Direct3D 11 - see "Qt 5, not Qt 6" in LOOGRIGRAM.md for the
+        # media viewer's white flash and the test this move waits on.
         generator: ["Ninja Multi-Config"]
 
     env:
@@ -144,7 +136,11 @@ jobs:
       # every precompiled header in the stored tree failed with C1853 ("from
       # a different version of the compiler", run 47796912065). The store
       # records the compiler's own banner now (build_store.py, "cl").
-      OUT_CACHE_SALT: "7"
+      #
+      # LoogriGram: raised to 8 (2026-12-16) for Qt 6.12.1: a tree configured
+      # against Qt 5 must not be restored under Qt 6, as 3 was raised for the
+      # switch the other way.
+      OUT_CACHE_SALT: "8"
 
     defaults:
       run:
@@ -611,7 +607,7 @@ jobs:
         id: libraries
         if: inputs.mode != 'validate'
         run: |
-          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat ${{ inputs.config == 'Debug' && 'skip-release' || '' }} silent ${{ matrix.qt }}
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat ${{ inputs.config == 'Debug' && 'skip-release' || '' }} silent
 
       - name: Read configuration matrix.
         shell: bash
@@ -630,10 +626,6 @@ jobs:
             esac
             echo "Architecture from matrix: $ARCH"
             ARTIFACT_NAME="${ARTIFACT_NAME} ${{ matrix.arch }}"
-          fi
-
-          if [ -n "${{ matrix.qt }}" ]; then
-            ARTIFACT_NAME="${ARTIFACT_NAME} ${{ matrix.qt }}"
           fi
 
           GENERATOR=""
@@ -973,7 +965,6 @@ jobs:
           call configure.bat ^
           %TDESKTOP_BUILD_GENERATOR% ^
           %TDESKTOP_BUILD_ARCH% ^
-          ${{ matrix.qt }} ^
           %TDESKTOP_BUILD_API% ^
           -D CMAKE_CONFIGURATION_TYPES=${{ inputs.config }} ^
           -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^

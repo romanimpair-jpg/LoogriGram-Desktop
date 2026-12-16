@@ -459,15 +459,18 @@ if customRunCommand:
 # repository (2026-12-09), the rest stays at the frozen c2cc44f. From
 # 4f7bfe7, libvpx 0007-0013 for our libvpx 1.14.1: VP9 reference and
 # superframe bounds, VP8 decoder flush, VP8 encoder init clean-up
-# (CVE-2025-5262), multi-resolution bounds, postprocessing allocation. From
-# 8b1791a, the last revision with Qt 5 patches, qtbase 0048-0051: XML
-# recursion in readElementText (CVE-2026-78253) and QDom destruction
-# (CVE-2026-19248), qUncompress allocation, dash expansion per render. Each
-# applies cleanly on the frozen set. Also from 8b1791a (2026-12-10, the
-# tdesktop side is upstream 9e92714446): qtsvg 0001, the same dash bound in
-# Qt SVG's own renderer; the frozen set has no qtsvg patches, so the Qt
-# stage applies that folder too. Its neighbour c0f9482030 bounds SVG filter
-# memory, which only Qt 6's SVG module has.
+# (CVE-2025-5262), multi-resolution bounds, postprocessing allocation.
+# Qt 6.12.1 (2026-12-16, the Qt 6 move): qtbase_6.12.1 and qtsvg_6.12.1
+# whole from 9fe617a, upstream tdesktop's pin - 89 and 5 patches, Qt 6.12's
+# text and SVG security fixes among them - except qtbase_6.12.1/0005, taken
+# from 9750a87: 9fe617a's copy was regenerated on the Windows 7 tree
+# (qt6_windows7) and does not apply to stock Qt 6.12.1, which we build.
+# All 94, in the Qt stage's name order, apply to stock 6.12.1 (28 + 4
+# cleanly, 61 + 1 with offsets; tested 2026-12-16). The frozen c2cc44f has
+# no 6.12.1 folders, so nothing else joins them. Until then this overlaid
+# Qt 5.15.19's qtbase 0048-0051 and qtsvg 0001 from 8b1791a; in Qt 6.12.1
+# 0048 and 0049 are in Qt itself, 0050 presumably too (dropped by 482722d),
+# and 0051 and qtsvg 0001 are qtbase 0067 and qtsvg 0002 here.
 # From 76c76d4 (2026-12-12, the tdesktop side is upstream 43f5a41d66 and
 # a17e3a68a4), libvpx instead of 4f7bfe7's: the same 0001-0013 plus VP8
 # decoder fixes 0014-0017 - mode info and postprocessing state cleared on
@@ -489,7 +492,8 @@ stage('patches', """
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
     git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch ffmpeg/0014-parse-vorbis-extradata-once.patch ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
-    git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch qtsvg_5.15.19/0001-bound-dash-expansion-per-render.patch
+    git checkout 9fe617ab53d7699e9f7d39c6f6f4104b1b48e50b -- qtbase_6.12.1 qtsvg_6.12.1
+    git checkout 9750a8774dc61e734a665b9679d80efc82ee1294 -- qtbase_6.12.1/0005-fix-race-in-windows-timers.patch
 mac:
     git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
     cd qt6_highsierra
@@ -1607,112 +1611,25 @@ release:
     lipo -create Release.arm64/libcrashpad_client.a Release.x86_64/libcrashpad_client.a -output Release/libcrashpad_client.a
 """)
 
-if qt < '6':
-    if win:
-        # LoogriGram: 48bc60bdb1 -> efb528a712 (2026-12-10) for nine fixes in
-        # ANGLE's D3D backend and nothing else - mapped buffers kept alive
-        # through draws, aliased texture copies rejected, staging textures
-        # and readbacks matched (upstream's a8b62c556e, then 6954bc3afe).
-        # Only this stage's key changes, so Qt is not rebuilt.
-        stage('tg_angle', """
-win:
-    git clone https://github.com/desktop-app/tg_angle.git
-    cd tg_angle
-    git checkout efb528a712
-    cmake -B out ^
-        -DTG_ANGLE_SPECIAL_TARGET=%SPECIAL_TARGET% ^
-        -DTG_ANGLE_ZLIB_INCLUDE_PATH=%LIBS_DIR%/zlib
-    cmake --build out --config Debug
-release:
-    cmake --build out --config Release
-""")
-
-    stage('qt_' + qt, """
-    git clone -b v$QT-lts-lgpl https://github.com/qt/qt5.git qt_$QT
-    cd qt_$QT
-    git submodule update --init --recursive --progress qtbase qtimageformats qtsvg
-depends:patches/qtbase_""" + qt + """/*.patch
-depends:patches/qtsvg_""" + qt + """/*.patch
-win:
-    cd qtbase
-    setlocal enabledelayedexpansion
-    for /r %%i in (..\\..\\patches\\qtbase_%QT%\\*) do (
-        git apply %%i -v
-        if errorlevel 1 (
-            echo ERROR: Applying patch %%~nxi failed!
-            exit /b 1
-        )
-    )
-    cd ..
-
-    rem LoogriGram: qtsvg's patches, as upstream 9e92714446 applies them.
-    cd qtsvg
-    for /r %%i in (..\\..\\patches\\qtsvg_%QT%\\*) do (
-        git apply %%i -v
-        if errorlevel 1 (
-            echo ERROR: Applying patch %%~nxi failed!
-            exit /b 1
-        )
-    )
-    cd ..
-
-    SET CONFIGURATIONS=-debug
-release:
-    SET CONFIGURATIONS=-debug-and-release
-win:
-    """ + removeDir('"%LIBS_DIR%\\Qt-' + qt + '"') + """
-    SET ANGLE_DIR=%LIBS_DIR%\\tg_angle
-    SET ANGLE_LIBS_DIR=%ANGLE_DIR%\\out
-    SET MOZJPEG_DIR=%LIBS_DIR%\\mozjpeg
-    SET OPENSSL_DIR=%LIBS_DIR%\\openssl3
-    SET OPENSSL_LIBS_DIR=%OPENSSL_DIR%\\out
-    SET ZLIB_LIBS_DIR=%LIBS_DIR%\\zlib
-    SET WEBP_DIR=%LIBS_DIR%\\libwebp
-    configure -prefix "%LIBS_DIR%\\Qt-%QT%" ^
-        %CONFIGURATIONS% ^
-        -force-debug-info ^
-        -opensource ^
-        -confirm-license ^
-        -static ^
-        -static-runtime ^
-        -opengl es2 -no-angle ^
-        -I "%ANGLE_DIR%\\include" ^
-        -D "KHRONOS_STATIC=" ^
-        -D "DESKTOP_APP_QT_STATIC_ANGLE=" ^
-        QMAKE_LIBS_OPENGL_ES2_DEBUG="%ANGLE_LIBS_DIR%\\Debug\\tg_angle.lib %ZLIB_LIBS_DIR%\\Debug\\libzsd.lib d3d9.lib dxgi.lib dxguid.lib" ^
-        QMAKE_LIBS_OPENGL_ES2_RELEASE="%ANGLE_LIBS_DIR%\\Release\\tg_angle.lib %ZLIB_LIBS_DIR%\\Release\\libzs.lib d3d9.lib dxgi.lib dxguid.lib" ^
-        -egl ^
-        QMAKE_LIBS_EGL_DEBUG="%ANGLE_LIBS_DIR%\\Debug\\tg_angle.lib %ZLIB_LIBS_DIR%\\Debug\\libzsd.lib d3d9.lib dxgi.lib dxguid.lib Gdi32.lib User32.lib" ^
-        QMAKE_LIBS_EGL_RELEASE="%ANGLE_LIBS_DIR%\\Release\\tg_angle.lib %ZLIB_LIBS_DIR%\\Release\\libzs.lib d3d9.lib dxgi.lib dxguid.lib Gdi32.lib User32.lib" ^
-        -openssl-linked ^
-        -I "%OPENSSL_DIR%\\include" ^
-        OPENSSL_LIBS_DEBUG="%OPENSSL_LIBS_DIR%.dbg\\libssl.lib %OPENSSL_LIBS_DIR%.dbg\\libcrypto.lib Ws2_32.lib Gdi32.lib Advapi32.lib Crypt32.lib User32.lib" ^
-        OPENSSL_LIBS_RELEASE="%OPENSSL_LIBS_DIR%\\libssl.lib %OPENSSL_LIBS_DIR%\\libcrypto.lib Ws2_32.lib Gdi32.lib Advapi32.lib Crypt32.lib User32.lib" ^
-        -I "%MOZJPEG_DIR%" ^
-        LIBJPEG_LIBS_DEBUG="%MOZJPEG_DIR%\\Debug\\jpeg-static.lib" ^
-        LIBJPEG_LIBS_RELEASE="%MOZJPEG_DIR%\\Release\\jpeg-static.lib" ^
-        -system-webp ^
-        -I "%WEBP_DIR%\\src" ^
-        -L "%WEBP_DIR%\\out\\release-static\\$X8664\\lib" ^
-        -mp ^
-        -no-feature-netlistmgr ^
-        -nomake examples ^
-        -nomake tests ^
-        -platform win32-msvc
-
-    rem jom -jN occasionally fails to create the shared mkspecs\\modules-inst
-    rem directory due to a race in qmake's mkpath under parallel builds; the
-    rem build is incremental, so simply retrying picks up where it stopped.
-    jom -j%NUMBER_OF_PROCESSORS% || jom -j%NUMBER_OF_PROCESSORS%
-    jom -j%NUMBER_OF_PROCESSORS% install
-""")
-else: # qt > '6'
-    branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '')
-    stage('qt_' + qt, """
+# LoogriGram: Qt 6.12.1 only (2026-12-16; Telegram/build/qt_version.py). The
+# Qt 5.15.19 stage and the tg_angle stage it linked went with Qt 5: Qt 6
+# draws through QRhi/Direct3D 11 here, as the official x64 client does, and
+# cmake/external/qt links dxguid, DXGI, D3D9/11/12 itself for Qt 6, which
+# FFmpeg's Direct3D GUIDs and Qt need - external_angle supplied dxguid only
+# on the Qt 5 branch. The Windows part follows upstream's (2ace1e8945):
+# patches applied in name order for qtbase and qtsvg (qtsvg had no loop or
+# depends line here), and -no-openssl - Qt's own TLS goes through the
+# Schannel plugin, the only one cmake/external/qt links on Windows for Qt 6.
+# Not taken: upstream's ANGLE-only parts (the qt6_windows7 series,
+# -trace no, -feature-egl, CMAKE_PROJECT_QtBase_INCLUDE and
+# DESKTOP_APP_ANGLE_DIR), which restore ANGLE and Windows 7/8 support.
+branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '')
+stage('qt_' + qt, """
     git clone -b """ + branch + """ https://github.com/qt/qt5.git qt_$QT
     cd qt_$QT
     git submodule update --init --recursive --progress qtbase qtimageformats qtshadertools qtsvg
 depends:patches/qtbase_""" + qt + """/*.patch
+depends:patches/qtsvg_""" + qt + """/*.patch
 mac:
     if [ -d "../patches/qt6_highsierra" ]; then
         find "$PWD/../patches/qt6_highsierra" -maxdepth 1 -name "*.patch" -print0 | sort -z | xargs -0 git -C qtbase apply -v
@@ -1754,8 +1671,16 @@ mac:
 win:
     cd qtbase
     setlocal enabledelayedexpansion
-    for /r %%i in (..\\..\\patches\\qtbase_%QT%\\*) do (
-        git apply %%i -v
+    for /f "delims=" %%i in ('dir /b /a-d /on ..\\..\\patches\\qtbase_%QT%\\*.patch') do (
+        git apply "..\\..\\patches\\qtbase_%QT%\\%%i" --ignore-whitespace -v
+        if errorlevel 1 (
+            echo ERROR: Applying patch %%~nxi failed!
+            exit /b 1
+        )
+    )
+    cd ..\\qtsvg
+    for /f "delims=" %%i in ('dir /b /a-d /on ..\\..\\patches\\qtsvg_%QT%\\*.patch') do (
+        git apply "..\\..\\patches\\qtsvg_%QT%\\%%i" --ignore-whitespace -v
         if errorlevel 1 (
             echo ERROR: Applying patch %%~nxi failed!
             exit /b 1
@@ -1772,8 +1697,6 @@ win_asserts:
 win:
     """ + removeDir('"%LIBS_DIR%\\Qt' + qt + '"') + """
     SET MOZJPEG_DIR=%LIBS_DIR%\\mozjpeg
-    SET OPENSSL_DIR=%LIBS_DIR%\\openssl3
-    SET OPENSSL_LIBS_DIR=%OPENSSL_DIR%\\out
     SET ZLIB_LIBS_DIR=%LIBS_DIR%\\zlib
     SET WEBP_DIR=%LIBS_DIR%\\libwebp
     SET LCMS2_DIR=%LIBS_DIR%\\liblcms2
@@ -1786,19 +1709,13 @@ win:
         -static ^
         -static-runtime ^
         -feature-c++20 ^
-        -openssl linked ^
+        -no-openssl ^
         -system-webp ^
         -system-zlib ^
         -system-libjpeg ^
         -platform win32-msvc ^
         -D ZLIB_WINAPI ^
         -- ^
-        -D OPENSSL_FOUND=1 ^
-        -D OPENSSL_INCLUDE_DIR="%OPENSSL_DIR%\\include" ^
-        -D LIB_EAY_DEBUG="%OPENSSL_LIBS_DIR%.dbg\\libcrypto.lib" ^
-        -D SSL_EAY_DEBUG="%OPENSSL_LIBS_DIR%.dbg\\libssl.lib" ^
-        -D LIB_EAY_RELEASE="%OPENSSL_LIBS_DIR%\\libcrypto.lib" ^
-        -D SSL_EAY_RELEASE="%OPENSSL_LIBS_DIR%\\libssl.lib" ^
         -D JPEG_FOUND=1 ^
         -D JPEG_INCLUDE_DIR="%MOZJPEG_DIR%" ^
         -D JPEG_LIBRARY_DEBUG="%MOZJPEG_DIR%\\Debug\\jpeg-static.lib" ^
@@ -1822,6 +1739,7 @@ win:
     cmake --build .
     cmake --install .
 """)
+
 
 # LoogriGram: a9d098a, upstream's last tg_owt before WebRTC M159 (2026-12-09).
 # 21 commits on our 89df288, 18 of them security or trust fixes: SCTP, STUN,
