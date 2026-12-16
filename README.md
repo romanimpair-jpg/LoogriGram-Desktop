@@ -40,6 +40,7 @@ One switch in the main menu, next to Night Mode.
 ### Changed defaults
 
 - **Your location is used only when you ask for it.** The app asks Windows where you are only right after you click something that needs it: the map's locate button, a bot's location button, or a Mini App that asks. Windows 10 has no prompt of its own for this, so LoogriGram does the asking: clicking the map's locate button is your answer, and a bot, a Mini App or a web page inside one gets a question every time. The location is read once and nothing remembers it.
+- **The window is drawn on the GPU**, through Direct3D 11 and Qt 6, as in Telegram's own app since 7.3.2. Experimental settings has "Use Qt RHI renderer" to switch back to drawing on the CPU. Text is drawn by Windows' DirectWrite, so it looks slightly different from earlier builds, and deleting messages plays a short "disintegrate" animation, as on Android.
 - Media auto-download: photos and GIFs only.
 - Muted chats don't count toward the unread badge (folder counters still include them).
 - Notifications for pinned messages are off.
@@ -81,6 +82,8 @@ Security fixes from newer Telegram releases are carried over without the rest of
 
 1. Download `LoogriGram.exe.gz` from the [latest release](https://github.com/romanimpair-jpg/LoogriGram-Desktop/releases/latest) and unpack it (7-Zip or any gzip tool).
 2. Put `LoogriGram.exe` in a folder of its own and run it.
+
+It needs 64-bit Windows 10, version 1809 or later.
 
 Your session and settings are stored in a `tdata` folder next to the executable, so **always run it from the same folder**. A copy started from somewhere else starts a fresh, logged-out profile. To update by hand, replace only the `.exe`.
 

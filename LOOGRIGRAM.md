@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 5**, as the official client ships (see below — this matters) |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1, unbuilt** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -50,6 +50,16 @@ built `Data::LocationPoint` directly, whose constructor the hardening's
 the details): released as `gf18a435` (full build 49787919155, green, first
 try), with the patches, ffmpeg and tg_owt stages rebuilt. Android's
 `g493b0522` carries the same FFmpeg patch set.
+
+**Qt 6.12.1, attempt 1, 2026-12-16** (the user's plan: "try migrating to
+qt 6 on our machine with fixes from upstream. if that doesn't work, we try
+something else to get rid of white flash. if that doesn't work either, we
+just roll back to qt5 and mark the transition as 'not feasable yet'"):
+unbuilt. `d20a8fdb06` (lib_ui fork picks - see "Our library forks"; it
+also carries the six premium shaders' deletion, staged before it by
+mistake and described in `461159a703`), `461159a703` (Qt warnings in
+log.txt), `d1f4a6ce89` (Qt 6.12.1, Qt 5 and tg_angle gone), notes and
+README after. The test and the fallback ladder are in "Qt 5, not Qt 6".
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -349,10 +359,23 @@ a `PermissionRequestHandler` set on the Window, answers them through a
 deferral and turns `SavesInProfile` off, denying when no handler is set;
 pinned in `fad13d663b`. Like the others it carries no `LoogriGram:` lines.
 
+For Qt 6 (2026-12-16), `lib_ui`'s `loogrigram` moved `1c386fdf` ->
+`62684ae5` (pinned in `d20a8fdb06`): `e320b9fa` = upstream `8a8e048b` ("Use
+Qt RHI renderer" visible on Windows Qt 6 builds, where it was on but
+hidden), `ea45b82a` = `bb2bfff3` (no RHI rendering while the device is
+lost), `85ca8c7f` = `18cab49d` (RHI image uploads retried after resource
+creation fails; one conflict, on the `#if` line, whose
+`DESKTOP_APP_DISABLE_PRIVATE_QT_API` guard this branch lacks), and
+`62684ae5`, the Direct3D 11 / Metal / OpenGL half of `b4bbb39f` by hand (a
+software RHI device such as WARP is refused). Not taken: `3f3ddb15`, which
+narrows a crash check (`CrashCheckFirstFrame`) the branch never had, and
+`b4bbb39f`'s Vulkan half, which sits on commits the branch does not have.
+
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
 last - the only way to fix the Qt 5.15 CVEs we can reach
-(CVE-2026-116337, -8168, -16762, -101201).
+(CVE-2026-116337, -8168, -16762, -101201); Qt 6.12.1 fixes all four and is
+being attempted (2026-12-16, "Qt 5, not Qt 6").
 
 ---
 
@@ -1123,6 +1146,22 @@ days. So, since `dd0ea5658d`:
   call; `depends:cache_keys/ffmpeg` on the tg_owt stage now rebuilds it
   (about 27 minutes) whenever FFmpeg changes. Visible: xHE-AAC audio
   plays; damaged files may fail differently.
+- **Qt 5.15.19 -> Qt 6.12.1** (2026-12-16, `d1f4a6ce89`, the user's
+  attempt - see "Qt 5, not Qt 6"), the version upstream pins since 7.5.2.
+  `qt_version.py` picks it alone (no `qt6` argument, no `qt` matrix
+  dimension); the patches stage overlays `qtbase_6.12.1` and
+  `qtsvg_6.12.1` from `9fe617a`, upstream's pin, with `qtbase_6.12.1/0005`
+  from `9750a87` (`9fe617a`'s copy applies only on the Windows 7 tree); all
+  94 apply to stock 6.12.1 in name order (tested: 28+4 clean, 61+1 with
+  offsets). The Qt stage follows upstream's Windows part minus ANGLE:
+  name-ordered patch loops for qtbase and qtsvg, `-no-openssl` (Qt's TLS
+  through the Schannel plugin). The Qt 5 stage, its 5.15.19 overlay
+  (0048-0051, qtsvg 0001 - in Qt 6.12.1 or carried as 0067 and qtsvg 0002)
+  and `tg_angle` are gone: for Qt 6, `cmake/external/qt` links dxguid,
+  DXGI and D3D9/11/12 itself, so nothing needs external_angle.
+  `OUT_CACHE_SALT` 7 -> 8. The first build rebuilds the patches and Qt
+  stages and the whole app; `qt-Release` keeps the Qt 5 folders beside
+  6.12.1 until Qt 6 is proven, so a rollback recompiles only the app.
 - **tg_owt `89df288` -> `a9d098a`** (2026-12-09, `3c6ba7ff72`), on purpose for
   security: upstream's last tg_owt before WebRTC M159, so the same WebRTC
   with 18 security fixes on top. No submodule of it moved.
@@ -1299,6 +1338,46 @@ and the Qt 5 variant is what ships; our trimmed matrix had kept the wrong one.
 **The official client is a fact you can check in ten minutes:** run the
 portable build and read its `log.txt` (`Renderer: [OpenGL] (Window)`, `Using
 DirectX compiler`). All three earlier sessions theorised instead.
+
+**Since 2026-10 the fact changed** (the Qt 6 review, 2026-12-16): upstream
+made Qt 6 the Windows default in 7.3.2 (20 Oct, `0e99c16b26`), deleted
+Qt 5 from its build on 19 Nov (`38e42cc143`), and pins Qt 6.12.1 since
+7.5.2. lib_ui's `use-qt-rhi` defaults on, so the official x64 client
+draws the main window and the media viewer through QRhi/Direct3D 11 - the
+path that flashed for us. Upstream put ANGLE back into Qt 6 for x86/x64
+(the qt6_windows7 series), but only as the fallback and behind an
+experimental "Force ANGLE renderer". No upstream commit names the flash;
+what probably fixes it is `qtbase_6.12.1/0054` (desktop-app/patches
+`0120472`, 15 Oct): a translucent Direct3D top-level window presents
+through DirectComposition and never draws its redirection surface, so
+GDI's fills there showed through alpha - it creates such windows with
+`WS_EX_NOREDIRECTIONBITMAP`. Our viewer is exactly that window
+(`media_view_overlay_widget.cpp:944-945`, translucent; frameless only on
+macOS). It fits all three observations: white on a transparent clear,
+black on a black clear, white on the first open. Inference, not proof.
+
+**Attempt 1 (2026-12-16): Qt 6.12.1 on the RHI route**, no ANGLE, with
+upstream's 6.12.1 patches (0054, 0053, 0056 and the RHI recovery ones
+included) and four lib_ui RHI fixes. The test, on the user's PC, from a
+build that publishes nothing (`mode=build`, `dry_run=true`, its exe in the
+run's artifacts; it keeps its own `tdata` beside it, so it means a second
+login): `log.txt` should show `RHI: Probe backend=D3D11 ... software=no`
+and `QRhi: Surface backend=D3D11`; then at least five launches, each first
+opening a photo from a chat (once a video, once fullscreen), recorded with
+Win+Alt+R at 60 fps and stepped through frame by frame - a one-frame flash
+is easy to miss by eye. The "Viewer Trace" lines (`media_view_overlay_
+widget.cpp:4330`, `:5503`) log the first four frames. The ladder if it
+flashes: (2) Experimental settings, "Use Qt RHI renderer" off (visible on
+Windows since lib_ui `e320b9fa`) - no rebuild, the main window then draws
+on the CPU and the viewer on desktop OpenGL; (3) the ANGLE route -
+qt6_windows7 `1cfa76d`, tg_angle back, cmake_helpers `ff06ba9`/`c90e6a1`
+(a sixth fork), lib_ui `11186e8d`/`1144af9d`/`a0a6b50f` and "Force ANGLE"
+on by default, which puts us off the official path again; (4) roll back to
+Qt 5.15.19 (revert `d1f4a6ce89`; the store still holds the Qt 5 folders,
+saved beside 6.12.1 in `qt-Release`) and record Qt 6 as "not feasible
+yet". Owed after a pass: upstream `db28630f6e` (RHI renderers recover
+after resource creation fails - 11 of its viewer hunks reject against our
+trimmed viewer, text recognition being gone).
 
 ### CI lessons that cost real time
 
