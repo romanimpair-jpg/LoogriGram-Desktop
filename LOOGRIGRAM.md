@@ -276,7 +276,8 @@ the user's call (2026-12-13), `09ab851aeb`: launch warnings are skipped
 only in verified channels (`80f75469e9`), and an extension with a space
 counts as none, so the file opens through "Open with" (`cc3bc6cfa9`).
 Not taken: Opus DRED/FARGAN (not compiled here), FFmpeg's HEVC and IAMF
-fixes (newer than 6.1), Qt 6.12's text and SVG fixes, Hunspell 1.7.6
+fixes (newer than 6.1; taken with FFmpeg n8.1.4, 2026-12-16, see "Frozen
+dependencies"), Qt 6.12's text and SVG fixes, Hunspell 1.7.6
 (unused on Windows 8+), AV1 in calls (a feature), UI and plain bug fixes,
 and what touches removed code. Declined by the user: `121899bf8e`
 (self-destructing video kept out of the disk cache), and `b22a68565e`'s
@@ -343,8 +344,9 @@ a `PermissionRequestHandler` set on the Window, answers them through a
 deferral and turns `SavesInProfile` off, denying when no handler is set;
 pinned in `fad13d663b`. Like the others it carries no `LoogriGram:` lines.
 
-Left for later, each a bigger change, in the user's order: FFmpeg 8.1, the WebRTC M159
-rebase, and Qt 6 last - the only way to fix the Qt 5.15 CVEs we can reach
+Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
+2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
+last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201).
 
 ---
@@ -1087,9 +1089,35 @@ days. So, since `dd0ea5658d`:
   qtbase_5.15.19 0048-0051 from `8b1791a`, the last revision with Qt 5
   patches - not the rest of that revision, which carried unrelated Qt
   changes. Each set was checked to apply to its exact sources, and
-  `ffmpeg.patch` applies unchanged to n6.1.7. `prepare.py` has no
-  cross-stage dependencies: tg_owt is not rebuilt, and relies on OpenSSL
-  keeping 3.x ABI-compatible, as upstream did.
+  `ffmpeg.patch` applies unchanged to n6.1.7. `prepare.py` had no
+  cross-stage dependencies then: tg_owt was not rebuilt, and relied on
+  OpenSSL keeping 3.x ABI-compatible, as upstream did. Since FFmpeg
+  n8.1.4 (below) tg_owt depends on the ffmpeg stage's key.
+- **FFmpeg n6.1.7 -> n8.1.4** (2026-12-16, the user's call; the version
+  Android's prebuilts and upstream tdesktop ship), pinned to `b591b1fc`.
+  The app's calls need no change - nothing 8.1 removed is used, the
+  write-callback const and `swr_convert` signatures already compile both
+  ways - and upstream's own move changed only build files. The patches
+  stage overlays from `76c76d4` the five FFmpeg fixes no release has yet,
+  the same set Android applies: 0002 (MOV pssh in linear time), 0014
+  (Vorbis extradata once, CVE-2026-125224), 0028 (HEVC slices of a
+  non-current picture), 0029 (MOV IAMF index copy) and 0030 (H.264
+  overlapping slices); not 0018, an ARM configure change that conflicts
+  with the frozen `ffmpeg.patch`. Configure gets `--disable-iamf
+  --disable-d3d12va` through `ARCH_PARAM` (the frozen script's only way in;
+  it is unquoted there and x64 sets no `--arch`), which keeps 6.1.7's
+  feature set: 8.1 switches IAMF on by default and pulls it into the MOV
+  demuxer, and adds D3D12VA to the hardware autodetect. Two traps the move
+  carries, both handled in the same commit: **8.1's MSVC build names the
+  libraries `avcodec.lib` etc.** (FFmpeg `8eca3fa619`) while the pinned
+  cmake_helpers links `libavcodec.a` - the stage renames the six back
+  (upstream changed cmake_helpers instead, `6ba41de7`, a pin we do not
+  take); and **tg_owt compiles its H.264 decoder against these headers**
+  while its key ignored them - `AVFrame`'s layout changed, so a stale
+  tg_owt would link cleanly and write at 6.1's offsets in every H.264
+  call; `depends:cache_keys/ffmpeg` on the tg_owt stage now rebuilds it
+  (about 27 minutes) whenever FFmpeg changes. Visible: xHE-AAC audio
+  plays; damaged files may fail differently.
 - **tg_owt `89df288` -> `a9d098a`** (2026-12-09, `3c6ba7ff72`), on purpose for
   security: upstream's last tg_owt before WebRTC M159, so the same WebRTC
   with 18 security fixes on top. No submodule of it moved.

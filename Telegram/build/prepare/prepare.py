@@ -474,16 +474,21 @@ if customRunCommand:
 # free, frame buffers reset on free, a key frame required after a resolution
 # change, the MFQE partition map zeroed whole. And ffmpeg/0030, FFmpeg's
 # 921877e766 (H.264 slices overlapping decoded macroblocks are rejected),
-# applied after ffmpeg.patch; it applies to n6.1.7 with offsets only. Not
-# taken from that range: its Opus DRED and FARGAN fixes (our Opus 1.5.2 is
-# built without DRED, OSCE or deep PLC, so those files are not compiled),
-# its HEVC and MOV IAMF fixes (multi-layer HEVC and IAMF arrived after 6.1),
-# and its Qt text and SVG fixes, which are for Qt 6.12.
+# applied after ffmpeg.patch. Not taken from that range: its Opus DRED and
+# FARGAN fixes (our Opus 1.5.2 is built without DRED, OSCE or deep PLC, so
+# those files are not compiled) and its Qt text and SVG fixes, which are for
+# Qt 6.12. Since the move to FFmpeg n8.1.4 (2026-12-16) also its other four
+# FFmpeg fixes, none in any FFmpeg release yet: ffmpeg/0002 (MOV pssh side
+# data appended in linear time), 0014 (Vorbis extradata parsed once,
+# CVE-2026-125224), 0028 (HEVC slices of a non-current picture rejected) and
+# 0029 (the MOV IAMF substream index copy sized by its entry count; IAMF is
+# configured out, the patch is kept so both clients carry one set). Its 0018
+# is an ARM-only configure change and conflicts with the frozen ffmpeg.patch.
 stage('patches', """
     git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
-    git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
+    git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch ffmpeg/0014-parse-vorbis-extradata-once.patch ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
     git checkout 8b1791a08893e84bc94b3d4ae274747d25852dab -- qtbase_5.15.19/0048-avoid-recursion-in-read-element-text.patch qtbase_5.15.19/0049-avoid-recursion-in-dom-node-destruction.patch qtbase_5.15.19/0050-limit-quncompress-size-hint.patch qtbase_5.15.19/0051-bound-dash-expansion-per-render.patch qtsvg_5.15.19/0001-bound-dash-expansion-per-render.patch
 mac:
     git clone https://github.com/desktop-app/qt6_highsierra_patches.git qt6_highsierra
@@ -1241,15 +1246,37 @@ stage('regex', """
     git clone -b boost-1.83.0 https://github.com/boostorg/regex.git
 """)
 
-# LoogriGram: n6.1.7 (2026-12-09), the same branch: 673 fuzzing and security
-# fixes since n6.1.6, about 109 of them in decoders and demuxers we build. The
-# frozen ffmpeg.patch applies to it unchanged. Upstream moved to 8.1 instead.
+# LoogriGram: n8.1.4 (2026-12-16, the user's choice), pinned to its commit as
+# upstream does - the version Android's prebuilts and upstream tdesktop ship;
+# it was n6.1.7 (2026-12-09). The app's FFmpeg calls need no change: none of
+# what 8.1 removed is used. The frozen ffmpeg.patch (ARM-only hunks) applies
+# with offsets; the patches stage's five fixes go on after it.
+# Three things 8.1 needs here, each with the move:
+# - its MSVC build names the libraries avcodec.lib and so on (FFmpeg
+#   8eca3fa619), while our pinned cmake_helpers links libavcodec.a; the six
+#   are renamed back after the build (upstream changed cmake_helpers in
+#   6ba41de7, which we do not pin);
+# - IAMF, new since 7.0, is switched on by default and pulled into the MOV
+#   demuxer, and D3D12VA joins the hardware autodetect list: both off, which
+#   keeps 6.1.7's feature set. ARCH_PARAM is the frozen build script's only
+#   way to add configure options (it is unquoted there; x64 has no --arch);
+# - tg_owt compiles against these headers and AVFrame's layout changed, so
+#   tg_owt depends on this stage's key (see there).
 stage('ffmpeg', """
-    git clone -b n6.1.7 https://github.com/FFmpeg/FFmpeg.git ffmpeg
+    git clone -b n8.1.4 https://github.com/FFmpeg/FFmpeg.git ffmpeg
     cd ffmpeg
+    git checkout b591b1fc0f69af869a2462963b96ef8aeeb456b6
 win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch
+depends:patches/ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch
+    git apply ../patches/ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch
+depends:patches/ffmpeg/0014-parse-vorbis-extradata-once.patch
+    git apply ../patches/ffmpeg/0014-parse-vorbis-extradata-once.patch
+depends:patches/ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch
+    git apply ../patches/ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch
+depends:patches/ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch
+    git apply ../patches/ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch
 depends:patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
     git apply ../patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
 
@@ -1257,12 +1284,18 @@ depends:patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.p
     SET CHERE_INVOKING=enabled_from_arguments
     SET MSYS2_PATH_TYPE=inherit
 
-    SET "ARCH_PARAM="
+    SET "ARCH_PARAM=--disable-iamf --disable-d3d12va"
 winarm:
     SET "ARCH_PARAM=--arch=aarch64"
 win:
 depends:patches/build_ffmpeg_win.sh
     bash --login ../patches/build_ffmpeg_win.sh
+    move /Y libavfilter\\avfilter.lib libavfilter\\libavfilter.a
+    move /Y libavformat\\avformat.lib libavformat\\libavformat.a
+    move /Y libavcodec\\avcodec.lib libavcodec\\libavcodec.a
+    move /Y libswresample\\swresample.lib libswresample\\libswresample.a
+    move /Y libswscale\\swscale.lib libswscale\\libswscale.a
+    move /Y libavutil\\avutil.lib libavutil\\libavutil.a
 mac:
     export PKG_CONFIG_PATH=$USED_PREFIX/lib/pkgconfig
 
@@ -1796,11 +1829,17 @@ win:
 # empty ssrc groups, zeroed 10-bit buffers, refreshed root certificates (no
 # longer built in) and the eMudhra distrust. Nothing tgcalls calls changed.
 # Android's WebRTC got the same fixes, applied by hand.
+# It compiles its H.264 decoder against the ffmpeg stage's headers, and its
+# key did not change with them: since FFmpeg n8.1.4 (2026-12-16), whose
+# AVFrame layout differs from 6.1's, it depends on that stage's key, as
+# upstream's does on opus's - a stale tg_owt would link cleanly and then
+# write AVFrame fields at 6.1's offsets in every H.264 call.
 stage('tg_owt', """
     git clone https://github.com/desktop-app/tg_owt.git
     cd tg_owt
     git checkout a9d098a8f126dff818889d56f4241d7d2aaac9c1
     git submodule update --init --recursive
+depends:cache_keys/ffmpeg
 win:
     SET MOZJPEG_PATH=$LIBS_DIR/mozjpeg
     SET OPUS_PATH=$USED_PREFIX/include/opus
