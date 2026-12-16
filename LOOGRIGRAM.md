@@ -46,6 +46,11 @@ built `Data::LocationPoint` directly, whose constructor the hardening's
 `d45cb7105d` had made private since (`6820adc491` goes through
 `FromCoordinates`).
 
+**FFmpeg n8.1.4, 2026-12-16** (`7e5d9e16da`; "Frozen dependencies" has
+the details): unbuilt. Its first full build rebuilds the patches, ffmpeg
+and tg_owt stages and the app's FFmpeg users; a red one most likely fails
+at the link.
+
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
 both directions, matching Android - `12f173a996` (a free suggestion shows with
