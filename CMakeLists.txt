@@ -63,4 +63,15 @@ set(desktop_app_skip_libs
 )
 
 add_subdirectory(cmake)
+
+# LoogriGram: Qt 6.12 on Windows needs three system libraries that our pinned
+# cmake_helpers (428f37a, from the Qt 5 days) does not link: Mscms (the
+# platform plugin reads each monitor's colour profile; full build 50010000296
+# stopped on its four LNK2019s), Comctl32 and uiautomationcore. Upstream added
+# them in cmake_helpers ead3dbc5, fe0ec79f and 22ecba98; they go on the Qt
+# target here rather than through a fork of cmake_helpers.
+if (WIN32)
+    target_link_libraries(external_qt INTERFACE Mscms Comctl32 uiautomationcore)
+endif()
+
 add_subdirectory(Telegram)
