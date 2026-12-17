@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1, unbuilt** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -59,7 +59,11 @@ unbuilt. `d20a8fdb06` (lib_ui fork picks - see "Our library forks"; it
 also carries the six premium shaders' deletion, staged before it by
 mistake and described in `461159a703`), `461159a703` (Qt warnings in
 log.txt), `d1f4a6ce89` (Qt 6.12.1, Qt 5 and tg_angle gone), notes and
-README after. The test and the fallback ladder are in "Qt 5, not Qt 6".
+README after; `f1f350e9e2` links Mscms, Comctl32 and uiautomationcore
+(test build 50010000296 died linking the codegen tools on Mscms). Test
+build 50014400295 (dry run) green on its first compile of our Qt 6 code,
+and **no white flash** in the user's test (2026-12-17). The test and the
+fallback ladder are in "Qt 5, not Qt 6".
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -1375,7 +1379,18 @@ qt6_windows7 `1cfa76d`, tg_angle back, cmake_helpers `ff06ba9`/`c90e6a1`
 on by default, which puts us off the official path again; (4) roll back to
 Qt 5.15.19 (revert `d1f4a6ce89`; the store still holds the Qt 5 folders,
 saved beside 6.12.1 in `qt-Release`) and record Qt 6 as "not feasible
-yet". Owed after a pass: upstream `db28630f6e` (RHI renderers recover
+yet". **Result, 2026-12-17: passed.** Test build 50014400295 (`f1f350e9e2`,
+dry run) on the user's PC, NVIDIA RTX 3080: `RHI: Probe backend=D3D11
+device=NVIDIA GeForce RTX 3080 software=no`, `Renderer: [QRhi] (Window)`;
+the viewer opened several times through RHI (`Viewer Trace: rhi render`,
+opaque from its first paint) and the user saw no white flash, so the
+ladder stopped at step 1. The log also shows Qt's `Failed to create a
+precise timer ... downgrading to a coarse one` (multimedia timers refused;
+upstream's 0005 timer patch, identical to ours, kills them later, which
+can reach Windows' per-process limit - upstream ships the same, harmless)
+and one `QObject::connect(QWindow, Unknown): invalid nullptr parameter` at
+startup (Qt warnings reach log.txt only since `461159a703`, so whether it
+is new is unknown). Owed after a pass: upstream `db28630f6e` (RHI renderers recover
 after resource creation fails - 11 of its viewer hunks reject against our
 trimmed viewer, text recognition being gone).
 
