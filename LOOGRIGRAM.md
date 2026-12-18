@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -55,7 +55,8 @@ try), with the patches, ffmpeg and tg_owt stages rebuilt. Android's
 qt 6 on our machine with fixes from upstream. if that doesn't work, we try
 something else to get rid of white flash. if that doesn't work either, we
 just roll back to qt5 and mark the transition as 'not feasable yet'"):
-unbuilt. `d20a8fdb06` (lib_ui fork picks - see "Our library forks"; it
+released as `g515799d` (full build 50121147985, green, 2026-12-17, head
+`515799d13d`). `d20a8fdb06` (lib_ui fork picks - see "Our library forks"; it
 also carries the six premium shaders' deletion, staged before it by
 mistake and described in `461159a703`), `461159a703` (Qt warnings in
 log.txt), `d1f4a6ce89` (Qt 6.12.1, Qt 5 and tg_angle gone), notes and
@@ -378,8 +379,8 @@ narrows a crash check (`CrashCheckFirstFrame`) the branch never had, and
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
 last - the only way to fix the Qt 5.15 CVEs we can reach
-(CVE-2026-116337, -8168, -16762, -101201); Qt 6.12.1 fixes all four and is
-being attempted (2026-12-16, "Qt 5, not Qt 6").
+(CVE-2026-116337, -8168, -16762, -101201); Qt 6.12.1 fixes all four and
+shipped in `g515799d` (2026-12-17, "Qt 5, not Qt 6").
 
 ---
 
@@ -1151,7 +1152,7 @@ days. So, since `dd0ea5658d`:
   (about 27 minutes) whenever FFmpeg changes. Visible: xHE-AAC audio
   plays; damaged files may fail differently.
 - **Qt 5.15.19 -> Qt 6.12.1** (2026-12-16, `d1f4a6ce89`, the user's
-  attempt - see "Qt 5, not Qt 6"), the version upstream pins since 7.5.2.
+  attempt, released as `g515799d` - see "Qt 5, not Qt 6"), the version upstream pins since 7.5.2.
   `qt_version.py` picks it alone (no `qt6` argument, no `qt` matrix
   dimension); the patches stage overlays `qtbase_6.12.1` and
   `qtsvg_6.12.1` from `9fe617a`, upstream's pin, with `qtbase_6.12.1/0005`
@@ -1384,7 +1385,8 @@ dry run) on the user's PC, NVIDIA RTX 3080: `RHI: Probe backend=D3D11
 device=NVIDIA GeForce RTX 3080 software=no`, `Renderer: [QRhi] (Window)`;
 the viewer opened several times through RHI (`Viewer Trace: rhi render`,
 opaque from its first paint) and the user saw no white flash, so the
-ladder stopped at step 1. The log also shows Qt's `Failed to create a
+ladder stopped at step 1 and Qt 6 shipped: `g515799d` (full build
+50121147985, green, 2026-12-17). The log also shows Qt's `Failed to create a
 precise timer ... downgrading to a coarse one` (multimedia timers refused;
 upstream's 0005 timer patch, identical to ours, kills them later, which
 can reach Windows' per-process limit - upstream ships the same, harmless)
