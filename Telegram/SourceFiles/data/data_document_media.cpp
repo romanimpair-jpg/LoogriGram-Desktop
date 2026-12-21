@@ -506,8 +506,10 @@ void DocumentMedia::ReadOrGenerateThumbnail(
 	const auto active = document->activeMediaView();
 	const auto got = [=](QByteArray value) {
 		if (value.isEmpty()) {
-			const auto bytes = active ? active->bytes() : QByteArray();
 			crl::on_main(guard, [=] {
+				// LoogriGram: Read the bytes on the main thread, which may
+				// replace them (upstream c066288360), ported 2026-12-21.
+				const auto bytes = active ? active->bytes() : QByteArray();
 				GenerateGoodThumbnail(document, bytes);
 			});
 		} else if (active) {

@@ -286,6 +286,12 @@ void EditCaptionBox::StartMediaReplace(
 		return;
 	}
 	const auto show = [=](Ui::PreparedList &&list) mutable {
+		// LoogriGram: Drop a replacement chosen after the message was
+		// deleted (upstream 773d906efa), ported 2026-12-21.
+		const auto item = session->data().message(itemId);
+		if (!item || !item->allowsEditMedia()) {
+			return;
+		}
 		controller->show(Box<EditCaptionBox>(
 			controller,
 			item,
@@ -819,16 +825,22 @@ void EditCaptionBox::renameCurrentFile() {
 	}
 	const auto &file = _preparedList.files.front();
 	const auto allowExtensionEdit = file.path.isEmpty();
-	_controller->show(Box(RenameFileBox, file.displayName, allowExtensionEdit, [=](
-			QString displayName) {
-		_preparedList.files.front().displayName = displayName;
-		if (const auto filePreview = dynamic_cast<Ui::AbstractSingleFilePreview*>(
-				_content.get())) {
-			filePreview->setDisplayName(displayName);
-		} else {
-			rebuildPreview();
-		}
-	}));
+	// LoogriGram: The rename box may answer after this box closed
+	// (upstream 773d906efa), ported 2026-12-21.
+	_controller->show(Box(
+		RenameFileBox,
+		file.displayName,
+		allowExtensionEdit,
+		crl::guard(this, [=](QString displayName) {
+			_preparedList.files.front().displayName = displayName;
+			if (const auto filePreview
+				= dynamic_cast<Ui::AbstractSingleFilePreview*>(
+					_content.get())) {
+				filePreview->setDisplayName(displayName);
+			} else {
+				rebuildPreview();
+			}
+		})));
 }
 
 void EditCaptionBox::setupPhotoEditorEventHandler() {

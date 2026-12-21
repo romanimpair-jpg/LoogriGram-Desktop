@@ -240,7 +240,9 @@ void OpenWithPreparedVideoFile(
 	}
 
 	const auto accepted = std::make_shared<bool>();
-	auto callback = [=](VideoModifications mods) {
+	// LoogriGram: The editor layer outlives a closed box, which owns *list
+	// (upstream 773d906efa), ported 2026-12-21.
+	auto callback = crl::guard(parent, [=](VideoModifications mods) {
 		*accepted = true;
 		const auto video = lookup();
 		if (!video) {
@@ -289,7 +291,7 @@ void OpenWithPreparedVideoFile(
 				done(std::move(frame), std::move(details));
 			});
 		});
-	};
+	});
 
 	auto editor = base::make_unique_q<VideoEditor>(
 		parent,
