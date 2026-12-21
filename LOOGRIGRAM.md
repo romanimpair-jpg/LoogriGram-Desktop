@@ -1151,6 +1151,17 @@ days. So, since `dd0ea5658d`:
   call; `depends:cache_keys/ffmpeg` on the tg_owt stage now rebuilds it
   (about 27 minutes) whenever FFmpeg changes. Visible: xHE-AAC audio
   plays; damaged files may fail differently.
+  **51 fixes since 2026-12-21** (the upstream security review, hardening
+  part 12): the patches stage takes `ffmpeg/` from `cd9c278` but its 0018,
+  which adds 0031-0073 to the five, and the ffmpeg stage applies the folder
+  in name order, then FFmpeg's own release/8.1 commits `920c1c4348` (ALAC
+  sample rate), `6aa0762472` (HEVC VPS layer id) and `e1ffaa8dc5` (HEVC
+  collocated motion field) - upstream builds this same commit without
+  them. Each set was tested on n8.1.4 in both clients' orders. Nothing
+  changes for valid files; HEVC current picture referencing (screen
+  content coding, which cameras don't produce) is refused in software, as
+  FFmpeg itself decided (`16d32b4996`). The next build rebuilds the
+  patches, ffmpeg and tg_owt stages, not Qt. Android carries the same 51.
 - **Qt 5.15.19 -> Qt 6.12.1** (2026-12-16, `d1f4a6ce89`, the user's
   attempt, released as `g515799d` - see "Qt 5, not Qt 6"), the version upstream pins since 7.5.2.
   `qt_version.py` picks it alone (no `qt6` argument, no `qt` matrix

@@ -76,7 +76,7 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - Pictures and files that a bot or a Mini App points to (inline results and their previews, Mini App downloads) load only from the internet: an address on your own computer or local network is refused, even when a redirect leads there.
 - A Mini App gets permission to message you only when you allow it in the box it opens with. It used to get it when added to the menu, or when a verified bot skipped the box.
 - A file from a verified group, bot or person gets the usual "this file could harm your computer" warning; only verified channels skip it. A file whose extension contains a space, which Windows treats as having none, opens through "Open with".
-- Video and audio are decoded by FFmpeg 8.1.4, the version the Android app uses, with five security fixes that no FFmpeg release has yet. One more audio format plays: xHE-AAC. IAMF, a newer immersive-audio format in MP4 files, is left out, as before.
+- Video and audio are decoded by FFmpeg 8.1.4, the version the Android app uses, with 51 security fixes that no FFmpeg release has yet, the same set as the Android app's. One more audio format plays: xHE-AAC. IAMF, a newer immersive-audio format in MP4 files, is left out, as before.
 
 ## Installing and updating
 

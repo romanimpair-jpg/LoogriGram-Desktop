@@ -487,11 +487,22 @@ if customRunCommand:
 # 0029 (the MOV IAMF substream index copy sized by its entry count; IAMF is
 # configured out, the patch is kept so both clients carry one set). Its 0018
 # is an ARM-only configure change and conflicts with the frozen ffmpeg.patch.
+# Since 2026-12-21, ffmpeg/ whole from cd9c278 (2026-12-20) but that 0018:
+# the same five, unchanged there, and 0031-0073, 43 fixes no FFmpeg release
+# has yet - MOV (sample, fragment and encryption tables bounded by the input,
+# item properties and Exif parsed once, edit-list times saturated, seeks that
+# never ended), HEVC and H.264 (frame-thread races, a stale QP predictor,
+# film grain bounds), MPEG-4 and MPEG-1/2 (a heap overflow, dummy frames),
+# Opus padding, AC-3 frame size, WMA Voice, Ogg and the generic demuxer.
+# Written for release/8.1, they apply to n8.1.4 in name order after
+# ffmpeg.patch, with no offsets (tested 2026-12-21). 0063 is VDPAU's, which
+# Windows does not build; kept, as 0029 is, so both clients carry one set.
 stage('patches', """
     git clone https://github.com/desktop-app/patches.git
     cd patches
     git checkout c2cc44fca4a8d0e20d1ef0f40884d717c750f0a4
-    git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch ffmpeg/0014-parse-vorbis-extradata-once.patch ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
+    git checkout 76c76d462a1942d6fc82d7c41ead032b2719890e -- libvpx
+    git checkout cd9c2782daac50d674a02c696dae4d257a1ea4b2 -- ffmpeg ":(exclude)ffmpeg/0018-allow-ffnvcodec-on-any-target.patch"
     git checkout 9fe617ab53d7699e9f7d39c6f6f4104b1b48e50b -- qtbase_6.12.1 qtsvg_6.12.1
     git checkout 9750a8774dc61e734a665b9679d80efc82ee1294 -- qtbase_6.12.1/0005-fix-race-in-windows-timers.patch
 mac:
@@ -1254,7 +1265,13 @@ stage('regex', """
 # upstream does - the version Android's prebuilts and upstream tdesktop ship;
 # it was n6.1.7 (2026-12-09). The app's FFmpeg calls need no change: none of
 # what 8.1 removed is used. The frozen ffmpeg.patch (ARM-only hunks) applies
-# with offsets; the patches stage's five fixes go on after it.
+# with offsets; the patches stage's FFmpeg fixes go on after it in name order,
+# then three from FFmpeg's release/8.1 that no release has yet (2026-12-21;
+# upstream builds this same commit and has none of them): 920c1c4348 (ALAC
+# refuses a sample rate of zero or less, which reached divisions by it),
+# 6aa0762472 (an HEVC VPS with layer_id_in_nuh[1] 0 is refused, a
+# use-after-free) and e1ffaa8dc5 (the HEVC collocated motion field is read
+# with its own SPS's layout, an out-of-bounds read).
 # Three things 8.1 needs here, each with the move:
 # - its MSVC build names the libraries avcodec.lib and so on (FFmpeg
 #   8eca3fa619), while our pinned cmake_helpers links libavcodec.a; the six
@@ -1273,16 +1290,11 @@ stage('ffmpeg', """
 win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch
-depends:patches/ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch
-    git apply ../patches/ffmpeg/0002-append-mov-pssh-side-data-in-linear-time.patch
-depends:patches/ffmpeg/0014-parse-vorbis-extradata-once.patch
-    git apply ../patches/ffmpeg/0014-parse-vorbis-extradata-once.patch
-depends:patches/ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch
-    git apply ../patches/ffmpeg/0028-reject-hevc-slices-of-a-non-current-picture.patch
-depends:patches/ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch
-    git apply ../patches/ffmpeg/0029-size-mov-iamf-substream-index-copy-by-entry-count.patch
-depends:patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
-    git apply ../patches/ffmpeg/0030-reject-h264-slices-overlapping-decoded-macroblocks.patch
+depends:patches/ffmpeg/*.patch
+    for /f "delims=" %%i in ('dir /b /a-d /on ..\\patches\\ffmpeg\\*.patch') do (git apply "..\\patches\\ffmpeg\\%%i" || exit /b 1)
+    git diff 920c1c4348f9c729f6de1aaf7b07f7855162612a~1 920c1c4348f9c729f6de1aaf7b07f7855162612a | git apply
+    git diff 6aa07624724588908def4f56a5b9dfb8ff29fcac~1 6aa07624724588908def4f56a5b9dfb8ff29fcac | git apply
+    git diff e1ffaa8dc531f71a295768588e7d7b3d31a21a6f~1 e1ffaa8dc531f71a295768588e7d7b3d31a21a6f | git apply
 
     SET PATH=%THIRDPARTY_DIR%\\msys64\\usr\\bin;%PATH%
     SET CHERE_INVOKING=enabled_from_arguments
