@@ -72,6 +72,14 @@ constexpr auto kPageLocationAsk = Entry{
 	.en = "%1 wants to know where you are. Allow it this time? "
 		"Nothing remembers your answer.",
 };
+constexpr auto kPageCameraAsk = Entry{
+	.en = "%1 wants to use your camera. Allow it this time? "
+		"Nothing remembers your answer.",
+};
+constexpr auto kPageMicrophoneAsk = Entry{
+	.en = "%1 wants to use your microphone. Allow it this time? "
+		"Nothing remembers your answer.",
+};
 
 [[nodiscard]] QString Pick(const Entry &entry, const QString &languageId) {
 	// Nothing is translated yet, so the id is unused. When a locale is added,
@@ -200,6 +208,14 @@ TextWithEntities LocationAsk(TextWithEntities who) {
 
 TextWithEntities PageLocationAsk(TextWithEntities page) {
 	return Substitute(kPageLocationAsk, std::move(page));
+}
+
+TextWithEntities PageCameraAsk(TextWithEntities page) {
+	return Substitute(kPageCameraAsk, std::move(page));
+}
+
+TextWithEntities PageMicrophoneAsk(TextWithEntities page) {
+	return Substitute(kPageMicrophoneAsk, std::move(page));
 }
 
 rpl::producer<QString> AutoArchiveAbout() {

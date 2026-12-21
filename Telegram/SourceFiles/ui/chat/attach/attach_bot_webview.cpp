@@ -1777,18 +1777,19 @@ bool Panel::createWebview(const Webview::ThemeParams &params) {
 			? Webview::DialogResult()
 			: Webview::DefaultDialogHandler(std::move(args));
 	});
-	// LoogriGram: the page's own geolocation is asked every time and never
-	// saved in the WebView2 profile (our lib_webview fork); the delegate
-	// asks the user. Anything else the page asks for that way is refused.
+	// LoogriGram: the page's own geolocation, camera and microphone are
+	// asked every time and never saved in the WebView2 profile (our
+	// lib_webview fork); the delegate asks the user. lib_webview refuses
+	// every other kind itself, without asking (upstream 0ce0e639).
 	raw->setPermissionRequestHandler([=](
 			Webview::PermissionRequest request,
 			Fn<void(bool allowed)> done) {
-		if (_closeRequested
-			|| request.kind != Webview::PermissionKind::Geolocation) {
+		if (_closeRequested) {
 			done(false);
 			return;
 		}
-		_delegate->botAllowPageLocation(
+		_delegate->botAllowPagePermission(
+			request.kind,
 			QString::fromStdString(request.origin),
 			std::move(done));
 	});

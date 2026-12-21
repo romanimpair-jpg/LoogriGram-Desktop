@@ -85,6 +85,8 @@ namespace LoogriGram::Lang {
 [[nodiscard]] QString MapLocationNotFound();
 [[nodiscard]] TextWithEntities LocationAsk(TextWithEntities who);
 [[nodiscard]] TextWithEntities PageLocationAsk(TextWithEntities page);
+[[nodiscard]] TextWithEntities PageCameraAsk(TextWithEntities page);
+[[nodiscard]] TextWithEntities PageMicrophoneAsk(TextWithEntities page);
 
 // Keys whose compiled text must survive the cloud language pack.
 //

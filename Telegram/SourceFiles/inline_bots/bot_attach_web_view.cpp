@@ -1729,8 +1729,10 @@ void WebViewInstance::botRequestLocation(
 }
 
 // LoogriGram: a Mini App page's own geolocation (navigator.geolocation),
-// asked every time; lib_webview keeps the answer out of the profile.
-void WebViewInstance::botAllowPageLocation(
+// camera and microphone (upstream 5adb8134, ported 2026-12-21), asked every
+// time; lib_webview keeps the answer out of the profile.
+void WebViewInstance::botAllowPagePermission(
+		Webview::PermissionKind kind,
 		QString origin,
 		Fn<void(bool allowed)> callback) {
 	if (!_panel) {
@@ -1738,6 +1740,7 @@ void WebViewInstance::botAllowPageLocation(
 		return;
 	}
 	const auto host = QUrl(origin).host();
+	const auto page = Ui::Text::Bold(host.isEmpty() ? origin : host);
 	const auto answered = std::make_shared<bool>(false);
 	const auto finish = [=](bool allowed) {
 		if (!*answered) {
@@ -1745,9 +1748,12 @@ void WebViewInstance::botAllowPageLocation(
 			callback(allowed);
 		}
 	};
-	_panel->showBox(Ui::MakeConfirmBox({
-		.text = LoogriGram::Lang::PageLocationAsk(
-			Ui::Text::Bold(host.isEmpty() ? origin : host)),
+	auto box = Ui::MakeConfirmBox({
+		.text = (kind == Webview::PermissionKind::Camera)
+			? LoogriGram::Lang::PageCameraAsk(page)
+			: (kind == Webview::PermissionKind::Microphone)
+			? LoogriGram::Lang::PageMicrophoneAsk(page)
+			: LoogriGram::Lang::PageLocationAsk(page),
 		.confirmed = [=](Fn<void()> close) {
 			finish(true);
 			close();
@@ -1757,7 +1763,11 @@ void WebViewInstance::botAllowPageLocation(
 			close();
 		},
 		.confirmText = tr::lng_allow_bot(),
-	}));
+	});
+	// A box closed any other way - Escape, another box over it, the panel
+	// going away - still answers, so the page's request is never stranded.
+	box->lifetime().add([=] { finish(false); });
+	_panel->showBox(std::move(box));
 }
 
 void WebViewInstance::botInvokeCustomMethod(

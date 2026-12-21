@@ -313,7 +313,8 @@ private:
 	void botSharePhone(Fn<void(bool shared)> callback) override;
 	void botRequestLocation(
 		Fn<void(std::optional<QPointF> point)> callback) override;
-	void botAllowPageLocation(
+	void botAllowPagePermission(
+		Webview::PermissionKind kind,
 		QString origin,
 		Fn<void(bool allowed)> callback) override;
 	void botInvokeCustomMethod(

@@ -36,6 +36,7 @@ namespace Webview {
 struct Available;
 struct PopupArgs;
 struct PopupResult;
+enum class PermissionKind;
 } // namespace Webview
 
 namespace Ui::Text {
@@ -128,8 +129,10 @@ public:
 	// the point (latitude, longitude) or nothing when refused or not found.
 	virtual void botRequestLocation(
 		Fn<void(std::optional<QPointF> point)> callback) = 0;
-	// LoogriGram: the same question for the page's own geolocation.
-	virtual void botAllowPageLocation(
+	// LoogriGram: the same question for the page's own geolocation, camera
+	// and microphone.
+	virtual void botAllowPagePermission(
+		Webview::PermissionKind kind,
 		QString origin,
 		Fn<void(bool allowed)> callback) = 0;
 	virtual void botInvokeCustomMethod(CustomMethodRequest request) = 0;
