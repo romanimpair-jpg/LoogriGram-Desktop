@@ -335,6 +335,11 @@ void SessionPrivate::destroyAllConnections() {
 	_waitForReceivedTimer.cancel();
 	_waitForConnectedTimer.cancel();
 	_testConnections.clear();
+
+	// LoogriGram: _connection is written under the state lock, as
+	// transport() reads it from the main thread (upstream 7e7a61739d), here
+	// and in onConnected() and confirmBestConnection(). Ported 2026-12-21.
+	QWriteLocker lock(&_stateMutex);
 	_connection = nullptr;
 }
 
@@ -2399,7 +2404,9 @@ void SessionPrivate::onConnected(
 	} else {
 		DEBUG_LOG(("MTP Info: connection through IPv4 succeed."));
 		_waitForBetterTimer.cancel();
+		QWriteLocker lock(&_stateMutex);
 		_connection = std::move(i->data);
+		lock.unlock();
 		_testConnections.clear();
 		checkAuthKey();
 	}
@@ -2435,7 +2442,9 @@ void SessionPrivate::confirmBestConnection() {
 	DEBUG_LOG(("MTP Info: can't connect through better, using %1."
 		).arg(i->data->tag()));
 
+	QWriteLocker lock(&_stateMutex);
 	_connection = std::move(i->data);
+	lock.unlock();
 	_testConnections.clear();
 
 	checkAuthKey();

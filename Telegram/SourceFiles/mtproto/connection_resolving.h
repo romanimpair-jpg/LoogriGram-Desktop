@@ -56,6 +56,7 @@ private:
 	void handleReceivedData();
 
 	not_null<Instance*> _instance;
+	mutable QMutex _childMutex;
 	ConnectionPointer _child;
 	bool _connected = false;
 	int _ipIndex = -1;

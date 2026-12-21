@@ -22,6 +22,7 @@ namespace {
 constexpr auto kBufferFor = 3 * crl::time(1000);
 constexpr auto kLoadInAdvanceForRemote = 32 * crl::time(1000);
 constexpr auto kLoadInAdvanceForLocal = 5 * crl::time(1000);
+constexpr auto kMaxPendingVideoBatches = 2;
 constexpr auto kMsFrequency = 1000; // 1000 ms per second.
 
 // If we played for 3 seconds and got stuck it looks like we're loading
@@ -413,8 +414,24 @@ bool Player::fileProcessPackets(
 					_video->streamTimeBase()),
 				crl::time(0),
 				computeVideoDuration() - 1);
-			crl::on_main(&_sessionGuard, [=] {
+			// LoogriGram: a looping video's reader waits while two passes
+			// are queued for the decoder, instead of queueing pass after
+			// pass (upstream 7b9ab3d9f4), ported 2026-12-21. Upstream also
+			// excludes its frame-by-frame seek mode (9358f54c9d), which
+			// this tree does not have.
+			const auto loop = _options.loop;
+			if (loop) {
+				++_pendingVideoBatches;
+			}
+			const auto guard = base::make_weak(&_sessionGuard);
+			crl::on_main(guard, [=] {
 				videoReceivedTill(till);
+				if (loop && guard) {
+					const auto pending = _pendingVideoBatches.fetch_sub(1);
+					if (pending == kMaxPendingVideoBatches) {
+						_file->wake();
+					}
+				}
 			});
 			_video->process(base::take(list));
 		} else {
@@ -462,7 +479,9 @@ bool Player::fileReadMore() {
 		_readTillEnd = false;
 		return true;
 	}
-	return !_readTillEnd && !_pauseReading;
+	return !_readTillEnd
+		&& !_pauseReading
+		&& _pendingVideoBatches < kMaxPendingVideoBatches;
 }
 
 void Player::streamReady(Information &&information) {
@@ -741,9 +760,14 @@ void Player::start() {
 	rpl::merge(
 		_audio ? _audio->waitingForData() : nullptr,
 		_video ? _video->waitingForData() : nullptr
-	) | rpl::filter([=] {
-		return !bothReceivedEnough(kBufferFor);
-	}) | rpl::on_next([=] {
+	) | rpl::on_next([=] {
+		if (_options.loop && _video && _pauseReading) {
+			_pauseReading = false; // Short loops may need the drain packet.
+			_file->wake();
+		}
+		if (bothReceivedEnough(kBufferFor)) {
+			return;
+		}
 		_pausedByWaitingForData = true;
 		updatePausedState();
 		_updates.fire({ WaitingForData{ true } });
@@ -820,6 +844,7 @@ void Player::stop(bool stillActive) {
 	_audioFinished = false;
 	_videoFinished = false;
 	_pauseReading = false;
+	_pendingVideoBatches = 0;
 	_readTillEnd = false;
 	_loopingShift = 0;
 	_durationByPackets = 0;

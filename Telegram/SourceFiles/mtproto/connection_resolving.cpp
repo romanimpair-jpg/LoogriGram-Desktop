@@ -48,7 +48,12 @@ ConnectionPointer ResolvingConnection::clone(const ProxyData &proxy) {
 }
 
 void ResolvingConnection::setChild(ConnectionPointer &&child) {
+	// LoogriGram: _child is changed and read under _childMutex, as
+	// transport() runs on the main thread (upstream d03d4bf912), ported
+	// 2026-12-21.
+	QMutexLocker lock(&_childMutex);
 	_child = std::move(child);
+	lock.unlock();
 	connect(
 		_child,
 		&AbstractConnection::receivedData,
@@ -130,7 +135,9 @@ bool ResolvingConnection::refreshChild() {
 
 void ResolvingConnection::emitError(int errorCode) {
 	_ipIndex = -1;
+	QMutexLocker lock(&_childMutex);
 	_child = nullptr;
+	lock.unlock();
 	error(errorCode);
 }
 
@@ -238,6 +245,7 @@ int32 ResolvingConnection::debugState() const {
 }
 
 QString ResolvingConnection::transport() const {
+	QMutexLocker lock(&_childMutex);
 	return _child ? _child->transport() : QString();
 }
 
