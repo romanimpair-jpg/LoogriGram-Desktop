@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio.h"
 #include "media/clip/media_clip_reader.h"
 #include "media/media_video_encode.h"
+#include "media/media_video_frames.h"
 #include "mtproto/facade.h"
 #include "lottie/lottie_animation.h"
 #include "history/history.h"
@@ -978,6 +979,34 @@ void FileLoadTask::process(ProcessArgs &&args) {
 		} else if (auto video = std::get_if<Ui::PreparedFileInformation::Video>(
 				&_information->media)) {
 			isVideo = true;
+			// LoogriGram: a cover still pending or on a cut frame is taken
+			// again before sending, a video whose cover stays cut is not
+			// sent, and a full length is passed as zero so a late video
+			// track keeps its whole end (upstream f0c4b7d868, 941a6add53),
+			// ported 2026-12-22.
+			const auto from = video->modifications.from;
+			const auto till = Editor::CutTill(
+				video->modifications.till,
+				video->duration);
+			const auto cut = [&](crl::time time) {
+				return till
+					? (time < from || time >= till)
+					: (time >= 0 && time < from);
+			};
+			if (video->thumbnailPending || cut(video->thumbnailTime)) {
+				auto taken = crl::time(0);
+				auto frame = Media::Video::ExtractFrame(
+					_filepath,
+					_content,
+					video->modifications.cover,
+					video->thumbnail.size(),
+					till,
+					&taken);
+				if (!frame.isNull() && !cut(taken)) {
+					video->thumbnail = std::move(frame);
+					video->thumbnailTime = taken;
+				}
+			}
 			auto coverWidth = video->thumbnail.width();
 			auto coverHeight = video->thumbnail.height();
 			auto realSeconds = video->duration / 1000.;
@@ -1003,6 +1032,8 @@ void FileLoadTask::process(ProcessArgs &&args) {
 					{},
 					false);
 				source.bytes = _filepath.isEmpty() ? _content : QByteArray();
+				// Zero for a full length, a late track has pictures past it.
+				source.till = till;
 				const auto target = Media::Encode::TranscodedSize(
 					source,
 					video->thumbnail.size());
@@ -1013,6 +1044,10 @@ void FileLoadTask::process(ProcessArgs &&args) {
 					coverWidth = target.width();
 					coverHeight = target.height();
 					realSeconds = duration / 1000.;
+					if (cut(video->thumbnailTime)) {
+						_result->filesize = -1;
+						return;
+					}
 					video->thumbnail = Editor::ImageModified(
 						base::take(video->thumbnail),
 						video->modifications.geometry

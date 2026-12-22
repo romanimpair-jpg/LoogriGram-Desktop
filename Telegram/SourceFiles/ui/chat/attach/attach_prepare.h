@@ -45,9 +45,15 @@ struct PreparedFileInformation {
 		bool isWebmSticker = false;
 		bool supportsStreaming = false;
 		bool hasAudio = false;
+		// LoogriGram: a cover re-extraction not yet landed, and where
+		// |thumbnail| is (upstream f0c4b7d868, 941a6add53), ported
+		// 2026-12-22.
+		bool thumbnailPending = false;
 		crl::time duration = -1;
-		// Always the raw frame at |modifications.cover|, never modified.
+		// Raw frame, never modified.
 		QImage thumbnail;
+		// Where |thumbnail| starts in the file, zero for its first frame.
+		crl::time thumbnailTime = 0;
 		Editor::VideoModifications modifications;
 	};
 

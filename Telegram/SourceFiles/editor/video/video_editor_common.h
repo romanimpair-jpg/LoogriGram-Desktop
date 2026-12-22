@@ -43,6 +43,10 @@ struct VideoEditorData {
 	QSize dimensions,
 	const PhotoModifications &geometry);
 
+// LoogriGram: |till| when it really cuts the end, zero otherwise (upstream
+// f0c4b7d868), ported 2026-12-22.
+[[nodiscard]] crl::time CutTill(crl::time till, crl::time duration);
+
 [[nodiscard]] bool VideoEdited(
 	const VideoModifications &modifications,
 	QSize dimensions,

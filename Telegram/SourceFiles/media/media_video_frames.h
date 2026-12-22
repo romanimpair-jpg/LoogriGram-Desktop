@@ -26,6 +26,13 @@ struct ExtractRequest {
 	std::vector<crl::time> positions;
 	QSize box;
 	bool cover = false;
+
+	// LoogriGram: frames from |keptTill| on are cut and never taken, a
+	// position past it gives the last kept frame; |taken| gets where the
+	// frame is (upstream f0c4b7d868, without its |till|), ported
+	// 2026-12-22.
+	crl::time keptTill = 0;
+	crl::time *taken = nullptr;
 };
 
 using ExtractCallback = Fn<bool(int index, QImage &&frame)>;
@@ -40,6 +47,8 @@ void ExtractFrames(
 	const QString &path,
 	const QByteArray &content,
 	crl::time position,
-	QSize box = QSize());
+	QSize box = QSize(),
+	crl::time keptTill = 0,
+	crl::time *taken = nullptr);
 
 } // namespace Media::Video

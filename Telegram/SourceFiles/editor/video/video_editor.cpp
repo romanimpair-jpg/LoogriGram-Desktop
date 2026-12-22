@@ -661,8 +661,11 @@ void VideoEditor::refreshCoverPreview() {
 	const auto side = st::videoEditorBubbleSize
 		* style::DevicePixelRatio()
 		* 2;
+	// LoogriGram: the preview of a cover past the cut end is the last kept
+	// frame (upstream f0c4b7d868), ported 2026-12-22.
 	auto mods = VideoModifications{
 		.geometry = _geometry,
+		.till = CutTill(_timeline->till(), _duration),
 		.cover = _cover,
 	};
 	mods.geometry.crop = _crop->saveCropRect();

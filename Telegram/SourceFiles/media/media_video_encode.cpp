@@ -1537,6 +1537,14 @@ struct TranscodeAttempt {
 		? (till - from)
 		: ((totalDuration > from) ? (totalDuration - from) : crl::time(0));
 
+	// LoogriGram: a left trim alone ends the sound where the pictures end
+	// (upstream 941a6add53), ported 2026-12-22.
+	const auto delay = (inVideoStream->duration > 0
+		&& inVideoStream->start_time > 0)
+		? PtsToTime(inVideoStream->start_time, inVideoStream->time_base)
+		: crl::time(0);
+	const auto soundTill = till ? till : (shownDuration + delay);
+
 	// Only the audio track changes, so the frames are remuxed untouched
 	// instead of being decoded and encoded again at a quality loss.
 	const auto videoCodecId = inVideoStream->codecpar->codec_id;
@@ -1629,6 +1637,10 @@ struct TranscodeAttempt {
 		}
 		outVideoStream = video.stream;
 		encoder = std::move(video.codec);
+		// LoogriGram: upstream f0c4b7d868, ported 2026-12-22.
+		if (!webm) {
+			outVideoStream->avg_frame_rate = encoder->framerate;
+		}
 		if (!plan.bake) {
 			CopyDisplayMatrix(inVideoStream, outVideoStream);
 		}
@@ -1998,7 +2010,7 @@ struct TranscodeAttempt {
 					const auto at = PtsToTime(
 						stamp,
 						inAudioStream->time_base);
-					if (at < from || (till && at >= till)) {
+					if (at < from || (soundTill && at >= soundTill)) {
 						continue;
 					}
 				}

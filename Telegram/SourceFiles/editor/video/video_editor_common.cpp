@@ -26,6 +26,10 @@ QSize EditedFrameSize(QSize dimensions, const PhotoModifications &geometry) {
 	return result;
 }
 
+crl::time CutTill(crl::time till, crl::time duration) {
+	return (till > 0 && till < duration) ? till : 0;
+}
+
 bool VideoEdited(
 		const VideoModifications &modifications,
 		QSize dimensions,
@@ -41,7 +45,7 @@ bool VideoEdited(
 		|| geometry.flipped
 		|| (geometry.crop.isValid() && (geometry.crop != full))
 		|| (modifications.from > 0)
-		|| ((modifications.till > 0) && (modifications.till < duration));
+		|| CutTill(modifications.till, duration);
 }
 
 Media::Encode::VideoSource ComposeVideoSource(
@@ -94,11 +98,14 @@ QImage ExtractCoverImage(
 	const auto box = QSize(
 		std::max(int(base::SafeRound(dimensions.width() * ratio)), 2),
 		std::max(int(base::SafeRound(dimensions.height() * ratio)), 2));
+	// LoogriGram: a cover is never a cut frame (upstream f0c4b7d868),
+	// ported 2026-12-22.
 	auto frame = Media::Video::ExtractFrame(
 		path,
 		content,
 		modifications.cover,
-		box);
+		box,
+		modifications.till);
 	if (frame.isNull()) {
 		return {};
 	}
