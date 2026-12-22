@@ -38,6 +38,10 @@ struct VoiceToSend {
 	crl::time duration = 0;
 	Api::SendOptions options;
 	bool video = false;
+
+	// LoogriGram: true once the recording may no longer be sent where it
+	// was made (upstream a7b66135ff, 8df1472f3b), ported 2026-12-22.
+	Fn<bool()> outdated;
 };
 struct SendActionUpdate {
 	Api::SendProgressType type = Api::SendProgressType();

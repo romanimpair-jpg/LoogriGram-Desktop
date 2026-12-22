@@ -2533,8 +2533,15 @@ void VoiceRecordBar::visibilityAnimate(bool show, Fn<void()> &&callback) {
 		st::universalDuration);
 }
 
-void VoiceRecordBar::setStartRecordingFilter(FilterCallback &&callback) {
+void VoiceRecordBar::setStartRecordingFilter(
+		Fn<PeerData*()> peer,
+		FilterCallback &&callback) {
+	_peer = std::move(peer);
 	_startRecordingFilter = std::move(callback);
+}
+
+PeerData *VoiceRecordBar::currentPeer() const {
+	return _peer ? _peer() : nullptr;
 }
 
 void VoiceRecordBar::setTTLFilter(FilterCallback &&callback) {
@@ -2592,6 +2599,9 @@ void VoiceRecordBar::startRecordingAndLock(bool round) {
 void VoiceRecordBar::startRecording() {
 	if (isRecording()) {
 		return;
+	}
+	if (!_paused.current()) {
+		_recordingPeer = currentPeer();
 	}
 	auto appearanceCallback = [=] {
 		if (_showAnimation.animating()) {
@@ -2985,8 +2995,14 @@ void VoiceRecordBar::stopRecording(StopType type, bool ttlBeforeHide) {
 			}));
 		}
 	} else if (type == StopType::Send) {
+		// LoogriGram: a recording that finishes after a switch to another
+		// chat is not sent there (upstream 8df1472f3b), ported 2026-12-22.
+		const auto weak = base::make_weak(this);
+		const auto peer = _recordingPeer;
+		const auto outdated = [=] {
+			return !weak || weak->currentPeer() != peer;
+		};
 		if (_videoRecorder) {
-			const auto weak = base::make_weak(this);
 			_videoRecorder->hide([=](Ui::RoundVideoResult data) {
 				crl::on_main([=, data = std::move(data)]() mutable {
 					if (weak) {
@@ -3003,6 +3019,7 @@ void VoiceRecordBar::stopRecording(StopType type, bool ttlBeforeHide) {
 							.duration = data.duration,
 							.options = options,
 							.video = true,
+							.outdated = outdated,
 						});
 					}
 				});
@@ -3032,6 +3049,7 @@ void VoiceRecordBar::stopRecording(StopType type, bool ttlBeforeHide) {
 				.waveform = _data.waveform,
 				.duration = _data.duration,
 				.options = options,
+				.outdated = outdated,
 			});
 		}));
 	}

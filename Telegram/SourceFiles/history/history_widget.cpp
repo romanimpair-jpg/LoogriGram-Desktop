@@ -1144,6 +1144,8 @@ void HistoryWidget::refreshTabbedPanel() {
 
 void HistoryWidget::initVoiceRecordBar() {
 	_voiceRecordBar->setStartRecordingFilter([=] {
+		return _peer;
+	}, [=] {
 		const auto error = [&]() -> Data::SendError {
 			if (_peer) {
 				if (const auto error = Data::RestrictionError(
@@ -4775,7 +4777,12 @@ Api::SendAction HistoryWidget::prepareSendAction(
 }
 
 void HistoryWidget::sendVoice(const VoiceToSend &data) {
-	if (!canWriteMessage() || data.bytes.isEmpty() || !_history) {
+	// LoogriGram: an outdated recording is dropped (upstream 8df1472f3b),
+	// ported 2026-12-22.
+	if (!canWriteMessage()
+		|| data.bytes.isEmpty()
+		|| !_history
+		|| (data.outdated && data.outdated())) {
 		return;
 	}
 

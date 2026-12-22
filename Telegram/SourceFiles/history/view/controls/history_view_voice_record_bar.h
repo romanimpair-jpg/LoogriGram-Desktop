@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/rp_widget.h"
 
 struct VoiceData;
+class PeerData;
 
 namespace style {
 struct RecordBar;
@@ -99,7 +100,11 @@ public:
 
 	void requestToSendWithOptions(Api::SendOptions options);
 
-	void setStartRecordingFilter(FilterCallback &&callback);
+	// LoogriGram: the chat the bar records for (upstream f660d8f1d6, only
+	// the peer callback, for 8df1472f3b), ported 2026-12-22.
+	void setStartRecordingFilter(
+		Fn<PeerData*()> peer,
+		FilterCallback &&callback);
 	void setTTLFilter(FilterCallback &&callback);
 
 	[[nodiscard]] bool isRecording() const;
@@ -133,6 +138,8 @@ private:
 
 	void recordUpdated(quint16 level, int samples);
 	void checkTipRequired();
+
+	[[nodiscard]] PeerData *currentPeer() const;
 
 	void stop(bool send);
 	void stopRecording(StopType type, bool ttlBeforeHide = false);
@@ -191,6 +198,7 @@ private:
 	crl::time _resumeRawDuration = 0;
 	bool _resumeFromTrimmedListen = false;
 	rpl::variable<bool> _paused;
+	PeerData *_recordingPeer = nullptr;
 
 	base::Timer _startTimer;
 
@@ -207,6 +215,7 @@ private:
 
 	Ui::Text::String _message;
 
+	Fn<PeerData*()> _peer;
 	FilterCallback _startRecordingFilter;
 	FilterCallback _hasTTLFilter;
 
