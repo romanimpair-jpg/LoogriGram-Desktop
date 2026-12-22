@@ -29,6 +29,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/ui_utility.h"
 #include "lang/lang_keys.h"
 #include "core/file_utilities.h"
+#include "core/loogrigram_lang.h"
 #include "webview/webview_embed.h"
 #include "webview/webview_dialog.h"
 #include "webview/webview_interface.h"
@@ -2094,7 +2095,14 @@ void Panel::openExternalLink(const QJsonObject &args) {
 	}
 	const auto iv = args["try_instant_view"].toBool();
 	const auto url = args["url"].toString();
-	if (!_delegate->botValidateExternalLink(url)) {
+	// LoogriGram: a TON link the app asks to open says paid features are
+	// not supported here, over the app (the user, 2026-12-22). It closed
+	// the app as a link of a scheme the server does not allow, or was
+	// refused as one this client cannot open. This call has no answer.
+	if (File::IsTonUrl(url)) {
+		showToast({ LoogriGram::Lang::PaidFeatureUnsupported() });
+		return;
+	} else if (!_delegate->botValidateExternalLink(url)) {
 		LOG(("BotWebView Error: Bad url in openExternalLink."));
 		requestClose();
 		return;

@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/local_url_handlers.h"
 #include "core/file_utilities.h"
+#include "core/loogrigram_lang.h"
 #include "mainwidget.h"
 #include "main/main_session.h"
 #include "ui/boxes/confirm_box.h"
@@ -333,6 +334,16 @@ void HiddenUrlClickHandler::Open(QString url, QVariant context) {
 		}()));
 	} else {
 		auto my = context.value<ClickHandlerContext>();
+		// LoogriGram: a TON link says paid features are not supported here,
+		// before any confirmation (the user, 2026-12-22); see File::IsTonUrl.
+		if (File::IsTonUrl(url)) {
+			if (my.show) {
+				my.show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
+			} else {
+				File::ShowPaidFeatureUnsupported();
+			}
+			return;
+		}
 		// LoogriGram: Validate local links and external URL schemes (upstream
 		// a04bb4d660), ported 2026-12-09.
 		const auto isEmail = UrlClickHandler::IsEmail(url);

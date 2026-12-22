@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/loogrigram_lang.h"
 #include "core/mime_type.h"
 #include "core/version.h"
 #include "lang/lang_keys.h"
@@ -138,6 +139,8 @@ namespace File {
 // out of the message field, waits for lib_ui; its refinement of the
 // confirmation for unusual schemes needs 52e7023776, not taken.
 // LoogriGram: no ton or tonsite in the list: TON links are refused outright (the user, 2026-12-10).
+// IsTonUrl turns them away first, even where the server allows Mini Apps
+// those schemes.
 bool IsUrlSchemeAllowed(const QString &scheme) {
 	static const auto kSchemes = std::array{
 		u"http"_q,
@@ -172,6 +175,34 @@ bool IsUrlSchemeAllowed(const QString &scheme) {
 
 void ShowUnsupportedUrl() {
 	const auto text = tr::lng_open_link_unsupported(tr::now);
+	if (const auto parent = QApplication::activeWindow()) {
+		Ui::Toast::Show(parent, text);
+	} else {
+		Ui::Toast::Show(text);
+	}
+}
+
+bool IsTonUrl(const QString &url) {
+	const auto trimmed = url.trimmed();
+	const auto parsed = QUrl(trimmed);
+	const auto scheme = parsed.scheme().toLower();
+	if (scheme == u"ton"_q || scheme == u"tonsite"_q || scheme == u"tc"_q) {
+		return true;
+	} else if (scheme.isEmpty()) {
+		// An address without a scheme, as a message's text carries one.
+		static const auto kAddress = QRegularExpression(
+			u"^[^/@:?#]+\\.(ton|adnl)($|[/?#])"_q,
+			QRegularExpression::CaseInsensitiveOption);
+		return kAddress.match(trimmed).hasMatch();
+	} else if (scheme != u"http"_q && scheme != u"https"_q) {
+		return false;
+	}
+	const auto host = parsed.host().toLower();
+	return host.endsWith(u".ton"_q) || host.endsWith(u".adnl"_q);
+}
+
+void ShowPaidFeatureUnsupported() {
+	const auto text = LoogriGram::Lang::PaidFeatureUnsupported();
 	if (const auto parent = QApplication::activeWindow()) {
 		Ui::Toast::Show(parent, text);
 	} else {
@@ -246,6 +277,12 @@ QString DefaultDownloadPath(not_null<Main::Session*> session) {
 namespace internal {
 
 void UnsafeOpenUrlDefault(const QString &url) {
+	// LoogriGram: the last stop before Windows: a TON link says paid
+	// features are not supported here (the user, 2026-12-22).
+	if (IsTonUrl(url)) {
+		ShowPaidFeatureUnsupported();
+		return;
+	}
 	const auto parsed = QUrl(url);
 	if (!parsed.isValid()
 		|| parsed.isLocalFile()

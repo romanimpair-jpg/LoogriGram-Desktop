@@ -28,6 +28,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/current_geo_location.h"
+#include "core/file_utilities.h"
 #include "core/local_url_handlers.h"
 #include "core/loogrigram_lang.h"
 #include "core/shortcuts.h"
@@ -1431,9 +1432,17 @@ bool WebViewInstance::botHandleLocalUri(QString uri, bool keepOpen) {
 	const auto local = Core::TryConvertUrlToLocal(uri);
 	if (Core::InternalPassportOrOAuthLink(local)) {
 		return true;
+	} else if (File::IsTonUrl(local)) {
+		// LoogriGram: TON links are refused outright (the user, 2026-12-10).
+		// A Mini App's TON link or address went on to the web view, which
+		// tried to open it itself; it says paid features are not supported
+		// here instead, over the app, which stays open (the user,
+		// 2026-12-22).
+		if (_panel) {
+			_panel->showToast({ LoogriGram::Lang::PaidFeatureUnsupported() });
+		}
+		return true;
 	} else if (!local.startsWith(u"tg://"_q, Qt::CaseInsensitive)) {
-		// LoogriGram: a Mini App's ton:// and tonsite:// links are not ours
-		// to handle: TON links are refused outright (the user, 2026-12-10).
 		return false;
 	}
 	const auto bot = _bot;

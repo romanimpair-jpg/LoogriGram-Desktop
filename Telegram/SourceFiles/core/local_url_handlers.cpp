@@ -77,9 +77,9 @@ using Match = qthelp::RegularExpressionMatch;
 
 // LoogriGram: a link to one of Telegram's paid features - a boost, an
 // invoice, a Premium offer, multi-gift or gift code, a Stars top-up or
-// Stars itself, a collectible gift or its auction - says so in a toast
-// instead of doing nothing (the user, 2026-12-22). TON links keep their own
-// refusal ("can't open this link").
+// Stars itself, a collectible gift or its auction, TON - says so in a toast
+// instead of doing nothing (the user, 2026-12-22). TON's other links and
+// addresses say the same through File::IsTonUrl.
 bool ShowPaidFeatureUnsupported(
 		Window::SessionController *controller,
 		const Match &,
@@ -1485,9 +1485,10 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 			ResolvePrivatePost
 		},
 		// LoogriGram: the invoice, premium offer, multigift, boost, stars
-		// top-up, collectible gift, gift auction and stars links say paid
-		// features are not supported here (upstream's patterns). TON links
-		// are unregistered and refused elsewhere.
+		// top-up, collectible gift, gift auction, stars and TON links say
+		// paid features are not supported here (upstream's patterns). The
+		// TON one (tg://ton, tg://grams) opened the TON settings; once
+		// unregistered, it asked the server about an unknown link instead.
 		{
 			u"^invoice/?\\?(.+)(#|$)"_q,
 			ShowPaidFeatureUnsupported,
@@ -1518,6 +1519,10 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 		},
 		{
 			u"^stars/?(^\\?.*)?(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^(ton|grams)/?(^\\?.*)?(#|$)"_q,
 			ShowPaidFeatureUnsupported,
 		},
 		{
@@ -1607,6 +1612,7 @@ const std::vector<LocalUrlHandler> &InternalUrlHandlers() {
 }
 
 // LoogriGram: a .ton address no longer becomes a tonsite:// one: TON links are refused outright (the user, 2026-12-10).
+// It says paid features are not supported here instead (File::IsTonUrl).
 QString TryConvertUrlToLocal(QString url) {
 	if (url.size() > 8192) {
 		url = url.mid(0, 8192);

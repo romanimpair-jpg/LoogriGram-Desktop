@@ -765,7 +765,13 @@ void Instance::showOpenedPage(
 			break;
 		case Type::OpenPage:
 		case Type::OpenLink: {
-			if (!urlChecked) {
+			// LoogriGram: a TON link in an article did nothing, or a .ton
+			// address was first looked up as a page; it says paid features
+			// are not supported here (the user, 2026-12-22).
+			if (File::IsTonUrl(event.url)) {
+				File::ShowPaidFeatureUnsupported();
+				break;
+			} else if (!urlChecked) {
 				break;
 			}
 			const auto session = _shownSession;

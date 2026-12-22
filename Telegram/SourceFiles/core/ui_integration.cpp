@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_text_entities.h"
 #include "core/local_url_handlers.h"
 #include "core/file_utilities.h"
+#include "core/loogrigram_lang.h"
 #include "core/application.h"
 #include "core/bank_card_click_handler.h"
 #include "core/sandbox.h"
@@ -561,6 +562,20 @@ bool UiIntegration::handleUrlClick(
 
 	if (UrlClickHandler::IsEmail(url)) {
 		File::OpenEmailLink(url);
+		return true;
+	} else if (File::IsTonUrl(local)) {
+		// LoogriGram: a TON link - in a message, a bot's button or anything
+		// else that opens a link here - says paid features are not supported
+		// here (the user, 2026-12-22); see File::IsTonUrl.
+		const auto my = context.value<ClickHandlerContext>();
+		const auto text = LoogriGram::Lang::PaidFeatureUnsupported();
+		if (const auto window = my.sessionWindow.get()) {
+			window->showToast(text);
+		} else if (my.show) {
+			my.show->showToast(text);
+		} else {
+			File::ShowPaidFeatureUnsupported();
+		}
 		return true;
 	} else if (local.startsWith(u"tg://"_q, Qt::CaseInsensitive)) {
 		Core::App().openLocalUrl(local, context);

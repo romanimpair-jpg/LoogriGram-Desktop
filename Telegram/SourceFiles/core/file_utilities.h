@@ -35,6 +35,14 @@ namespace File {
 
 [[nodiscard]] bool IsUrlSchemeAllowed(const QString &scheme);
 void ShowUnsupportedUrl();
+// LoogriGram: TON's own links - ton:// transfers, tonsite:// sites and TON
+// Connect's tc:// - and addresses on .ton and .adnl, with or without http
+// or https in front. TON links are refused outright (the user, 2026-12-10)
+// and say paid features are not supported here (the user, 2026-12-22)
+// rather than "can't open this link", which other refused links keep.
+[[nodiscard]] bool IsTonUrl(const QString &url);
+// LoogriGram: that answer in the active window, as ShowUnsupportedUrl's.
+void ShowPaidFeatureUnsupported();
 
 // Those functions are async wrappers to Platform::File::Unsafe* calls.
 void OpenUrl(const QString &url);
