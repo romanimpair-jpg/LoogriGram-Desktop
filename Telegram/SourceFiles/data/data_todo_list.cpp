@@ -164,53 +164,14 @@ TodoListData::Flags TodoListData::flags() const {
 	return _flags;
 }
 
-bool TodoListData::othersCanAppend() const {
-	return (_flags & Flag::OthersCanAppend);
-}
-
 bool TodoListData::othersCanComplete() const {
 	return (_flags & Flag::OthersCanComplete);
 }
 
-MTPVector<MTPTodoItem> TodoListItemsToMTP(
-		not_null<Main::Session*> session,
-		const std::vector<TodoListItem> &tasks) {
-	const auto convert = [&](const TodoListItem &item) {
-		return MTP_todoItem(
-			MTP_int(item.id),
-			MTP_textWithEntities(
-				MTP_string(item.text.text),
-				Api::EntitiesToMTP(session, item.text.entities)));
-	};
-	auto items = QVector<MTPTodoItem>();
-	items.reserve(tasks.size());
-	ranges::transform(tasks, ranges::back_inserter(items), convert);
-	return MTP_vector<MTPTodoItem>(items);
-}
-
-MTPTodoList TodoListDataToMTP(not_null<const TodoListData*> todolist) {
-	using Flag = MTPDtodoList::Flag;
-	const auto flags = Flag()
-		| (todolist->othersCanAppend()
-			? Flag::f_others_can_append
-			: Flag())
-		| (todolist->othersCanComplete()
-			? Flag::f_others_can_complete
-			: Flag());
-	return MTP_todoList(
-		MTP_flags(flags),
-		MTP_textWithEntities(
-			MTP_string(todolist->title.text),
-			Api::EntitiesToMTP(
-				&todolist->session(),
-				todolist->title.entities)),
-		TodoListItemsToMTP(&todolist->session(), todolist->items));
-}
-
-MTPInputMedia TodoListDataToInputMedia(
-		not_null<const TodoListData*> todolist) {
-	return MTP_inputMediaTodo(TodoListDataToMTP(todolist));
-}
+// LoogriGram: TodoListItemsToMTP, TodoListDataToMTP and
+// TodoListDataToInputMedia built a to-do list to send or edit, and
+// othersCanAppend() was read only there. Creating and editing one are
+// Premium's, and the box for both went (edb53cad94).
 
 TodoListItem TodoListItemFromMTP(
 		not_null<Main::Session*> session,

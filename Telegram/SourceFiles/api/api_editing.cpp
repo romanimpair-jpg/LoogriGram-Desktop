@@ -19,7 +19,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_histories.h"
 #include "data/data_saved_sublist.h"
 #include "data/data_session.h"
-#include "data/data_todo_list.h"
 #include "data/data_web_page.h"
 #include "history/view/controls/history_view_compose_media_edit_manager.h"
 #include "history/history.h"
@@ -467,22 +466,7 @@ mtpRequestId EditTextMessage(
 		std::nullopt);
 }
 
-void EditTodoList(
-		not_null<HistoryItem*> item,
-		const TodoListData &data,
-		SendOptions options,
-		Fn<void(mtpRequestId requestId)> done,
-		Fn<void(const QString &error, mtpRequestId requestId)> fail) {
-	const auto callback = [=](Fn<void()> applyUpdates, mtpRequestId id) {
-		applyUpdates();
-		done(id);
-	};
-	EditMessage(
-		item,
-		options,
-		callback,
-		fail,
-		MTP_inputMediaTodo(TodoListDataToMTP(&data)));
-}
+// LoogriGram: EditTodoList sent the to-do list editor's changes. Editing a
+// to-do list is Premium's, and the editor went with it (edb53cad94).
 
 } // namespace Api

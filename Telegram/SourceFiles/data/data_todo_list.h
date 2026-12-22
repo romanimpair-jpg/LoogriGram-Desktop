@@ -52,7 +52,6 @@ struct TodoListData {
 
 	void setFlags(Flags flags);
 	[[nodiscard]] Flags flags() const;
-	[[nodiscard]] bool othersCanAppend() const;
 	[[nodiscard]] bool othersCanComplete() const;
 
 	TodoListId id;
@@ -68,13 +67,6 @@ private:
 
 };
 
-[[nodiscard]] MTPVector<MTPTodoItem> TodoListItemsToMTP(
-	not_null<Main::Session*> session,
-	const std::vector<TodoListItem> &tasks);
-[[nodiscard]] MTPTodoList TodoListDataToMTP(
-	not_null<const TodoListData*> todolist);
-[[nodiscard]] MTPInputMedia TodoListDataToInputMedia(
-	not_null<const TodoListData*> todolist);
 [[nodiscard]] TodoListItem TodoListItemFromMTP(
 	not_null<Main::Session*> session,
 	const MTPTodoItem &item);
