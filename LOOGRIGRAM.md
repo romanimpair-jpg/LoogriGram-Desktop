@@ -319,7 +319,9 @@ or finding a location"): handling the request ourselves needs a
 `lib_webview` fork.
 
 **Hardening part 12, the upstream security review** (2026-12-21/22,
-`08f8ab3751`..`6c70d9675a`, unbuilt): every commit past the last review
+`08f8ab3751`..`6c70d9675a`; released as **`ga6a8ca9`**, full build
+51022439921, green on its first try, 2026-12-22, with the paid-feature
+links' toast `b3fdd8b944`): every commit past the last review
 read in full, nine reviewers' verdict files kept in the session's
 scratchpad - tdesktop `dev` `2ace1e8945`..`00e0d90e6e` (269 commits, 267
 pushed by upstream on 2026-12-16), lib_ui 218, tgcalls 135, lib_webview
@@ -371,8 +373,9 @@ button's double activation (lib_ui `a8328500`), painting with a failed
 painter (`35205a2b`). Seen, not ours: a box opened by a late callback
 after locking draws over the passcode lock (`showOrHideBoxOrLayer` has no
 lock check); upstream patches only call sites, all in deleted gift code.
-Android's counterparts: see its notes. **For the first build** (no
-compile mode here, so the porter listed what it was least sure of):
+Android's counterparts: see its notes. **The first build compiled all of
+it** - these were the porter's least certain spots (no compile mode here),
+kept as the places to look if a later change breaks them:
 `TextWithEntities`/`TextWithTags` in `api_sending.h` through the
 precompiled header only, `Fn<SendFilesComposerReply()>` with that struct
 forward-declared in `history_view_compose_controls.h`, `crl::guard` around
