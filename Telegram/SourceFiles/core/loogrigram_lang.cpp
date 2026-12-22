@@ -64,6 +64,9 @@ constexpr auto kMapLocationNotFound = Entry{
 	.en = "Couldn't find where you are. Check that location is on in "
 		"Windows Settings, under Privacy & security.",
 };
+constexpr auto kPaidFeatureUnsupported = Entry{
+	.en = "LoogriGram doesn't support Telegram's paid features.",
+};
 constexpr auto kLocationAsk = Entry{
 	.en = "%1 wants to know where you are. Share your location this time? "
 		"It is read once, now, and nothing remembers your answer.",
@@ -200,6 +203,10 @@ QString MapShowMyLocation() {
 
 QString MapLocationNotFound() {
 	return Pick(kMapLocationNotFound, ::Lang::GetInstance().id());
+}
+
+QString PaidFeatureUnsupported() {
+	return Pick(kPaidFeatureUnsupported, ::Lang::GetInstance().id());
 }
 
 TextWithEntities LocationAsk(TextWithEntities who) {

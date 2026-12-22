@@ -83,6 +83,9 @@ namespace LoogriGram::Lang {
 // in a Mini App (%1 its address).
 [[nodiscard]] QString MapShowMyLocation();
 [[nodiscard]] QString MapLocationNotFound();
+// What a link to one of Telegram's paid features answers (a boost, an
+// invoice, a Premium offer or gift code, Stars, a collectible gift).
+[[nodiscard]] QString PaidFeatureUnsupported();
 [[nodiscard]] TextWithEntities LocationAsk(TextWithEntities who);
 [[nodiscard]] TextWithEntities PageLocationAsk(TextWithEntities page);
 [[nodiscard]] TextWithEntities PageCameraAsk(TextWithEntities page);

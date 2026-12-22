@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/update_checker.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/loogrigram_lang.h"
 #include "dialogs/ui/dialogs_suggestions.h"
 #include "boxes/background_preview_box.h"
 #include "ui/boxes/confirm_box.h"
@@ -73,6 +74,24 @@ namespace Core {
 namespace {
 
 using Match = qthelp::RegularExpressionMatch;
+
+// LoogriGram: a link to one of Telegram's paid features - a boost, an
+// invoice, a Premium offer, multi-gift or gift code, a Stars top-up or
+// Stars itself, a collectible gift or its auction - says so in a toast
+// instead of doing nothing (the user, 2026-12-22). TON links keep their own
+// refusal ("can't open this link").
+bool ShowPaidFeatureUnsupported(
+		Window::SessionController *controller,
+		const Match &,
+		const QVariant &) {
+	const auto text = LoogriGram::Lang::PaidFeatureUnsupported();
+	if (controller) {
+		controller->showToast(text);
+	} else {
+		Ui::Toast::Show(text);
+	}
+	return true;
+}
 
 class PersonalChannelController final : public PeerListController {
 public:
@@ -550,9 +569,11 @@ bool ResolveUsernameOrPhone(
 	const auto appnameParam = params.value(u"appname"_q);
 	const auto myContext = context.value<ClickHandlerContext>();
 
-	// LoogriGram: a t.me/giftcode link no longer opens the gift code box.
-	// It falls through to being treated as an ordinary username link, the
-	// same as any other resolve we do not special-case.
+	// LoogriGram: a t.me/giftcode link no longer opens the gift code box; it
+	// says paid features are not supported here.
+	if (domainParam == u"giftcode"_q && !appnameParam.isEmpty()) {
+		return ShowPaidFeatureUnsupported(controller, match, context);
+	}
 	if (domainParam == u"oauth"_q) {
 		const auto token = params.value(u"startapp"_q);
 		if (!token.isEmpty()) {
@@ -606,8 +627,11 @@ bool ResolveUsernameOrPhone(
 		resolveType = ResolveType::AddToChannel;
 	}
 	// LoogriGram: a ?boost link used to open the boost box. Boosting spends a
-	// Telegram Premium slot, so the flow is gone and the parameter is ignored
-	// - the link still resolves and opens the channel.
+	// Telegram Premium slot, so the flow is gone; the link says paid features
+	// are not supported here.
+	if (params.contains(u"boost"_q)) {
+		return ShowPaidFeatureUnsupported(controller, match, context);
+	}
 	auto post = ShowAtUnreadMsgId;
 	auto adminRights = ChatAdminRights();
 	if (resolveType == ResolveType::AddToGroup
@@ -1461,9 +1485,41 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 			ResolvePrivatePost
 		},
 		// LoogriGram: the invoice, premium offer, multigift, boost, stars
-		// top-up, collectible gift, gift auction, stars and TON links are
-		// unregistered. An unmatched local link falls through to the same
-		// "cannot open" answer as any other unknown one.
+		// top-up, collectible gift, gift auction and stars links say paid
+		// features are not supported here (upstream's patterns). TON links
+		// are unregistered and refused elsewhere.
+		{
+			u"^invoice/?\\?(.+)(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^premium_offer/?(\\?.+)?(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^premium_multigift/?\\?(.+)(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^boost/?\\?(.+)(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^stars_topup/?\\?(.+)(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^nft/?\\?slug=([a-zA-Z0-9\\.\\_\\-]+)(&|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^stargift_auction/?\\?slug=([a-zA-Z0-9\\.\\_\\-]+)(&|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
+		{
+			u"^stars/?(^\\?.*)?(#|$)"_q,
+			ShowPaidFeatureUnsupported,
+		},
 		{
 			u"^test_chat_theme/?\\?(.+)(#|$)"_q,
 			ResolveTestChatTheme,
@@ -1630,6 +1686,15 @@ QString TryConvertUrlToLocal(QString url) {
 		} else if (const auto chatlinkMatch = regex_match(u"^m/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
 			const auto slug = chatlinkMatch->captured(1);
 			return u"tg://message?slug="_q + slug;
+		// LoogriGram: a collectible gift's and a gift auction's links go to
+		// their local links again, which say paid features are not supported
+		// here; as usernames they resolved "nft" and "auction".
+		} else if (const auto nftMatch = regex_match(u"^nft/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
+			const auto slug = nftMatch->captured(1);
+			return u"tg://nft?slug="_q + slug;
+		} else if (const auto auctionMatch = regex_match(u"^auction/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
+			const auto slug = auctionMatch->captured(1);
+			return u"tg://stargift_auction?slug="_q + slug;
 		// LoogriGram: an nft/ or auction/ link was rewritten into a tg://
 		// link for a collectible gift or a gift auction. Neither of those
 		// is registered any more, so the rewrite only manufactured a link
@@ -1659,8 +1724,12 @@ QString TryConvertUrlToLocal(QString url) {
 			")"_q, query, matchOptions)) {
 			const auto channel = privateMatch->captured(1);
 			const auto params = query.mid(privateMatch->captured(0).size()).toString();
-			// LoogriGram: ?boost became a tg://boost link, which nothing
-			// here opens any more; the link opens the chat instead.
+			// LoogriGram: ?boost becomes a tg://boost link again, which says
+			// paid features are not supported here.
+			if (params.indexOf("boost", 0, Qt::CaseInsensitive) >= 0
+				&& params.toLower().split('&').contains(u"boost"_q)) {
+				return u"tg://boost?channel="_q + channel;
+			}
 			const auto base = u"tg://privatepost?channel="_q + channel;
 			auto added = QString();
 			if (const auto threadPostMatch = regex_match(u"^/(\\d+)/(\\d+)(/?\\?|/?$)"_q, privateMatch->captured(2))) {
@@ -1683,11 +1752,17 @@ QString TryConvertUrlToLocal(QString url) {
 			")"_q, query, matchOptions)) {
 			const auto domain = usernameMatch->captured(1);
 			const auto params = query.mid(usernameMatch->captured(0).size()).toString();
-			if (domain == u"boost"_q) {
-				// LoogriGram: t.me/boost/name led to the boost box for that
-				// channel. It opens the channel.
+			// LoogriGram: t.me/name?boost and t.me/boost/name led to the boost
+			// box for that channel. They become tg://boost links again, as
+			// upstream's, which say paid features are not supported here.
+			if (params.indexOf("boost", 0, Qt::CaseInsensitive) >= 0
+				&& params.toLower().split('&').contains(u"boost"_q)) {
+				return u"tg://boost?domain="_q + domain;
+			} else if (domain == u"boost"_q) {
 				if (const auto domainMatch = regex_match(u"^/([a-zA-Z0-9\\.\\_]+)(/?\\?|/?$)"_q, usernameMatch->captured(2))) {
-					return u"tg://resolve?domain="_q + domainMatch->captured(1);
+					return u"tg://boost?domain="_q + domainMatch->captured(1);
+				} else if (params.indexOf("c=", 0, Qt::CaseInsensitive) >= 0) {
+					return u"tg://boost?"_q + params;
 				}
 			}
 			const auto base = u"tg://resolve?domain="_q + url_encode(usernameMatch->captured(1));
