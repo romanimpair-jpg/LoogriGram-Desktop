@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "mainwidget.h"
 #include "mainwindow.h"
+#include "core/loogrigram_lang.h"
 #include "ui/ui_utility.h"
 #include "ui/chat/chat_theme.h"
 #include "ui/painter.h"
@@ -542,9 +543,14 @@ bool ShowSendPremiumError(
 		not_null<DocumentData*> document) {
 	// LoogriGram: a premium sticker still cannot be sent without a
 	// subscription - the server refuses it - but the refusal opened the
-	// "Unlock Premium Stickers" pitch. It refuses quietly now, like the
-	// reaction cases below.
-	return document->isPremiumSticker();
+	// "Unlock Premium Stickers" pitch. It refused quietly; like the reaction
+	// case below, it says paid features are not supported here (the user,
+	// 2026-12-22).
+	if (!document->isPremiumSticker()) {
+		return false;
+	}
+	show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
+	return true;
 }
 
 void ShowReactRestrictionToast(not_null<SessionController*> controller) {
@@ -562,11 +568,13 @@ bool ShowReactPremiumError(
 		const Data::ReactionId &id) {
 	// LoogriGram: the custom-emoji branch answered with the subscription
 	// pitch. It still refuses the reaction, which is right because the
-	// server would, but it refuses it quietly. It is not normally reachable:
-	// PossibleItemReactions filters custom emoji out of every picker and
-	// sets customAllowed from the same predicate, so this is the fallback
-	// for a favourite reaction left over from a lapsed subscription. Saved
-	// Messages tags had a branch here too; canReact() now refuses those.
+	// server would. It is not normally reachable: PossibleItemReactions
+	// filters custom emoji out of every picker and sets customAllowed from
+	// the same predicate, so this is the fallback for a favourite reaction
+	// left over from a subscription, which a double click sends. That did
+	// nothing; it says paid features are not supported here (the user,
+	// 2026-12-22). Saved Messages tags had a branch here too; canReact() now
+	// refuses those.
 	if (!item->canReact()) {
 		ShowReactRestrictionToast(controller);
 		return true;
@@ -574,10 +582,12 @@ bool ShowReactPremiumError(
 			item->reactions(),
 			id,
 			&Data::MessageReaction::id)
-		|| item->history()->peer->isBroadcast()) {
+		|| item->history()->peer->isBroadcast()
+		|| !id.custom()) {
 		return false;
 	}
-	return id.custom();
+	controller->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
+	return true;
 }
 
 } // namespace Window

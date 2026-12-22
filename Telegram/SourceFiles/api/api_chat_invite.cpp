@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "boxes/premium_limits_box.h"
 #include "core/application.h"
+#include "core/loogrigram_lang.h"
 #include "data/data_channel.h"
 #include "data/data_file_origin.h"
 #include "data/data_forum.h"
@@ -188,7 +189,8 @@ void SubmitChatInvite(
 
 // LoogriGram: an invite link could carry a monthly price in stars, and
 // this box took the payment before letting you in. Paying to be in a
-// channel is a purchase; a link that asks for one is refused instead.
+// channel is a purchase; a link that asks for one is refused instead
+// (CheckChatInvite).
 
 void ConfirmInviteBox(
 		not_null<Ui::GenericBox*> box,
@@ -447,9 +449,12 @@ void CheckChatInvite(
 		result.match([=](const MTPDchatInvite &data) {
 			const auto isGroup = !data.is_broadcast();
 			const auto canRefulfill = data.is_can_refulfill_subscription();
+			// LoogriGram: an invite that charges Stars to join said "This
+			// link is broken or expired."; it says paid features are not
+			// supported here (the user, 2026-12-22).
 			if (data.vsubscription_pricing() && !canRefulfill) {
 				strong->uiShow()->showToast(
-					tr::lng_confirm_phone_link_invalid(tr::now));
+					LoogriGram::Lang::PaidFeatureUnsupported());
 				return;
 			}
 			const auto box = strong->show(Box(

@@ -61,6 +61,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_history_messages.h"
 #include "core/core_cloud_password.h"
 #include "core/application.h"
+#include "core/loogrigram_lang.h"
 #include "base/unixtime.h"
 #include "base/random.h"
 #include "base/call_delayed.h"
@@ -524,10 +525,11 @@ void ApiWrap::sendMessageFail(
 	} else if (error == u"PREMIUM_ACCOUNT_REQUIRED"_q) {
 		// LoogriGram: the send was refused because the account is not a
 		// subscriber, and upstream answered by opening the subscription
-		// page. Say the send failed instead - leaving it silent would drop a
-		// message with no explanation at all.
+		// page. Leaving it silent would drop a message with no explanation
+		// at all; it said "Sorry, this action is unavailable.", and says
+		// paid features are not supported here (the user, 2026-12-22).
 		if (show) {
-			show->showToast(tr::lng_cant_do_this(tr::now));
+			show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
 		}
 	} else if (error == u"SCHEDULE_TOO_MUCH"_q) {
 		auto &scheduled = _session->scheduledMessages();

@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/loogrigram_lang.h"
 #include "core/ui_integration.h" // TextContext
 #include "lang/lang_keys.h"
 #include "history/history.h"
@@ -316,12 +317,17 @@ void TodoList::updateTasks(bool skipAnimations) {
 }
 
 // LoogriGram: a click used to tick the task off, which the server allows
-// only for premium accounts. The link stays because it carries the task id
+// only for premium accounts. It did nothing; it says paid features are not
+// supported here (the user, 2026-12-22). The link also carries the task id
 // that replying to a single task reads.
 ClickHandlerPtr TodoList::createTaskClickHandler(
 		const Task &task) {
 	const auto id = task.id;
-	auto result = std::make_shared<LambdaClickHandler>([] {});
+	auto result = std::make_shared<LambdaClickHandler>(crl::guard(this, [=] {
+		_parent->delegate()->elementShowTooltip(
+			{ LoogriGram::Lang::PaidFeatureUnsupported() },
+			[] {});
+	}));
 	result->setProperty(kTodoListItemIdProperty, id);
 	return result;
 }

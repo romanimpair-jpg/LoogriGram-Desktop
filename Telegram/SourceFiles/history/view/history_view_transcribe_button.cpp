@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/unixtime.h"
 #include "core/click_handler_types.h" // ClickHandlerContext
+#include "core/loogrigram_lang.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "data/data_document.h"
@@ -279,8 +280,14 @@ ClickHandlerPtr TranscribeButton::link() {
 		const auto my = context.other.value<ClickHandlerContext>();
 		// LoogriGram: the padlock stays - out of free trials, the
 		// transcription genuinely cannot be had - but it no longer opens the
-		// pitch for voice-to-text, so a locked button simply does nothing.
-		if (!hasLock()) {
+		// pitch for voice-to-text. A locked button did nothing; it says paid
+		// features are not supported here (the user, 2026-12-22).
+		if (hasLock()) {
+			if (const auto controller = my.sessionWindow.get()) {
+				controller->uiShow()->showToast(
+					LoogriGram::Lang::PaidFeatureUnsupported());
+			}
+		} else {
 			const auto max = session->api().transcribes().trialsMaxLengthMs();
 			const auto doc = _item->media()
 				? _item->media()->document()

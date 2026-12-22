@@ -164,12 +164,14 @@ WebPageType ParseWebPageType(
 		return WebPageType::User;
 	} else if (type == u"telegram_botapp"_q) {
 		return WebPageType::BotApp;
-	} else if (type == u"telegram_channel_boost"_q) {
-		// LoogriGram: a boost link previewed with a "Boost" button. It
-		// previews as the channel or group it names.
-		return WebPageType::Channel;
-	} else if (type == u"telegram_group_boost"_q) {
-		return WebPageType::Group;
+	} else if (type == u"telegram_channel_boost"_q
+		|| type == u"telegram_group_boost"_q) {
+		// LoogriGram: a boost link previewed with a "Boost" button, then as
+		// the channel or group it names, whose "View channel" button opened
+		// the link - which says paid features are not supported here (the
+		// user, 2026-12-22). It previews as the plain article the server
+		// describes, as a gift code, gift auction or collection link does.
+		return hasIV ? WebPageType::ArticleWithIV : WebPageType::Article;
 	} else if (type == u"telegram_stickerset"_q) {
 		return WebPageType::StickerSet;
 	} else if (type == u"telegram_newbot"_q) {

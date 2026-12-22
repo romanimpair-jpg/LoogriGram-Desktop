@@ -77,9 +77,9 @@ using Match = qthelp::RegularExpressionMatch;
 
 // LoogriGram: a link to one of Telegram's paid features - a boost, an
 // invoice, a Premium offer, multi-gift or gift code, a Stars top-up or
-// Stars itself, a collectible gift or its auction, TON - says so in a toast
-// instead of doing nothing (the user, 2026-12-22). TON's other links and
-// addresses say the same through File::IsTonUrl.
+// Stars itself, a collectible gift, its auction or a gift collection, TON -
+// says so in a toast instead of doing nothing (the user, 2026-12-22). TON's
+// other links and addresses say the same through File::IsTonUrl.
 bool ShowPaidFeatureUnsupported(
 		Window::SessionController *controller,
 		const Match &,
@@ -644,8 +644,13 @@ bool ResolveUsernameOrPhone(
 	}
 	// LoogriGram: ?story= and ?album= opened a story or a story album, which
 	// are removed; such a link opens the peer.
-	// LoogriGram: a ?collection= parameter opened a collection of a peer's
-	// gifts. Gifts are not browsed from this client.
+	// LoogriGram: a ?collection= parameter (t.me/name/c/<id>) opened a
+	// collection of a peer's gifts. Gifts are not browsed from this client;
+	// the link opened the peer, and says paid features are not supported
+	// here instead (the user, 2026-12-22).
+	if (params.value(u"collection"_q).toInt() > 0) {
+		return ShowPaidFeatureUnsupported(controller, match, context);
+	}
 	const auto appname = webChannelPreviewLink ? QString() : appnameParam;
 	const auto commentParam = params.value(u"comment"_q);
 	const auto commentId = commentParam.toInt();

@@ -1470,10 +1470,13 @@ bool WebViewInstance::botHandleLocalUri(QString uri, bool keepOpen) {
 // LoogriGram: a mini app asks the client to open a checkout for one of its
 // invoices. We open none, but the app is waiting on an answer - see the
 // "answer requests, don't drop them" note - so it is told the invoice was
-// cancelled, which is the outcome it already handles.
+// cancelled, which is the outcome it already handles. That was all, so a
+// Buy in the app did nothing visible; the app also says paid features are
+// not supported here (the user, 2026-12-22).
 void WebViewInstance::botHandleInvoice(QString slug) {
 	Expects(_panel != nullptr);
 
+	_panel->showToast({ LoogriGram::Lang::PaidFeatureUnsupported() });
 	_panel->invoiceClosed(slug, "cancelled");
 }
 
@@ -1676,7 +1679,12 @@ void WebViewInstance::botStorageClear() {
 void WebViewInstance::botRequestEmojiStatusAccess(
 		Fn<void(bool allowed)> callback) {
 	// LoogriGram: permission is never granted - see above - and one held
-	// from before is revoked when the bot's full info arrives.
+	// from before is revoked when the bot's full info arrives. Emoji
+	// statuses are a Premium feature, and the refusal was silent; the app
+	// says paid features are not supported here (the user, 2026-12-22).
+	if (_panel) {
+		_panel->showToast({ LoogriGram::Lang::PaidFeatureUnsupported() });
+	}
 	callback(false);
 }
 
@@ -2035,7 +2043,9 @@ void WebViewInstance::botSetEmojiStatus(
 			return;
 		}
 		// LoogriGram: the confirmation box is gone, so the answer is the
-		// one it gave when the user declined.
+		// one it gave when the user declined. The app also says paid
+		// features are not supported here (the user, 2026-12-22).
+		panel->showToast({ LoogriGram::Lang::PaidFeatureUnsupported() });
 		callback(u"USER_DECLINED"_q);
 	}, [=] { callback(u"SUGGESTED_EMOJI_INVALID"_q); }, panel->lifetime());
 }
