@@ -77,6 +77,13 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - A Mini App gets permission to message you only when you allow it in the box it opens with. It used to get it when added to the menu, or when a verified bot skipped the box.
 - A file from a verified group, bot or person gets the usual "this file could harm your computer" warning; only verified channels skip it. A file whose extension contains a space, which Windows treats as having none, opens through "Open with".
 - Video and audio are decoded by FFmpeg 8.1.4, the version the Android app uses, with 51 security fixes that no FFmpeg release has yet, the same set as the Android app's. One more audio format plays: xHE-AAC. IAMF, a newer immersive-audio format in MP4 files, is left out, as before.
+- Web pages in Mini Apps, Instant View and embeds can't download files on their own; a Mini App's own download button, which asks first, still works. Camera and microphone are asked in LoogriGram's own box every time and never remembered, like location; anything else a page asks for (notifications, sensors, file access and the like) is refused. Answers that earlier versions saved are forgotten.
+- A Mini App's alert, confirmation or prompt closes when the app locks with your passcode, instead of staying usable above the lock.
+- The placeholder windows shown while separate chat windows reopen at startup are titled "LoogriGram" while the app is locked, and with a passcode set, chat names aren't saved for them at all. Those of an account that logs out close.
+- In a group, a reply meant privately for a bot (to its private message, or with one of its private commands) is never posted to the whole group if the bot's message disappears first: it isn't sent, or Send is refused.
+- A bot start link (`t.me/somebot?start=…`) clicked anywhere but the bot's own chat opens the chat with its Start button instead of starting the bot for you.
+- A trimmed video's cover, the picture others see before playing, is always a frame you kept.
+- A link to a look-alike address under a non-Latin ending (`.рф` and the like) asks before opening and shows the address encoded, as Latin ones already did.
 
 ## Installing and updating
 
