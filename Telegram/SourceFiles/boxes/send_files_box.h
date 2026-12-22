@@ -103,6 +103,13 @@ using SendFilesConfirmed = Fn<void(
 	Api::SendOptions,
 	FullReplyTo)>;
 
+// LoogriGram: the composer's own reply and the one a send would use
+// (upstream c6e0b81eac), ported 2026-12-22.
+struct SendFilesComposerReply {
+	FullMsgId explicitReply;
+	FullMsgId sendReply;
+};
+
 struct SendFilesBoxDescriptor {
 	std::shared_ptr<ChatHelpers::Show> show;
 	Ui::PreparedList list;
@@ -149,6 +156,7 @@ public:
 	[[nodiscard]] FullMsgId dismissedReplyId() const {
 		return _dismissedReplyId;
 	}
+	void setComposerReplyTo(Fn<SendFilesComposerReply()> replyTo);
 
 	[[nodiscard]] rpl::producer<TextWithTags> takeTextWithTagsRequests() const;
 
@@ -336,9 +344,14 @@ private:
 	FullReplyTo _replyTo;
 
 	// LoogriGram: the reply whose pill the user closed, so the bot
-	// keyboard it came from closes too (upstream 2605e61426), ported
-	// 2026-12-22.
+	// keyboard it came from closes too (upstream 2605e61426); the private
+	// reply the composer had when the box opened, the composer's reply and
+	// a private pill's fade-out (upstream c6e0b81eac, 0038d75d62,
+	// b541271b68); ported 2026-12-22.
 	FullMsgId _dismissedReplyId;
+	FullMsgId _privateReplyId;
+	Fn<SendFilesComposerReply()> _composerReplyTo;
+	bool _privateReplyHiding = false;
 
 	object_ptr<Ui::ScrollArea> _scroll;
 	QPointer<Ui::VerticalLayout> _inner;

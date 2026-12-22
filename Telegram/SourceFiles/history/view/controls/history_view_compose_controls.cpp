@@ -3477,6 +3477,11 @@ void ComposeControls::setSendAsFileConfirmed(
 	_sendAsFileConfirmed = std::move(confirmed);
 }
 
+void ComposeControls::setSendAsFileReplyTo(
+		Fn<SendFilesComposerReply()> replyTo) {
+	_sendAsFileReplyTo = std::move(replyTo);
+}
+
 void ComposeControls::fireSendTextAsFile(
 		const QString &fileText,
 		Fn<void()> restoreText) {
@@ -3499,7 +3504,7 @@ void ComposeControls::fireSendTextAsFile(
 		}
 		callback(std::move(bundle), options);
 	};
-	_show->show(Box<SendFilesBox>(SendFilesBoxDescriptor{
+	auto box = Box<SendFilesBox>(SendFilesBoxDescriptor{
 		.show = _show,
 		.list = Ui::PrepareTextAsFile(fileText),
 		.caption = TextWithTags{},
@@ -3512,7 +3517,10 @@ void ComposeControls::fireSendTextAsFile(
 		.confirmed = std::move(confirmed),
 		.cancelled = std::move(restoreText),
 		.replyTo = replyingToMessage(),
-	}));
+	});
+	// LoogriGram: upstream c6e0b81eac, ported 2026-12-22.
+	box->setComposerReplyTo(_sendAsFileReplyTo);
+	_show->show(std::move(box));
 }
 
 bool ComposeControls::checkLargeTextPaste(

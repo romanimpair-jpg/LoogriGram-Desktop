@@ -1607,6 +1607,13 @@ void ChatWidget::setupComposeControls() {
 			Api::SendOptions options) {
 		sendingFilesConfirmed(std::move(bundle), options, replyTo());
 	}));
+	// LoogriGram: upstream c6e0b81eac, ported 2026-12-22.
+	_composeControls->setSendAsFileReplyTo(crl::guard(this, [=] {
+		return SendFilesComposerReply{
+			.explicitReply = _composeControls->replyingToMessage().messageId,
+			.sendReply = replyTo().messageId,
+		};
+	}));
 
 	_composeControls->fileChosen(
 	) | rpl::on_next([=](ChatHelpers::FileChosen data) {
@@ -2005,6 +2012,13 @@ bool ChatWidget::confirmSendingFiles(
 		Api::SendType::Normal,
 		sendMenuDetails());
 	box->setReplyTo(_composeControls->replyingToMessage());
+	// LoogriGram: upstream c6e0b81eac, ported 2026-12-22.
+	box->setComposerReplyTo(crl::guard(this, [=] {
+		return SendFilesComposerReply{
+			.explicitReply = _composeControls->replyingToMessage().messageId,
+			.sendReply = replyTo().messageId,
+		};
+	}));
 
 	box->setConfirmedCallback(crl::guard(this, [=](
 			std::shared_ptr<Ui::PreparedBundle> bundle,

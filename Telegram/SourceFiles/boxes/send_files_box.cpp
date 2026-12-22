@@ -616,10 +616,16 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 	}
 	_replyTo = replyTo;
 	_dismissedReplyId = FullMsgId();
+	_privateReplyHiding = false;
 	if (_replyHeader) {
 		_replyHeader = nullptr;
 		_replyHeaderHeight = 0;
 	}
+	// LoogriGram: no Send while a private reply's pill fades out (upstream
+	// 0038d75d62), ported 2026-12-22.
+	const auto privatePill = (_toPeer->isChat() || _toPeer->isMegagroup())
+		&& _show->session().ephemeralMessages().isEphemeralBotReply(
+			_replyTo.messageId);
 	_replyHeader = std::make_unique<SendFiles::ReplyPillHeader>(
 		this,
 		_show,
@@ -642,7 +648,9 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 		if (dismissed) {
 			_dismissedReplyId = _replyTo.messageId;
 		}
+		_privateReplyHiding = privatePill && !dismissed;
 		_replyTo = {};
+		_privateReplyId = FullMsgId();
 		if (_replyHeader) {
 			_replyHeader->hideAnimated();
 		}
@@ -652,6 +660,10 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 	}, _replyHeader->lifetime());
 	_replyHeader->hideFinished(
 	) | rpl::on_next([=] {
+		if (_privateReplyHiding && _send && _send->isDown()) {
+			_send->clearState();
+		}
+		_privateReplyHiding = false;
 		InvokeQueued(this, [=] {
 			_replyHeader = nullptr;
 			_replyHeaderHeight = 0;
@@ -661,6 +673,24 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 	}, _replyHeader->lifetime());
 	if (_send) {
 		refreshButtons();
+	}
+}
+
+// LoogriGram: the composer's reply, read again at Send so a reply the
+// box did not show, or one that moved or vanished meanwhile, keeps the
+// files out of the group (upstream c6e0b81eac, 0038d75d62, b541271b68),
+// ported 2026-12-22.
+void SendFilesBox::setComposerReplyTo(
+		Fn<SendFilesComposerReply()> replyTo) {
+	_composerReplyTo = std::move(replyTo);
+	if (!_composerReplyTo
+		|| !(_toPeer->isChat() || _toPeer->isMegagroup())) {
+		return;
+	}
+	const auto sendReply = _composerReplyTo().sendReply;
+	if (_show->session().ephemeralMessages().isEphemeralBotReply(
+			sendReply)) {
+		_privateReplyId = sendReply;
 	}
 }
 
@@ -915,11 +945,19 @@ void SendFilesBox::refreshButtons() {
 		[=] { send({}); });
 	if (_sendType == Api::SendType::Normal) {
 		// LoogriGram: no send menu or shortcut from a hidden box (upstream
-		// be4a77cadf, only this guard), ported 2026-12-22.
+		// be4a77cadf, only this guard), nor while a private reply's pill
+		// fades out (upstream 0038d75d62), ported 2026-12-22.
 		SendMenu::SetupMenuAndShortcuts(
 			_send,
 			crl::guard(this, [=] {
-				return isVisible() ? _sendMenuDetails() : MenuDetails();
+				if (!isVisible()) {
+					return MenuDetails();
+				}
+				auto result = _sendMenuDetails();
+				if (_privateReplyHiding) {
+					result.type = SendMenu::Type::Disabled;
+				}
+				return result;
 			}),
 			_sendMenuCallback,
 			&_st.tabbed.menu,
@@ -1787,8 +1825,21 @@ void SendFilesBox::setupCaption() {
 	) | rpl::on_next([=] {
 		captionResized();
 	}, _caption->lifetime());
+	// LoogriGram: a held Enter sends once (upstream 0038d75d62), ported
+	// 2026-12-22.
+	const auto submitRepeat = std::make_shared<bool>();
+	base::install_event_filter(_caption->rawTextEdit(), [=](
+			not_null<QEvent*> e) {
+		if (e->type() == QEvent::KeyPress) {
+			*submitRepeat = static_cast<QKeyEvent*>(e.get())->isAutoRepeat();
+		}
+		return base::EventFilterResult::Continue;
+	});
 	_caption->submits(
 	) | rpl::on_next([=](Qt::KeyboardModifiers modifiers) {
+		if (*submitRepeat) {
+			return;
+		}
 		const auto ctrlShiftEnter = modifiers.testFlag(Qt::ShiftModifier)
 			&& (modifiers.testFlag(Qt::ControlModifier)
 				|| modifiers.testFlag(Qt::MetaModifier));
@@ -2141,6 +2192,11 @@ void SendFilesBox::keyPressEvent(QKeyEvent *e) {
 	if (e->matches(QKeySequence::Open)) {
 		openDialogToAddFileToAlbum();
 	} else if (e->key() == Qt::Key_Enter || e->key() == Qt::Key_Return) {
+		// LoogriGram: a held Enter sends once (upstream 0038d75d62), ported
+		// 2026-12-22.
+		if (e->isAutoRepeat()) {
+			return;
+		}
 		const auto modifiers = e->modifiers();
 		const auto ctrl = modifiers.testFlag(Qt::ControlModifier)
 			|| modifiers.testFlag(Qt::MetaModifier);
@@ -2298,10 +2354,42 @@ void SendFilesBox::send(
 			{ .type = SendMenu::ActionType::Schedule },
 			child);
 	}
-	if (_preparing) {
-		// LoogriGram: a Send queued while files prepare is dropped if its
-		// private reply to a bot changed meanwhile (upstream cf144e07b4),
-		// ported 2026-12-22.
+	// LoogriGram: in a group, a Send queued while files prepare goes
+	// nowhere if a private reply to a bot is involved, and a Send that
+	// would land somewhere other than the box showed, or during a private
+	// reply pill's fade-out, is refused (upstream c6e0b81eac, 0038d75d62,
+	// b541271b68; their price lines are not ours); a queued Send is
+	// dropped if its private reply changed meanwhile (upstream
+	// cf144e07b4); ported 2026-12-22.
+	const auto group = _toPeer->isChat() || _toPeer->isMegagroup();
+	const auto queryComposer = _privateReplyId || (_preparing && group);
+	const auto composer = (queryComposer && _composerReplyTo)
+		? _composerReplyTo()
+		: SendFilesComposerReply();
+	if (_preparing && group) {
+		const auto &ephemeral = _show->session().ephemeralMessages();
+		if (ephemeral.isEphemeralBotReply(_replyTo.messageId)
+			|| (composer.sendReply != _dismissedReplyId
+				&& ephemeral.isEphemeralBotReply(composer.sendReply))) {
+			_whenReadySend = nullptr;
+			showToast(tr::lng_ephemeral_reply_single_message(tr::now));
+			return;
+		}
+	}
+	const auto explicitInComposer = !_replyTo.messageId
+		&& composer.explicitReply;
+	if (_privateReplyHiding
+		|| (_privateReplyId
+			&& (composer.sendReply != _privateReplyId
+				|| explicitInComposer))
+		|| (_preparing
+			&& explicitInComposer
+			&& composer.explicitReply != _dismissedReplyId)) {
+		if (_preparing) {
+			_whenReadySend = nullptr;
+		}
+		return;
+	} else if (_preparing) {
 		const auto privateReply = _cancelQueuedIfPrivateReplyGone
 			&& _show->session().ephemeralMessages().isEphemeralBotReply(
 				_replyTo.messageId);

@@ -25,6 +25,7 @@ class History;
 class DocumentData;
 class Image;
 struct InlineBotQuery;
+struct SendFilesComposerReply;
 
 namespace style {
 struct ComposeControls;
@@ -196,6 +197,8 @@ public:
 		Fn<void(
 			std::shared_ptr<Ui::PreparedBundle>,
 			Api::SendOptions)> confirmed);
+	// LoogriGram: upstream c6e0b81eac, ported 2026-12-22.
+	void setSendAsFileReplyTo(Fn<SendFilesComposerReply()> replyTo);
 	void processChosenSticker(FileChosen &&chosen);
 	[[nodiscard]] rpl::producer<FileChosen> fileChosen() const;
 	[[nodiscard]] rpl::producer<PhotoChosen> photoChosen() const;
@@ -529,6 +532,7 @@ private:
 	rpl::event_stream<not_null<QKeyEvent*>> _editLastMessageRequests;
 	rpl::event_stream<std::optional<bool>> _attachRequests;
 	Fn<void(std::shared_ptr<Ui::PreparedBundle>, Api::SendOptions)> _sendAsFileConfirmed;
+	Fn<SendFilesComposerReply()> _sendAsFileReplyTo;
 	rpl::event_stream<> _likeToggled;
 	rpl::event_stream<ReplyNextRequest> _replyNextRequests;
 	rpl::event_stream<> _replyCancelled;

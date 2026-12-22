@@ -6576,6 +6576,13 @@ void HistoryWidget::setupSendFilesConfirmation(
 	const auto reply = replyTo();
 	const auto keyboardId = _replyTo ? FullMsgId() : reply.messageId;
 	box->setReplyTo(reply);
+	// LoogriGram: upstream c6e0b81eac, ported 2026-12-22.
+	box->setComposerReplyTo(crl::guard(this, [=] {
+		return SendFilesComposerReply{
+			.explicitReply = _replyTo.messageId,
+			.sendReply = replyTo().messageId,
+		};
+	}));
 	box->setConfirmedCallback(crl::guard(_list, [=](
 			std::shared_ptr<Ui::PreparedBundle> bundle,
 			Api::SendOptions options,
