@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "dialogs/dialogs_key.h"
 #include "mainwidget.h"
-#include "mainwindow.h"
 #include "window/window_session_controller.h"
 
 namespace Core::DeepLinks {
@@ -23,15 +22,6 @@ Result FocusSearch(const Context &ctx) {
 	return Result::Handled;
 }
 
-Result ShowEmojiStatus(const Context &ctx) {
-	if (!ctx.controller) {
-		return Result::NeedsAuth;
-	}
-	ctx.controller->setHighlightControlId(u"main-menu/emoji-status"_q);
-	ctx.controller->widget()->showMainMenu();
-	return Result::Handled;
-}
-
 } // namespace
 
 void RegisterChatsHandlers(Router &router) {
@@ -41,9 +31,14 @@ void RegisterChatsHandlers(Router &router) {
 		.skipActivation = true,
 	});
 
+	// LoogriGram: emoji statuses are a Premium feature and are not drawn or
+	// set here. This link (and settings/emoji-status, its alias) opened the
+	// main menu to point at the status button, which is gone; it says paid
+	// features are not supported here (the user, 2026-12-22).
 	router.add(u"chats"_q, {
 		.path = u"emoji-status"_q,
-		.action = CodeBlock{ ShowEmojiStatus },
+		.action = CodeBlock{ ShowPaidFeatureUnsupported },
+		.requiresAuth = false,
 	});
 }
 

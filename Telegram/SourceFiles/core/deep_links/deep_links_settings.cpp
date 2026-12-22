@@ -375,7 +375,8 @@ void RegisterSettingsHandlers(Router &router) {
 	});
 
 	// LoogriGram: a settings deep link opened your own gifts. Gifts are not
-	// browsed from this client.
+	// browsed from this client; my-profile/gifts says paid features are not
+	// supported here, with the other paid features' links below.
 
 	// LoogriGram: a settings deep link opened your archived stories.
 	// Stories are removed.
@@ -1312,11 +1313,58 @@ void RegisterSettingsHandlers(Router &router) {
 	});
 
 	// LoogriGram: the premium, stars, TON, business, gift and referral links
-	// are gone. They were the last way into those screens after the settings
-	// rows stopped listing them - a tg://premium link, or a tap through from a
-	// gift someone sent, still opened the whole subscription and wallet UI.
-	// An unregistered path falls through to the router's own not-handled
-	// answer, which is what a link to a feature we do not have should do.
+	// went with their screens (they were the last way into them after the
+	// settings rows stopped listing them), and so did the links to the
+	// Premium settings - voice message and message privacy, our name and
+	// profile colour, whole-chat translation. Upstream's paths say paid
+	// features are not supported here (the user, 2026-12-22). They said
+	// "This link is not supported on Desktop.", or the section a path sat in
+	// opened without it - Privacy for privacy/voice, the profile editor for
+	// edit/your-color, the language box for language/translate-chats. The
+	// appearance/your-color aliases above lead to the profile-color paths.
+	for (const auto &path : {
+			u"premium"_q,
+			u"stars"_q,
+			u"stars/top-up"_q,
+			u"stars/stats"_q,
+			u"stars/gift"_q,
+			u"stars/earn"_q,
+			u"ton"_q,
+			u"business"_q,
+			u"business/do-not-hide-ads"_q,
+			u"send-gift"_q,
+			u"send-gift/self"_q,
+			u"my-profile/gifts"_q,
+			u"privacy/gifts"_q,
+			u"privacy/gifts/show-icon"_q,
+			u"privacy/gifts/never"_q,
+			u"privacy/gifts/always"_q,
+			u"privacy/gifts/accepted-types"_q,
+			u"privacy/messages"_q,
+			u"privacy/messages/set-price"_q,
+			u"privacy/messages/remove-fee"_q,
+			u"privacy/voice"_q,
+			u"privacy/voice/never"_q,
+			u"privacy/voice/always"_q,
+			u"edit/your-color"_q,
+			u"profile-color"_q,
+			u"profile-color/profile"_q,
+			u"profile-color/profile/add-icons"_q,
+			u"profile-color/profile/use-gift"_q,
+			u"profile-color/profile/reset"_q,
+			u"profile-color/name"_q,
+			u"profile-color/name/add-icons"_q,
+			u"profile-color/name/use-gift"_q,
+			u"appearance/your-color/profile/use-gift"_q,
+			u"appearance/your-color/name/use-gift"_q,
+			u"language/translate-chats"_q,
+		}) {
+		router.add(u"settings"_q, {
+			.path = path,
+			.action = CodeBlock{ ShowPaidFeatureUnsupported },
+			.requiresAuth = false,
+		});
+	}
 
 	router.add(u"settings"_q, {
 		.path = u"saved-messages"_q,
@@ -1487,12 +1535,13 @@ void RegisterSettingsHandlers(Router &router) {
 			u"folders/add-recommended"_q,
 		},
 	});
+	// LoogriGram: folder tags are a Premium feature, and their switch is
+	// gone. The link opened Folders with nothing to point at; it says paid
+	// features are not supported here (the user, 2026-12-22).
 	router.add(u"settings"_q, {
 		.path = u"folders/show-tags"_q,
-		.action = SettingsControl{
-			::Settings::FoldersId(),
-			u"folders/show-tags"_q,
-		},
+		.action = CodeBlock{ ShowPaidFeatureUnsupported },
+		.requiresAuth = false,
 	});
 	router.add(u"settings"_q, {
 		.path = u"folders/tab-view"_q,

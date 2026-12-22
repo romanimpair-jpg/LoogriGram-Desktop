@@ -49,4 +49,9 @@ private:
 
 };
 
+// LoogriGram: what a link into one of Telegram's paid features answers:
+// "LoogriGram doesn't support Telegram's paid features." in a toast (the
+// user, 2026-12-22).
+[[nodiscard]] Result ShowPaidFeatureUnsupported(const Context &ctx);
+
 } // namespace Core::DeepLinks

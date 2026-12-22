@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/deep_links/deep_links_new.h"
 #include "core/deep_links/deep_links_settings.h"
 #include "core/application.h"
+#include "core/loogrigram_lang.h"
 #include "main/main_session.h"
 #include "ui/toast/toast.h"
 #include "window/window_controller.h"
@@ -198,6 +199,16 @@ void Router::showUnsupportedMessage(
 	} else if (const auto window = Core::App().activeWindow()) {
 		window->showToast(text);
 	}
+}
+
+Result ShowPaidFeatureUnsupported(const Context &ctx) {
+	const auto text = LoogriGram::Lang::PaidFeatureUnsupported();
+	if (ctx.controller) {
+		ctx.controller->showToast(text);
+	} else if (const auto window = Core::App().activeWindow()) {
+		window->showToast(text);
+	}
+	return Result::Handled;
 }
 
 } // namespace Core::DeepLinks
