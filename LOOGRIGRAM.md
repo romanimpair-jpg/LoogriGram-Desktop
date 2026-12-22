@@ -653,8 +653,12 @@ All deleted, not gated. Roughly in the order they were done.
   and see "Paid messages" below), invoices and payments, suggested posts with
   a price, affiliate programs, channel earnings and ad revenue, `Ui::StarsRating`.
 - **Boosting**, both sides: applying a boost (it spends a Premium slot), the
-  boost box, the Boosts page, `AskBoostBox`, `?boost` links (they open the
-  channel) and every level-locked admin option — auto-translate, the
+  boost box, the Boosts page, `AskBoostBox`, boost links (since 2026-12-22,
+  `b3fdd8b944`, they and the other paid features' links - invoices, Premium
+  offers and gift codes, Stars, collectible gifts and auctions - say
+  "LoogriGram doesn't support Telegram's paid features." in a toast; they
+  opened the channel or nothing; Android's `379f42cf3`) and every
+  level-locked admin option — auto-translate, the
   appearance box (colours, background emoji, profile colour and emoji,
   emoji status, wallpaper), the group emoji pack chooser, and channel custom
   reactions (channels get the standard ones). Kept: free voice transcription
