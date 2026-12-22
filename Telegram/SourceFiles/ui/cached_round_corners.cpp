@@ -26,6 +26,11 @@ QImage CornersMaskLarge[4], CornersMaskSmall[4];
 rpl::lifetime PaletteChangedLifetime;
 
 std::array<std::array<QImage, 4>, kCachedCornerRadiusCount> CachedMasks;
+// LoogriGram: Video userpics take their corner masks from here, not from a
+// member a closed view or a radius change frees while the decoder thread
+// still reads it (upstream ba17f5cd42), ported 2026-12-22.
+// Node-based: video decoding threads keep pointers to these masks.
+std::map<int, std::array<QImage, 4>> CachedMasksByRadius;
 
 [[nodiscard]] std::array<QImage, 4> PrepareCorners(int32 radius, const QBrush &brush, const style::color *shadow = nullptr) {
 	int32 r = radius * style::DevicePixelRatio(), s = st::msgShadow * style::DevicePixelRatio();
@@ -280,6 +285,16 @@ CornersPixmaps PrepareInvertedCornerPixmaps(int radius, style::color bg) {
 			CachedCornerRadiusValue(CachedCornerRadius(index)));
 	}
 	return CachedMasks[index];
+}
+
+const std::array<QImage, 4> &CachedCornersMasks(int radius) {
+	auto i = CachedMasksByRadius.find(radius);
+	if (i == end(CachedMasksByRadius)) {
+		i = CachedMasksByRadius.emplace(
+			radius,
+			Images::CornersMask(radius)).first;
+	}
+	return i->second;
 }
 
 } // namespace Ui

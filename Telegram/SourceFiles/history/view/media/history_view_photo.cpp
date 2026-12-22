@@ -91,7 +91,6 @@ struct Photo::Streamed {
 	::Media::Streaming::Instance instance;
 	::Media::Streaming::FrameRequest frozenRequest;
 	QImage frozenFrame;
-	std::array<QImage, 4> roundingCorners;
 	QImage roundingMask;
 };
 
@@ -610,11 +609,8 @@ void Photo::paintUserpicFrame(
 		if (forum) {
 			const auto radius = int(std::min(size.width(), size.height())
 				* Ui::ForumUserpicRadiusMultiplier());
-			if (_streamed->roundingCorners[0].width() != radius * ratio) {
-				_streamed->roundingCorners = Images::CornersMask(radius);
-			}
 			request.rounding = Images::CornersMaskRef(
-				_streamed->roundingCorners);
+				Ui::CachedCornersMasks(radius));
 		} else {
 			if (_streamed->roundingMask.size() != request.outer) {
 				_streamed->roundingMask = Images::EllipseMask(size);
