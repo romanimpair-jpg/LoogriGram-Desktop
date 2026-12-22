@@ -296,9 +296,6 @@ private:
 [[nodiscard]] RecentPeersList RecentPeersContent(
 	not_null<Main::Session*> session);
 
-[[nodiscard]] object_ptr<Ui::BoxContent> StarsExamplesBox(
-	not_null<Window::SessionController*> window);
-
 [[nodiscard]] object_ptr<Ui::BoxContent> PopularAppsAboutBox(
 	not_null<Window::SessionController*> window);
 

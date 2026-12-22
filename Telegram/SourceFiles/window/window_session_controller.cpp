@@ -3501,8 +3501,9 @@ void SessionController::dropSubsectionTabs() {
 	base::take(_savedSubsectionTabs);
 }
 
-// LoogriGram: an auction link opened a bidding box for a unique gift.
-// The link is already unregistered; this is the handler behind it.
+// LoogriGram: an auction link opened a bidding box for a unique gift; this
+// was the handler behind it. The link says paid features are not supported
+// here (local_url_handlers).
 
 void SessionController::showCloudPassword(const QString &highlight) {
 	if (!highlight.isEmpty()) {

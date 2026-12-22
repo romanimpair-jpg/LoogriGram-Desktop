@@ -2901,41 +2901,9 @@ RecentPeersList RecentPeersContent(not_null<Main::Session*> session) {
 	return RecentPeersList{ session->recentPeers().list() };
 }
 
-object_ptr<Ui::BoxContent> StarsExamplesBox(
-		not_null<Window::SessionController*> window) {
-	auto controller = std::make_unique<PopularAppsController>(
-		window,
-		nullptr,
-		nullptr);
-	const auto raw = controller.get();
-	auto initBox = [=](not_null<PeerListBox*> box) {
-		box->setTitle(tr::lng_credits_box_history_entry_gift_examples());
-		box->addButton(tr::lng_close(), [=] {
-			box->closeBox();
-		});
-
-		raw->load();
-		raw->chosen() | rpl::on_next([=](not_null<PeerData*> peer) {
-			if (const auto user = peer->asUser()) {
-				if (const auto info = user->botInfo.get()) {
-					if (info->hasMainApp) {
-						window->session().attachWebView().open({
-							.bot = user,
-							.context = {
-								.controller = window,
-								.maySkipConfirmation = true,
-							},
-							.source = InlineBots::WebViewSourceBotProfile(),
-						});
-						return;
-					}
-				}
-			}
-			window->showPeerInfo(peer);
-		}, box->lifetime());
-	};
-	return Box<PeerListBox>(std::move(controller), std::move(initBox));
-}
+// LoogriGram: StarsExamplesBox listed mini apps that take Stars, for the
+// "Examples" link in the Stars screens; those are deleted, and nothing
+// else opened internal:stars_examples.
 
 object_ptr<Ui::BoxContent> PopularAppsAboutBox(
 		not_null<Window::SessionController*> window) {

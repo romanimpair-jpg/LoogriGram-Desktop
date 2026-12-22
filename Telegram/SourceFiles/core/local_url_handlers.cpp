@@ -1170,17 +1170,6 @@ bool EditPeer(
 	return true;
 }
 
-bool ShowStarsExamples(
-		Window::SessionController *controller,
-		const Match &match,
-		const QVariant &context) {
-	if (!controller) {
-		return false;
-	}
-	controller->show(Dialogs::StarsExamplesBox(controller));
-	return true;
-}
-
 bool ShowPopularAppsAbout(
 		Window::SessionController *controller,
 		const Match &match,
@@ -1604,10 +1593,8 @@ const std::vector<LocalUrlHandler> &InternalUrlHandlers() {
 			u"^edit_peer/([0-9]+)$"_q,
 			EditPeer,
 		},
-		{
-			u"^stars_examples$"_q,
-			ShowStarsExamples,
-		},
+		// LoogriGram: internal:stars_examples opened a list of mini apps that
+		// take Stars. Only the deleted Stars screens linked to it.
 		{
 			u"^about_popular_apps$"_q,
 			ShowPopularAppsAbout,
@@ -1706,10 +1693,6 @@ QString TryConvertUrlToLocal(QString url) {
 		} else if (const auto auctionMatch = regex_match(u"^auction/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
 			const auto slug = auctionMatch->captured(1);
 			return u"tg://stargift_auction?slug="_q + slug;
-		// LoogriGram: an nft/ or auction/ link was rewritten into a tg://
-		// link for a collectible gift or a gift auction. Neither of those
-		// is registered any more, so the rewrite only manufactured a link
-		// that could not be opened.
 		} else if (const auto callMatch = regex_match(u"^call/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
 			const auto slug = callMatch->captured(1);
 			return u"tg://call?slug="_q + slug;
