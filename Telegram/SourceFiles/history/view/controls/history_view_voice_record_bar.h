@@ -101,10 +101,12 @@ public:
 	void requestToSendWithOptions(Api::SendOptions options);
 
 	// LoogriGram: the chat the bar records for (upstream f660d8f1d6, only
-	// the peer callback, for 8df1472f3b), ported 2026-12-22.
-	void setStartRecordingFilter(
+	// the peer callback, for 8df1472f3b) and the reply it would go to
+	// (upstream 47e2388286), ported 2026-12-22.
+	void setRecordingCallbacks(
 		Fn<PeerData*()> peer,
-		FilterCallback &&callback);
+		Fn<FullMsgId()> replyTo,
+		FilterCallback &&startFilter);
 	void setTTLFilter(FilterCallback &&callback);
 
 	[[nodiscard]] bool isRecording() const;
@@ -140,6 +142,7 @@ private:
 	void checkTipRequired();
 
 	[[nodiscard]] PeerData *currentPeer() const;
+	[[nodiscard]] FullMsgId groupEphemeralReply() const;
 
 	void stop(bool send);
 	void stopRecording(StopType type, bool ttlBeforeHide = false);
@@ -199,6 +202,7 @@ private:
 	bool _resumeFromTrimmedListen = false;
 	rpl::variable<bool> _paused;
 	PeerData *_recordingPeer = nullptr;
+	FullMsgId _privateReplyAtSend;
 
 	base::Timer _startTimer;
 
@@ -216,6 +220,7 @@ private:
 	Ui::Text::String _message;
 
 	Fn<PeerData*()> _peer;
+	Fn<FullMsgId()> _replyTo;
 	FilterCallback _startRecordingFilter;
 	FilterCallback _hasTTLFilter;
 

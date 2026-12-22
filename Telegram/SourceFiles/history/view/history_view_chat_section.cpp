@@ -2233,6 +2233,11 @@ void ChatWidget::send() {
 }
 
 void ChatWidget::sendVoice(const ComposeControls::VoiceToSend &data) {
+	// LoogriGram: an outdated recording is dropped (upstream 47e2388286),
+	// ported 2026-12-22.
+	if (data.outdated && data.outdated()) {
+		return;
+	}
 	auto action = prepareSendAction(data.options);
 
 	session().api().sendVoiceMessage(

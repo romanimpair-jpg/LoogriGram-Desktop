@@ -137,9 +137,15 @@ void ShowChannelsLimitBox(not_null<PeerData*> peer) {
 
 [[nodiscard]] FileLoadTo FileLoadTaskOptions(const Api::SendAction &action) {
 	const auto peer = action.history->peer;
+	// LoogriGram: see Api::SendOptions::groupEphemeralFileReply (upstream
+	// 223a15d0ce), ported 2026-12-22.
+	auto options = action.options;
+	options.groupEphemeralFileReply = (peer->isChat() || peer->isMegagroup())
+		&& peer->session().ephemeralMessages().isEphemeralBotReply(
+			action.replyTo.messageId);
 	return FileLoadTo(
 		peer->id,
-		action.options,
+		options,
 		action.replyTo,
 		action.replaceMediaOf);
 }
@@ -2248,8 +2254,15 @@ mtpRequestId ApiWrap::savePreparedDraftToCloud(
 
 	auto reply = draft.reply;
 	const auto replyItem = _session->data().message(reply.messageId);
-	if (replyItem && replyItem->isEphemeral()) {
-		reply.messageId = FullMsgId();
+	// LoogriGram: a reply to a local message, such as a bot's private one
+	// that vanished, stays out of the cloud draft (upstream 223a15d0ce),
+	// ported 2026-12-22.
+	if (IsClientMsgId(reply.messageId.msg)
+		|| (replyItem && replyItem->isEphemeral())) {
+		reply = FullReplyTo{
+			.topicRootId = reply.topicRootId,
+			.monoforumPeerId = reply.monoforumPeerId,
+		};
 	}
 
 	auto flags = MTPmessages_SaveDraft::Flags(0);
@@ -4565,6 +4578,17 @@ void ApiWrap::sendMedia(
 		}
 		if (done) {
 			done(owned);
+		}
+		return;
+	}
+	// LoogriGram: see Api::SendOptions::groupEphemeralFileReply (upstream
+	// 223a15d0ce), ported 2026-12-22.
+	if (options.groupEphemeralFileReply
+		&& !_session->ephemeralMessages().isEphemeralBotReply(
+			item->replyTo().messageId)) {
+		_session->data().destroyMessageWithCacheCleanup(item);
+		if (done) {
+			done(true);
 		}
 		return;
 	}

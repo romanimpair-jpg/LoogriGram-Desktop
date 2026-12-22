@@ -2764,12 +2764,26 @@ void ChooseAndSendLocation(
 		picker->activate();
 		return;
 	}
+	// LoogriGram: a point picked as a private reply to a bot in a group is
+	// dropped, not posted to the group, if the bot's message vanished
+	// meanwhile (upstream 2fd78564a8), ported 2026-12-22.
+	const auto peer = action.history->peer;
+	const auto groupEphemeralReply = (peer->isChat() || peer->isMegagroup())
+		&& session->ephemeralMessages().isEphemeralBotReply(
+			action.replyTo.messageId);
 	struct State {
 		Fn<void(Data::InputVenue, Api::SendAction)> send;
 	};
 	const auto state = std::make_shared<State>();
 	state->send = [=](Data::InputVenue venue, Api::SendAction action) {
+		// Read before the next line destroys this closure's captures.
+		const auto ephemeralReply = session->ephemeralMessages()
+			.isEphemeralBotReply(action.replyTo.messageId);
+		const auto vanished = groupEphemeralReply && !ephemeralReply;
 		state->send = nullptr;
+		if (vanished) {
+			return;
+		}
 		if (venue.justLocation()) {
 			Api::SendLocation(action, venue.lat, venue.lon);
 		} else {

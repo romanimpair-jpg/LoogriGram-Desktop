@@ -1151,8 +1151,10 @@ void HistoryWidget::refreshTabbedPanel() {
 }
 
 void HistoryWidget::initVoiceRecordBar() {
-	_voiceRecordBar->setStartRecordingFilter([=] {
+	_voiceRecordBar->setRecordingCallbacks([=] {
 		return _peer;
+	}, [=] {
+		return replyTo().messageId;
 	}, [=] {
 		const auto error = [&]() -> Data::SendError {
 			if (_peer) {

@@ -933,10 +933,12 @@ struct ConfirmedLocalFile {
 		&& !welcomeTemplate
 		&& !groupId
 		&& !file->to.options.scheduled
-		&& session->ephemeralMessages().wouldSendMedia(
-			peer,
-			file->to.replyTo,
-			caption)) {
+		// LoogriGram: upstream 223a15d0ce, ported 2026-12-22.
+		&& (file->to.options.groupEphemeralFileReply
+			|| session->ephemeralMessages().wouldSendMedia(
+				peer,
+				file->to.replyTo,
+				caption))) {
 		flags |= MessageFlag::Ephemeral;
 	}
 	FillMessagePostFlags(action, peer, flags);

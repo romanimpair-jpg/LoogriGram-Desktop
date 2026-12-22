@@ -15,8 +15,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_instance.h"
 #include "chat_helpers/compose/compose_show.h"
 #include "core/application.h"
+#include "data/components/ephemeral_messages.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
+#include "data/data_peer.h"
 #include "data/data_session.h"
 #include "history/history_item_components.h"
 #include "history/view/controls/history_view_voice_record_button.h"
@@ -2533,15 +2535,29 @@ void VoiceRecordBar::visibilityAnimate(bool show, Fn<void()> &&callback) {
 		st::universalDuration);
 }
 
-void VoiceRecordBar::setStartRecordingFilter(
+void VoiceRecordBar::setRecordingCallbacks(
 		Fn<PeerData*()> peer,
-		FilterCallback &&callback) {
+		Fn<FullMsgId()> replyTo,
+		FilterCallback &&startFilter) {
 	_peer = std::move(peer);
-	_startRecordingFilter = std::move(callback);
+	_replyTo = std::move(replyTo);
+	_startRecordingFilter = std::move(startFilter);
 }
 
 PeerData *VoiceRecordBar::currentPeer() const {
 	return _peer ? _peer() : nullptr;
+}
+
+// LoogriGram: the private reply to a bot in a group that a Send would go
+// to (upstream 47e2388286), ported 2026-12-22.
+FullMsgId VoiceRecordBar::groupEphemeralReply() const {
+	const auto peer = currentPeer();
+	if (!peer || !_replyTo || !(peer->isChat() || peer->isMegagroup())) {
+		return {};
+	}
+	const auto id = _replyTo();
+	const auto &ephemeral = peer->session().ephemeralMessages();
+	return ephemeral.isEphemeralBotReply(id) ? id : FullMsgId();
 }
 
 void VoiceRecordBar::setTTLFilter(FilterCallback &&callback) {
@@ -2602,6 +2618,7 @@ void VoiceRecordBar::startRecording() {
 	}
 	if (!_paused.current()) {
 		_recordingPeer = currentPeer();
+		_privateReplyAtSend = FullMsgId();
 	}
 	auto appearanceCallback = [=] {
 		if (_showAnimation.animating()) {
@@ -2818,6 +2835,10 @@ void VoiceRecordBar::stop(bool send) {
 		return;
 	}
 	const auto ttlBeforeHide = peekTTLState();
+	// LoogriGram: upstream 47e2388286, ported 2026-12-22.
+	if (send && !_privateReplyAtSend) {
+		_privateReplyAtSend = groupEphemeralReply();
+	}
 	auto disappearanceCallback = [=] {
 		hide();
 
@@ -2996,11 +3017,16 @@ void VoiceRecordBar::stopRecording(StopType type, bool ttlBeforeHide) {
 		}
 	} else if (type == StopType::Send) {
 		// LoogriGram: a recording that finishes after a switch to another
-		// chat is not sent there (upstream 8df1472f3b), ported 2026-12-22.
+		// chat is not sent there (upstream 8df1472f3b), nor one whose
+		// private reply to a bot changed or vanished since Send (upstream
+		// 47e2388286), ported 2026-12-22.
 		const auto weak = base::make_weak(this);
 		const auto peer = _recordingPeer;
+		const auto privateReply = _privateReplyAtSend;
 		const auto outdated = [=] {
-			return !weak || weak->currentPeer() != peer;
+			return !weak || (weak->currentPeer() != peer)
+				|| (privateReply
+					&& (weak->groupEphemeralReply() != privateReply));
 		};
 		if (_videoRecorder) {
 			_videoRecorder->hide([=](Ui::RoundVideoResult data) {

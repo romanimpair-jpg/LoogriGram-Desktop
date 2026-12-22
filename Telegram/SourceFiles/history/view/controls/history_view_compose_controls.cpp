@@ -3332,8 +3332,12 @@ void ComposeControls::initVoiceRecordBar() {
 		updateSendAsFileVisibility();
 	}, _wrap->lifetime());
 
-	_voiceRecordBar->setStartRecordingFilter([=] {
+	_voiceRecordBar->setRecordingCallbacks([=] {
 		return _history ? _history->peer.get() : nullptr;
+	}, [=] {
+		return _sendActionFactory
+			? _sendActionFactory().replyTo.messageId
+			: FullMsgId();
 	}, [=] {
 		const auto error = [&]() -> Data::SendError {
 			const auto peer = _history ? _history->peer.get() : nullptr;

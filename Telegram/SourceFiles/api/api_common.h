@@ -34,6 +34,11 @@ struct SendOptions {
 	bool hideViaBot = false;
 	bool mediaSpoiler = false;
 	bool welcomeTemplate = false;
+
+	// LoogriGram: a file sent as a private reply to a bot in a group, so a
+	// reply that vanished mid-upload drops it (upstream 223a15d0ce), ported
+	// 2026-12-22.
+	bool groupEphemeralFileReply = false;
 	crl::time ttlSeconds = 0;
 	SuggestOptions suggest;
 
