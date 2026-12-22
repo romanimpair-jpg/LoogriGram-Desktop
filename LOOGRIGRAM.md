@@ -318,6 +318,68 @@ origin, the web proxy). Owed with desktop's location half (see "Picking
 or finding a location"): handling the request ourselves needs a
 `lib_webview` fork.
 
+**Hardening part 12, the upstream security review** (2026-12-21/22,
+`08f8ab3751`..`6c70d9675a`, unbuilt): every commit past the last review
+read in full, nine reviewers' verdict files kept in the session's
+scratchpad - tdesktop `dev` `2ace1e8945`..`00e0d90e6e` (269 commits, 267
+pushed by upstream on 2026-12-16), lib_ui 218, tgcalls 135, lib_webview
+77, lib_base 36, rlottie 6 past our bases, FFmpeg `release/8.1` past
+n8.1.4 (43) and desktop-app/patches past `76c76d4` (49). DrKLO had no
+release past 13.4.6. Invisible, taken:
+- tdesktop: a document's bytes for its thumbnail copied on the main
+  thread (`c066288360`); late edit-media results after the message is
+  deleted (`773d906efa`, and the same guard on our photo editor); a
+  refreshed voice cancelling its waveform count (`0f078dfabd`); the
+  session's and a resolving connection's child under their locks
+  (`7e7a61739d` by hand, `d03d4bf912`); looping videos' reader bounded
+  (`7b9ab3d9f4` - its `FrameSeek` condition is from a feature we lack and
+  had applied as text); forum video userpic masks that outlive the view
+  (`ba17f5cd42`).
+- FFmpeg: 51 fixes no release has (`5534c80da5`, see "Frozen
+  dependencies").
+- lib_ui (`42546e1a4c`): palette icon copies kept off the shared pixmap
+  cache (`9d4899fd` by hand), the links vector and skipped indexed links
+  (`ba02da86` by hand, `09c7db5c`). `2b134db3` is not needed: our Qt
+  6.12.1 patches 0087 and 0089 already bound it.
+- lib_webview: the Windows-logon-lockout flag (`d2efba0e`), web proxy
+  folders no longer left in %TEMP% (`ef03bbfd` by hand, `6834089b2e`).
+- tgcalls (`6c70d9675a`): a state change after stop (`eee7f4c`), the SCTP
+  restart posted (from `ffbf1c8`), the broadcast part decoders (from
+  `38dcea1`, which upstream fixed only in its new macOS copy).
+Visible, each the user's call (2026-12-21/22), all taken:
+- Restore shells keep chat names private (`381307fc58`: `047155f21c`,
+  `83bd735ce0`, `a1c8c51360`).
+- Web view pages (`2f9e9c0a87`, lib_webview `17cbe3f`): downloads a page
+  starts are cancelled everywhere (`6ac34a06`); camera and microphone are
+  asked in our own box every time, every other kind but autoplay refused
+  unsaved, and answers WebView2 saved earlier reset (`5adb8134`,
+  `0ce0e639`, `e87c92e7` by hand); a page's dialog closes when the app
+  locks (`e3a57ac0`). A question box closed any other way now answers no.
+- Bot private ("ephemeral") replies in groups never turn public when the
+  bot's message vanishes - text, files, voice, location, captions with a
+  private command, quotes of a private version (`a8d653a352`..
+  `7e50158345`, twelve upstream commits from `8df1472f3b` to
+  `d8b000dc4c`; the porter's log lists each).
+- Start links send at once only from the bot's own chat (`98de72f87c`,
+  `52fbd0f1c1`).
+- A trimmed video's cover is always a kept frame (`0b7c2a8fed`,
+  `f0c4b7d868` and `941a6add53` by hand).
+- Look-alike domains under non-Latin endings are suspicious (`c5370ddaae`,
+  lib_ui `70a2db3d`).
+Not taken, plain bugs a user can only trigger themselves: a focused
+button's double activation (lib_ui `a8328500`), painting with a failed
+painter (`35205a2b`). Seen, not ours: a box opened by a late callback
+after locking draws over the passcode lock (`showOrHideBoxOrLayer` has no
+lock check); upstream patches only call sites, all in deleted gift code.
+Android's counterparts: see its notes. **For the first build** (no
+compile mode here, so the porter listed what it was least sure of):
+`TextWithEntities`/`TextWithTags` in `api_sending.h` through the
+precompiled header only, `Fn<SendFilesComposerReply()>` with that struct
+forward-declared in `history_view_compose_controls.h`, `crl::guard` around
+lambdas returning a struct, `IsAnchoredEphemeral` with a raw
+`HistoryItem*`, `base::install_event_filter(_caption->rawTextEdit(), ...)`
+- each as upstream has it.
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -375,6 +437,18 @@ creation fails; one conflict, on the `#if` line, whose
 software RHI device such as WARP is refused). Not taken: `3f3ddb15`, which
 narrows a crash check (`CrashCheckFirstFrame`) the branch never had, and
 `b4bbb39f`'s Vulkan half, which sits on commits the branch does not have.
+
+From the upstream review (2026-12-21/22, see "Hardening part 12"), the
+forks' `loogrigram` heads moved: `lib_ui` `62684ae5` -> `11a8ee43`
+(`509a1df2` = `9d4899fd` by hand, `407111c4` = `ba02da86` by hand with
+`09c7db5c`, `11a8ee43` = `70a2db3d`); `lib_webview` `313472c` -> `698047f`
+(`bde1694` = `d2efba0e`, `2a15423` = `6ac34a06`, then by hand `f754bed`
+from `e3a57ac0`, `17cbe3f` from `5adb8134`/`0ce0e639`/`e87c92e7` onto our
+own permission handler, and `698047f` from `ef03bbfd` - no macOS or Linux
+stubs for its new functions, so lib_webview links on Windows only now);
+`tgcalls` `8ea04d6` -> `d3db406` (`7b4e64d` = `eee7f4c`, `dd0b35e` from
+`ffbf1c8`, `d3db406` from `38dcea1`). `lib_base` and `rlottie` had
+nothing to take.
 
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
