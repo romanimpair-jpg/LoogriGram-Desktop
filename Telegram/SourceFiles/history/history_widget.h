@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 enum class SendMediaType;
 class MessageLinksParser;
 struct InlineBotQuery;
+class SendFilesBox;
 
 namespace MTP {
 class Error;
@@ -430,7 +431,8 @@ private:
 	void messageDataReceived(not_null<PeerData*> peer, MsgId msgId);
 
 	[[nodiscard]] Api::SendAction prepareSendAction(
-		Api::SendOptions options);
+		Api::SendOptions options,
+		std::optional<FullReplyTo> reply = std::nullopt);
 	void sendTextWithTags(
 		TextWithTags textWithTags,
 		bool useWebPageDraft,
@@ -462,6 +464,7 @@ private:
 	void startBotCommand();
 	void hidePinnedMessage();
 	void cancelFieldAreaState();
+	void setupSendFilesConfirmation(not_null<SendFilesBox*> box);
 	void unblockUser();
 	void sendBotStartCommand();
 	void joinChannel();
@@ -498,7 +501,6 @@ private:
 		Ui::PreparedList &&list,
 		const QString &insertTextOnCancel = QString());
 	bool showSendingFilesError(const Ui::PreparedList &list) const;
-	bool showSendingFilesError(const Ui::PreparedBundle &bundle) const;
 
 	bool showSendMessageError(
 		const TextWithTags &textWithTags,
@@ -507,7 +509,8 @@ private:
 
 	void sendingFilesConfirmed(
 		std::shared_ptr<Ui::PreparedBundle> bundle,
-		Api::SendOptions options);
+		Api::SendOptions options,
+		FullReplyTo reply);
 
 	void sendBotCommand(
 		const Bot::SendCommandRequest &request,

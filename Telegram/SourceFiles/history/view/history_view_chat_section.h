@@ -342,7 +342,8 @@ private:
 	void setPinnedVisibility(bool shown);
 
 	[[nodiscard]] Api::SendAction prepareSendAction(
-		Api::SendOptions options) const;
+		Api::SendOptions options,
+		std::optional<FullReplyTo> reply = std::nullopt) const;
 	void sendTextWithTags(
 		TextWithTags textWithTags,
 		bool useCurrentWebPageDraft,
@@ -444,11 +445,11 @@ private:
 		std::optional<bool> overrideSendImagesAsPhotos,
 		const QString &insertTextOnCancel = QString());
 	bool showSendingFilesError(const Ui::PreparedList &list) const;
-	bool showSendingFilesError(const Ui::PreparedBundle &bundle) const;
 
 	void sendingFilesConfirmed(
 		std::shared_ptr<Ui::PreparedBundle> bundle,
-		Api::SendOptions options);
+		Api::SendOptions options,
+		FullReplyTo reply);
 
 	bool sendExistingDocument(
 		not_null<DocumentData*> document,

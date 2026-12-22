@@ -134,13 +134,21 @@ public:
 		SendMenu::Details sendMenuDetails);
 	SendFilesBox(QWidget*, SendFilesBoxDescriptor &&descriptor);
 
-	void setConfirmedCallback(SendFilesConfirmed callback) {
+	// LoogriGram: cancelQueuedIfPrivateReplyGone (upstream cf144e07b4),
+	// ported 2026-12-22.
+	void setConfirmedCallback(
+			SendFilesConfirmed callback,
+			bool cancelQueuedIfPrivateReplyGone = false) {
 		_confirmedCallback = std::move(callback);
+		_cancelQueuedIfPrivateReplyGone = cancelQueuedIfPrivateReplyGone;
 	}
 	void setCancelledCallback(Fn<void()> callback) {
 		_cancelledCallback = std::move(callback);
 	}
 	void setReplyTo(FullReplyTo replyTo);
+	[[nodiscard]] FullMsgId dismissedReplyId() const {
+		return _dismissedReplyId;
+	}
 
 	[[nodiscard]] rpl::producer<TextWithTags> takeTextWithTagsRequests() const;
 
@@ -303,6 +311,7 @@ private:
 	bool _confirmed = false;
 	bool _textTaken = false;
 	bool _invertCaption = false;
+	bool _cancelQueuedIfPrivateReplyGone = false;
 
 	const object_ptr<Ui::InputField> _caption;
 	std::unique_ptr<ChatHelpers::FieldAutocomplete> _autocomplete;
@@ -325,6 +334,11 @@ private:
 	std::unique_ptr<SendFiles::ReplyPillHeader> _replyHeader;
 	rpl::variable<int> _replyHeaderHeight = 0;
 	FullReplyTo _replyTo;
+
+	// LoogriGram: the reply whose pill the user closed, so the bot
+	// keyboard it came from closes too (upstream 2605e61426), ported
+	// 2026-12-22.
+	FullMsgId _dismissedReplyId;
 
 	object_ptr<Ui::ScrollArea> _scroll;
 	QPointer<Ui::VerticalLayout> _inner;

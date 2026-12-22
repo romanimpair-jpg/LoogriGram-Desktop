@@ -1605,7 +1605,7 @@ void ChatWidget::setupComposeControls() {
 	_composeControls->setSendAsFileConfirmed(crl::guard(this, [=](
 			std::shared_ptr<Ui::PreparedBundle> bundle,
 			Api::SendOptions options) {
-		sendingFilesConfirmed(std::move(bundle), options);
+		sendingFilesConfirmed(std::move(bundle), options, replyTo());
 	}));
 
 	_composeControls->fileChosen(
@@ -2014,7 +2014,7 @@ bool ChatWidget::confirmSendingFiles(
 				&& _composeControls->replyingToMessage().messageId) {
 			_composeControls->cancelReplyMessage();
 		}
-		sendingFilesConfirmed(std::move(bundle), options);
+		sendingFilesConfirmed(std::move(bundle), options, replyTo());
 	}));
 	box->setCancelledCallback(_composeControls->restoreTextCallback(
 		insertTextOnCancel));
@@ -2030,19 +2030,28 @@ bool ChatWidget::confirmSendingFiles(
 
 void ChatWidget::sendingFilesConfirmed(
 		std::shared_ptr<Ui::PreparedBundle> bundle,
-		Api::SendOptions options) {
-	if (showSendingFilesError(*bundle)) {
+		Api::SendOptions options,
+		FullReplyTo reply) {
+	// LoogriGram: the files go to, and are checked against, the reply they
+	// were confirmed with (upstream d8990554cc, only this plumbing), ported
+	// 2026-12-22.
+	const auto ephemeralReply = session().ephemeralMessages()
+		.isEphemeralBotReply(reply.messageId);
+	if (Data::ShowSendError(
+			controller()->uiShow(),
+			_peer,
+			*bundle,
+			false,
+			ephemeralReply)) {
 		return;
 	}
-	const auto ephemeralReply = session().ephemeralMessages()
-		.isEphemeralBotReply(replyTo().messageId);
 	if (bundle->totalCount > 1 && ephemeralReply) {
 		controller()->showToast(
 			tr::lng_ephemeral_reply_single_message(tr::now));
 		return;
 	}
 
-	auto action = prepareSendAction(options);
+	auto action = prepareSendAction(options, reply);
 	action.clearDraft = false;
 	const auto compress = bundle->way.sendImagesAsPhotos();
 	const auto type = compress ? SendMediaType::Photo : SendMediaType::File;
@@ -2164,22 +2173,13 @@ bool ChatWidget::showSendingFilesError(
 		ephemeralReply);
 }
 
-bool ChatWidget::showSendingFilesError(
-		const Ui::PreparedBundle &bundle) const {
-	const auto ephemeralReply = session().ephemeralMessages()
-		.isEphemeralBotReply(replyTo().messageId);
-	return Data::ShowSendError(
-		controller()->uiShow(),
-		_peer,
-		bundle,
-		false,
-		ephemeralReply);
-}
-
 Api::SendAction ChatWidget::prepareSendAction(
-		Api::SendOptions options) const {
+		Api::SendOptions options,
+		std::optional<FullReplyTo> reply) const {
 	auto result = Api::SendAction(_history, options);
-	result.replyTo = replyTo();
+	// LoogriGram: an explicit reply wins (upstream d8990554cc), ported
+	// 2026-12-22.
+	result.replyTo = reply ? std::move(*reply) : replyTo();
 
 	if (mode() == Mode::History) {
 		if (const auto forum = _history->asForum()) {

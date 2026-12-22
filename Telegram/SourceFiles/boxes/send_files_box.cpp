@@ -615,6 +615,7 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 		return;
 	}
 	_replyTo = replyTo;
+	_dismissedReplyId = FullMsgId();
 	if (_replyHeader) {
 		_replyHeader = nullptr;
 		_replyHeaderHeight = 0;
@@ -634,8 +635,13 @@ void SendFilesBox::setReplyTo(FullReplyTo replyTo) {
 			updateControlsGeometry();
 		}
 	}, _replyHeader->lifetime());
+	// LoogriGram: a pill the user closed is remembered (upstream
+	// 2605e61426), ported 2026-12-22.
 	_replyHeader->closeRequests(
-	) | rpl::on_next([=] {
+	) | rpl::on_next([=](bool dismissed) {
+		if (dismissed) {
+			_dismissedReplyId = _replyTo.messageId;
+		}
 		_replyTo = {};
 		if (_replyHeader) {
 			_replyHeader->hideAnimated();
@@ -908,9 +914,13 @@ void SendFilesBox::refreshButtons() {
 			: tr::lng_create_group_next()),
 		[=] { send({}); });
 	if (_sendType == Api::SendType::Normal) {
+		// LoogriGram: no send menu or shortcut from a hidden box (upstream
+		// be4a77cadf, only this guard), ported 2026-12-22.
 		SendMenu::SetupMenuAndShortcuts(
 			_send,
-			_sendMenuDetails,
+			crl::guard(this, [=] {
+				return isVisible() ? _sendMenuDetails() : MenuDetails();
+			}),
 			_sendMenuCallback,
 			&_st.tabbed.menu,
 			&_st.tabbed.icons);
@@ -2289,8 +2299,19 @@ void SendFilesBox::send(
 			child);
 	}
 	if (_preparing) {
+		// LoogriGram: a Send queued while files prepare is dropped if its
+		// private reply to a bot changed meanwhile (upstream cf144e07b4),
+		// ported 2026-12-22.
+		const auto privateReply = _cancelQueuedIfPrivateReplyGone
+			&& _show->session().ephemeralMessages().isEphemeralBotReply(
+				_replyTo.messageId);
+		const auto privateReplyId = privateReply
+			? _replyTo.messageId
+			: FullMsgId();
 		_whenReadySend = [=] {
-			send(options, ctrlShiftEnter);
+			if (!privateReplyId || privateReplyId == _replyTo.messageId) {
+				send(options, ctrlShiftEnter);
+			}
 		};
 		return;
 	}
