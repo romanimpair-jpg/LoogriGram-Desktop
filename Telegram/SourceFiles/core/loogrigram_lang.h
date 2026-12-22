@@ -86,6 +86,9 @@ namespace LoogriGram::Lang {
 // What a link to one of Telegram's paid features answers (a boost, an
 // invoice, a Premium offer or gift code, Stars, a collectible gift).
 [[nodiscard]] QString PaidFeatureUnsupported();
+// What the login pages say when Telegram sends this number a login code
+// only for a fee (auth.sentCodePaymentRequired), as Android says it.
+[[nodiscard]] QString LoginCodeFee();
 [[nodiscard]] TextWithEntities LocationAsk(TextWithEntities who);
 [[nodiscard]] TextWithEntities PageLocationAsk(TextWithEntities page);
 [[nodiscard]] TextWithEntities PageCameraAsk(TextWithEntities page);

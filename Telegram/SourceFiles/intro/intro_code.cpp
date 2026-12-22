@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "intro/intro_password_check.h"
 #include "boxes/abstract_box.h"
 #include "core/file_utilities.h"
+#include "core/loogrigram_lang.h"
 #include "core/update_checker.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/labels.h"
@@ -256,9 +257,11 @@ void CodeWidget::emailVerifyDone(const MTPaccount_EmailVerified &result) {
 			goReplace<CodeWidget>(Animate::Forward);
 		}, [&](const MTPDauth_sentCodeSuccess &sentData) {
 			finish(sentData.vauthorization());
-		}, [](const MTPDauth_sentCodePaymentRequired &) {
-			LOG(("API Error: Unexpected auth.sentCodePaymentRequired "
-				"(CodeWidget::emailVerifyDone)."));
+		}, [&](const MTPDauth_sentCodePaymentRequired &) {
+			// LoogriGram: a login code for a fee - see PhoneWidget's
+			// phoneSubmitDone (the user, 2026-12-22).
+			_code->setEnabled(true);
+			showCodeError(rpl::single(LoogriGram::Lang::LoginCodeFee()));
 		});
 	});
 }
@@ -330,9 +333,10 @@ void CodeWidget::callDone(const MTPauth_SentCode &result) {
 		}
 	}, [&](const MTPDauth_sentCodeSuccess &data) {
 		finish(data.vauthorization());
-	}, [](const MTPDauth_sentCodePaymentRequired &) {
-		LOG(("API Error: Unexpected auth.sentCodePaymentRequired "
-			"(CodeWidget::callDone)."));
+	}, [&](const MTPDauth_sentCodePaymentRequired &) {
+		// LoogriGram: a login code for a fee - see PhoneWidget's
+		// phoneSubmitDone (the user, 2026-12-22).
+		showCodeError(rpl::single(LoogriGram::Lang::LoginCodeFee()));
 	});
 }
 
@@ -470,9 +474,10 @@ void CodeWidget::noTelegramCodeDone(const MTPauth_SentCode &result) {
 		updateDescText();
 	}, [&](const MTPDauth_sentCodeSuccess &data) {
 		finish(data.vauthorization());
-	}, [](const MTPDauth_sentCodePaymentRequired &) {
-		LOG(("API Error: Unexpected auth.sentCodePaymentRequired "
-			"(CodeWidget::noTelegramCodeDone)."));
+	}, [&](const MTPDauth_sentCodePaymentRequired &) {
+		// LoogriGram: a login code for a fee - see PhoneWidget's
+		// phoneSubmitDone (the user, 2026-12-22).
+		showCodeError(rpl::single(LoogriGram::Lang::LoginCodeFee()));
 	});
 }
 

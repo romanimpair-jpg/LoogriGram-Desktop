@@ -67,6 +67,10 @@ constexpr auto kMapLocationNotFound = Entry{
 constexpr auto kPaidFeatureUnsupported = Entry{
 	.en = "LoogriGram doesn't support Telegram's paid features.",
 };
+constexpr auto kLoginCodeFee = Entry{
+	.en = "Telegram only sends a login code to this number for a fee, "
+		"which LoogriGram doesn't pay.",
+};
 constexpr auto kLocationAsk = Entry{
 	.en = "%1 wants to know where you are. Share your location this time? "
 		"It is read once, now, and nothing remembers your answer.",
@@ -207,6 +211,10 @@ QString MapLocationNotFound() {
 
 QString PaidFeatureUnsupported() {
 	return Pick(kPaidFeatureUnsupported, ::Lang::GetInstance().id());
+}
+
+QString LoginCodeFee() {
+	return Pick(kLoginCodeFee, ::Lang::GetInstance().id());
 }
 
 TextWithEntities LocationAsk(TextWithEntities who) {

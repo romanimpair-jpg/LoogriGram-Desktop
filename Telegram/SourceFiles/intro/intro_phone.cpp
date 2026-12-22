@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/abstract_box.h"
 #include "boxes/phone_banned_box.h"
 #include "core/application.h"
+#include "core/loogrigram_lang.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 #include "countries/countries_instance.h" // Countries::Groups
@@ -258,9 +259,13 @@ void PhoneWidget::phoneSubmitDone(const MTPauth_SentCode &result) {
 		goNext<CodeWidget>();
 	}, [&](const MTPDauth_sentCodeSuccess &data) {
 		finish(data.vauthorization());
-	}, [](const MTPDauth_sentCodePaymentRequired &) {
-		LOG(("API Error: Unexpected auth.sentCodePaymentRequired "
-			"(PhoneWidget::phoneSubmitDone)."));
+	}, [&](const MTPDauth_sentCodePaymentRequired &) {
+		// LoogriGram: Telegram sends this number a login code only for a
+		// fee. Upstream logged the answer as unexpected and showed nothing,
+		// so Next seemed to do nothing; it says so, as Android has since
+		// 8e9662093, and the number can be edited and sent again (the user,
+		// 2026-12-22).
+		showPhoneError(rpl::single(LoogriGram::Lang::LoginCodeFee()));
 	});
 }
 
