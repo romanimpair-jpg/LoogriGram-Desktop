@@ -235,8 +235,11 @@ here, and every one is now accounted for:
   slot of its storage token is read past and written empty, and `tonsite://`
   is unregistered from Windows - before `tg://` is registered, since
   unregistering drops the shared `Software\LoogriGram` key. The refusal's
-  toast, `lng_open_link_unsupported`, says LoogriGram and is kept compiled
-  (`9f6519f70c`).
+  toast was `lng_open_link_unsupported` ("LoogriGram can't open this link.",
+  kept compiled, `9f6519f70c`); since `23c6f81a42` (2026-12-22) a TON link
+  says "LoogriGram doesn't support Telegram's paid features." instead, and
+  that toast is left to the other refused links (local files, unknown
+  schemes).
 Android's counterparts: every bidi control out of file names (`1d1a9feb1`),
 unusual schemes asking and the proxy notice asking (`c4611acbe`), and TON
 links refused (`3b2476f69`), released in `g84f1c4b3` (full build
@@ -656,16 +659,45 @@ All deleted, not gated. Roughly in the order they were done.
   and see "Paid messages" below), invoices and payments, suggested posts with
   a price, affiliate programs, channel earnings and ad revenue, `Ui::StarsRating`.
 - **Boosting**, both sides: applying a boost (it spends a Premium slot), the
-  boost box, the Boosts page, `AskBoostBox`, boost links (since 2026-12-22,
-  `b3fdd8b944`, they and the other paid features' links - invoices, Premium
-  offers and gift codes, Stars, collectible gifts and auctions - say
-  "LoogriGram doesn't support Telegram's paid features." in a toast; they
-  opened the channel or nothing; Android's `379f42cf3`) and every
-  level-locked admin option — auto-translate, the
+  boost box, the Boosts page, `AskBoostBox`, boost links (they opened the
+  channel or nothing; they say paid features are not supported, see below)
+  and every level-locked admin option — auto-translate, the
   appearance box (colours, background emoji, profile colour and emoji,
   emoji status, wallpaper), the group emoji pack chooser, and channel custom
   reactions (channels get the standard ones). Kept: free voice transcription
   in boosted groups, because it is not an admin option.
+- **What is left of them says so** (the user's request, 2026-12-22: every
+  place taken out for its tie to real-world money leads to one message, a
+  boost link and a TON link alike). Whatever can still be reached of a
+  removed money feature shows "LoogriGram doesn't support Telegram's paid
+  features." in a toast (`LoogriGram::Lang::PaidFeatureUnsupported`), where
+  it did nothing, opened the channel or the peer, asked the server about an
+  unknown link, or said "can't open this link" or "not supported on
+  Desktop". A request a caller waits on keeps the failure it already
+  handles; the toast comes with it. It covers:
+  - links, t.me and tg:// in any form: boosts, invoices, Premium offers and
+    multi-gifts, gift codes, the gift selector, Stars and their top-up,
+    collectible gifts, auctions, gift previews and collections, invite
+    links that charge Stars, and the `tg://settings/` paths into Premium,
+    Stars, TON, Business, gifts, paid messages and Premium's settings;
+  - TON: `ton://`, `tonsite://`, `tc://`, `.ton`/`.adnl` addresses and
+    `tg://ton`, from messages, bot buttons, Mini Apps and Instant View;
+  - Mini Apps: an invoice (still told "cancelled"), a prepared message that
+    is an invoice (`USER_DECLINED`), emoji status requests;
+  - chats: ticking off a to-do task, the transcribe padlock, a send refused
+    with `PREMIUM_ACCOUNT_REQUIRED`, a custom emoji reaction left from a
+    subscription, a premium sticker, premium custom emoji chosen, pasted or
+    added as a set.
+
+  Commits `b3fdd8b944`, `23c6f81a42`, `5a7f87e9cb`, `41d394e3f5`,
+  `2760f94b5d`, `c74a8e1c69`, `b5ae71b396`, `12a53cc80b` and `b322c982e1`;
+  Android's `379f42cf3`, `f261afed0`, `e187ba68f` and `e2612c122`. Left as
+  they are: what has nothing to click (an inline bot's invoice results are
+  not offered; a to-do list has no Edit, where Android's has one that says
+  the message), and the notices in their own words - the paid-message lock
+  ("Paid messages" below), the Premium-only messages notice, and since
+  `79a11a1428` (Android's `8e9662093`) a login code Telegram sends only for
+  a fee.
 - **Telegram Business**, the parts that are ours to set: quick replies, away
   and greeting messages, chat links, chatbots and the business bot bar, and
   Business sponsored-message settings. `data_business_common` / `info` stay:
