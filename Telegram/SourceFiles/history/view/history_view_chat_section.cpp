@@ -3575,6 +3575,10 @@ bool ChatWidget::showInternal(
 				&& !logMemento->highlightId()
 				&& !logMemento->sendBotStart()
 				&& !logMemento->maybeSendBotStart()) {
+				// LoogriGram: reopening the chat without a start link
+				// forgets an earlier one (upstream 52fbd0f1c1), ported
+				// 2026-12-22.
+				_maybeSendStart = false;
 				if (!_history->trackUnreadMessages()
 					|| _inner->insideJumpToEndInsteadOfToUnread()) {
 					showAtEnd();
@@ -4388,6 +4392,11 @@ void ChatWidget::listCancelRequest() {
 	}
 	if (_inner && !_inner->getSelectedItems().empty()) {
 		clearSelected();
+		return;
+	// LoogriGram: Escape leaves a chat showing the Start button (upstream
+	// 52fbd0f1c1), ported 2026-12-22.
+	} else if (_bottom->botStartShown()) {
+		controller()->showBackFromStack();
 		return;
 	} else if (_composeControls->handleCancelRequest()) {
 		refreshTopBarActiveChat();

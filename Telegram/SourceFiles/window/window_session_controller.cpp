@@ -620,12 +620,16 @@ void SessionNavigation::showPeerByLinkResolved(
 
 	// Show specific posts only in channels / supergroups.
 	const auto useRequestedMessageId = peer->isChannel();
+	// LoogriGram: a start link sends /start at once only when clicked in
+	// the bot's own chat; from anywhere else it opens the chat with the
+	// Start button (upstream 52fbd0f1c1), ported 2026-12-22.
+	const auto fromSameChat = (info.clickFromMessageId.peer == peer->id);
 	const auto msgId = useRequestedMessageId
 		? info.messageId
 		: info.startAutoSubmit
 		? ShowAndStartBotMsgId
 		: (bot && !info.startToken.isEmpty())
-		? ShowAndMaybeStartBotMsgId
+		? (fromSameChat ? ShowAndMaybeStartBotMsgId : ShowAtTheEndMsgId)
 		: ShowAtUnreadMsgId;
 
 	const auto &replies = info.repliesInfo;
