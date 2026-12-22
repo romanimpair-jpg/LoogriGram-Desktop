@@ -77,9 +77,10 @@ using Match = qthelp::RegularExpressionMatch;
 
 // LoogriGram: a link to one of Telegram's paid features - a boost, an
 // invoice, a Premium offer, multi-gift or gift code, a Stars top-up or
-// Stars itself, a collectible gift, its auction or a gift collection, TON -
-// says so in a toast instead of doing nothing (the user, 2026-12-22). TON's
-// other links and addresses say the same through File::IsTonUrl.
+// Stars itself, a collectible gift, its auction or a gift collection, the
+// gift selector, TON - says so in a toast instead of doing nothing (the
+// user, 2026-12-22). TON's other links and addresses say the same through
+// File::IsTonUrl.
 bool ShowPaidFeatureUnsupported(
 		Window::SessionController *controller,
 		const Match &,
@@ -739,6 +740,14 @@ bool ResolvePrivatePost(
 	const auto params = url_parse_params(
 		match->captured(1),
 		qthelp::UrlParamNameTransform::ToLower);
+	// LoogriGram: tg://privatepost?channel=<id>&boost, the local form of
+	// t.me/c/<id>?boost (which TryConvertUrlToLocal makes a tg://boost
+	// link), opened the channel. It says paid features are not supported
+	// here, as tg://resolve?...&boost does (the user, 2026-12-22; Android's
+	// f261afed0).
+	if (params.contains(u"boost"_q)) {
+		return ShowPaidFeatureUnsupported(controller, match, context);
+	}
 	const auto channelId = ChannelId(
 		params.value(u"channel"_q).toULongLong());
 	const auto msgId = params.value(u"post"_q).toInt();
@@ -1480,43 +1489,19 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 		},
 		// LoogriGram: the invoice, premium offer, multigift, boost, stars
 		// top-up, collectible gift, gift auction, stars and TON links say
-		// paid features are not supported here (upstream's patterns). The
-		// TON one (tg://ton, tg://grams) opened the TON settings; once
-		// unregistered, it asked the server about an unknown link instead.
+		// paid features are not supported here, and so do a gift code's and
+		// the gift selector's (tg://giftcode, tg://send_gift), which only
+		// Telegram's Android app opens. The TON one (tg://ton, tg://grams)
+		// opened the TON settings; unregistered, it asked the server about
+		// an unknown link, as the gift ones did. One pattern takes them all,
+		// by path alone, with any query or none, as Android does (379f42cf3,
+		// f261afed0): upstream's, one for each, needed a query for some and
+		// took none for tg://stars and tg://ton, and what they missed asked
+		// the server too (the user, 2026-12-22).
 		{
-			u"^invoice/?\\?(.+)(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^premium_offer/?(\\?.+)?(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^premium_multigift/?\\?(.+)(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^boost/?\\?(.+)(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^stars_topup/?\\?(.+)(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^nft/?\\?slug=([a-zA-Z0-9\\.\\_\\-]+)(&|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^stargift_auction/?\\?slug=([a-zA-Z0-9\\.\\_\\-]+)(&|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^stars/?(^\\?.*)?(#|$)"_q,
-			ShowPaidFeatureUnsupported,
-		},
-		{
-			u"^(ton|grams)/?(^\\?.*)?(#|$)"_q,
+			u"^(invoice|premium_offer|premium_multigift|boost|stars_topup"
+			"|nft|stargift_auction|stars|ton|grams|giftcode|send_gift)"
+			"/?(\\?.*)?(#|$)"_q,
 			ShowPaidFeatureUnsupported,
 		},
 		{
@@ -1686,13 +1671,20 @@ QString TryConvertUrlToLocal(QString url) {
 			return u"tg://message?slug="_q + slug;
 		// LoogriGram: a collectible gift's and a gift auction's links go to
 		// their local links again, which say paid features are not supported
-		// here; as usernames they resolved "nft" and "auction".
+		// here; as usernames they resolved "nft" and "auction". So do an
+		// auction's other form (stargift_auction/), a gift's preview
+		// (stargift_preview/, made an auction's link) and Premium for several
+		// people (premium_multigift), which only Telegram's Android app
+		// opens; they resolved as usernames too (the user, 2026-12-22;
+		// Android's 379f42cf3).
 		} else if (const auto nftMatch = regex_match(u"^nft/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
 			const auto slug = nftMatch->captured(1);
 			return u"tg://nft?slug="_q + slug;
-		} else if (const auto auctionMatch = regex_match(u"^auction/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
-			const auto slug = auctionMatch->captured(1);
+		} else if (const auto auctionMatch = regex_match(u"^(auction|stargift_auction|stargift_preview)/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
+			const auto slug = auctionMatch->captured(2);
 			return u"tg://stargift_auction?slug="_q + slug;
+		} else if (regex_match(u"^premium_multigift/?(\\?|$)"_q, query, matchOptions)) {
+			return u"tg://premium_multigift"_q;
 		} else if (const auto callMatch = regex_match(u"^call/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
 			const auto slug = callMatch->captured(1);
 			return u"tg://call?slug="_q + slug;
@@ -1758,6 +1750,10 @@ QString TryConvertUrlToLocal(QString url) {
 				} else if (params.indexOf("c=", 0, Qt::CaseInsensitive) >= 0) {
 					return u"tg://boost?"_q + params;
 				}
+				// LoogriGram: t.me/boost with neither resolved the username
+				// "boost"; it is a boost link as well, as Android takes it
+				// (the user, 2026-12-22).
+				return u"tg://boost"_q;
 			}
 			const auto base = u"tg://resolve?domain="_q + url_encode(usernameMatch->captured(1));
 			auto added = QString();
