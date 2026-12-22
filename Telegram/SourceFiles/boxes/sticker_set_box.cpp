@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/stickers_lottie.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/loogrigram_lang.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
 #include "data/data_file_origin.h"
@@ -122,6 +123,8 @@ public:
 
 	[[nodiscard]] bool loaded() const;
 	[[nodiscard]] bool notInstalled() const;
+	// LoogriGram: upstream's, back for the Add button (the user, 2026-12-22).
+	[[nodiscard]] bool premiumEmojiSet() const;
 	[[nodiscard]] bool official() const;
 	[[nodiscard]] rpl::producer<TextWithEntities> title() const;
 	[[nodiscard]] QString shortName() const;
@@ -830,10 +833,10 @@ void StickerSetBox::updateButtons() {
 		}();
 		if (_inner->notInstalled()) {
 			// LoogriGram: a premium emoji set used to replace the Add button
-			// with an "Unlock" one that opened the subscription page. That
-			// asked for !premium() && premium(), and premium()
-			// is premium() here, so it was already a contradiction - the set
-			// simply adds like any other.
+			// with an "Unlock" one that opened the subscription page. It then
+			// added like any other set, and the emoji panel left it out, as
+			// it leaves out every set of premium emoji. Adding one says paid
+			// features are not supported here instead (the user, 2026-12-22).
 			const auto addText = ((type == Data::StickersType::Emoji)
 				? tr::lng_stickers_add_emoji
 				: (type == Data::StickersType::Masks)
@@ -841,7 +844,14 @@ void StickerSetBox::updateButtons() {
 				: tr::lng_stickers_add_pack)(tr::now);
 			const auto add = addButton(
 				rpl::single(QString()),
-				[=] { addStickers(); });
+				[=] {
+					if (_inner->premiumEmojiSet()) {
+						_show->showToast(
+							LoogriGram::Lang::PaidFeatureUnsupported());
+					} else {
+						addStickers();
+					}
+				});
 			add->setFullRadius(true);
 			addTextWithBadge(
 				add.data(),
@@ -2241,6 +2251,12 @@ void StickerSetBox::Inner::paintSticker(
 
 bool StickerSetBox::Inner::loaded() const {
 	return _loaded && !_pack.isEmpty();
+}
+
+bool StickerSetBox::Inner::premiumEmojiSet() const {
+	return (_setFlags & SetFlag::Emoji)
+		&& !_pack.empty()
+		&& _pack.front()->isPremiumEmoji();
 }
 
 bool StickerSetBox::Inner::notInstalled() const {

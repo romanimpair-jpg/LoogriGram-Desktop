@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/shortcuts.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/loogrigram_lang.h"
 #include "core/ui_integration.h"
 #include "lottie/lottie_icon.h"
 #include "info/profile/info_profile_icon.h"
@@ -538,9 +539,28 @@ auto InitMessageFieldHandlers(MessageFieldHandlersArgs &&args)
 	};
 	const auto field = args.field;
 	const auto session = args.session;
+	// LoogriGram: a pasted premium custom emoji is left out, as upstream did
+	// without Premium, where it also offered the subscription. It was left
+	// out in silence; it says paid features are not supported here, once
+	// for a paste however many it leaves out (the user, 2026-12-22).
+	const auto toasted = std::make_shared<bool>(false);
+	auto allowPremiumEmoji = [
+		allow = args.allowPremiumEmoji,
+		show = args.show,
+		toasted
+	](not_null<DocumentData*> document) {
+		if (allow && allow(document)) {
+			return true;
+		} else if (show && !*toasted) {
+			*toasted = true;
+			show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
+			crl::on_main([=] { *toasted = false; });
+		}
+		return false;
+	};
 	field->setTagMimeProcessor(FieldTagMimeProcessor(
 		session,
-		args.allowPremiumEmoji,
+		std::move(allowPremiumEmoji),
 		std::move(args.keepCustomEmojiData)));
 	auto context = Core::TextContext({ .session = session });
 	if (args.customEmojiFactory) {

@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/loogrigram_lang.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
 #include "data/data_file_origin.h"
@@ -103,11 +104,14 @@ void SetupCaptionFieldInBox(
 		const auto info = data.document->sticker();
 		// LoogriGram: a premium custom emoji is not inserted, and no longer
 		// answers with the subscription pitch - which is what the
-		// premiumFeature parameter existed to choose, so it is gone too.
+		// premiumFeature parameter existed to choose, so it is gone too. It
+		// says paid features are not supported here (the user, 2026-12-22).
 		if (!info
 			|| info->setType != Data::StickersType::Emoji
 			|| allowWithoutPremium(data.document)) {
 			Data::InsertCustomEmoji(field, data.document);
+		} else {
+			controller->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
 		}
 	}, field->lifetime());
 

@@ -28,6 +28,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/peers/edit_peer_requests_box.h"
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
+#include "core/loogrigram_lang.h"
 #include "core/mime_type.h"
 #include "history/view/history_view_draw_to_reply.h"
 #include "ui/emoji_config.h"
@@ -2015,6 +2016,11 @@ void HistoryWidget::fileChosen(ChatHelpers::FileChosen &&data) {
 				|| !Data::AllowEmojiWithoutPremium(
 					_peer,
 					data.document))) {
+			// LoogriGram: upstream offered the subscription here, and the
+			// premium emoji was then refused in silence; it says paid
+			// features are not supported here (the user, 2026-12-22).
+			controller()->showToast(
+				LoogriGram::Lang::PaidFeatureUnsupported());
 		} else if (!_field->isHidden()) {
 			Data::InsertCustomEmoji(_field.data(), data.document);
 		}

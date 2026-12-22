@@ -29,6 +29,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/core_settings.h"
+#include "core/loogrigram_lang.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/components/ephemeral_messages.h"
@@ -2919,6 +2920,12 @@ void ComposeControls::initTabbedSelector() {
 						_history->peer,
 						data.document))) {
 				Data::InsertCustomEmoji(_field, data.document);
+			} else {
+				// LoogriGram: upstream offered the subscription here, and
+				// the premium emoji was then refused in silence; it says
+				// paid features are not supported here (the user,
+				// 2026-12-22).
+				_show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
 			}
 		} else if (data.needsCaption && _history) {
 			const auto document = data.document;

@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/tabbed_selector.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/loogrigram_lang.h"
 #include "core/ui_integration.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/stickers/data_stickers.h"
@@ -667,9 +668,12 @@ void EditFilterBox(
 	) | rpl::on_next([=](ChatHelpers::FileChosen data) {
 		const auto info = data.document->sticker();
 		// LoogriGram: a premium custom emoji is not inserted, and no
-		// longer answers with the subscription pitch.
+		// longer answers with the subscription pitch. It says paid features
+		// are not supported here (the user, 2026-12-22).
 		if (!info || info->setType != Data::StickersType::Emoji) {
 			Data::InsertCustomEmoji(name, data.document);
+		} else {
+			window->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
 		}
 	}, name->lifetime());
 

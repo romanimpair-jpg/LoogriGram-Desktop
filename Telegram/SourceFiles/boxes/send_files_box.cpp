@@ -70,6 +70,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_controller.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/loogrigram_lang.h"
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
@@ -1983,13 +1984,14 @@ void SendFilesBox::setupEmojiPanel() {
 		const auto info = data.document->sticker();
 		// LoogriGram: a premium custom emoji used to answer with the
 		// subscription pitch instead of being inserted. It still is not
-		// inserted - the server refuses to send it - but the panel already
-		// draws these with a padlock, so a locked emoji doing nothing when
-		// clicked is the whole of the message.
+		// inserted - the server refuses to send it. That was silent; it says
+		// paid features are not supported here (the user, 2026-12-22).
 		if (!info
 			|| info->setType != Data::StickersType::Emoji
 			|| Data::AllowEmojiWithoutPremium(_toPeer, data.document)) {
 			Data::InsertCustomEmoji(_caption.data(), data.document);
+		} else {
+			_show->showToast(LoogriGram::Lang::PaidFeatureUnsupported());
 		}
 	}, lifetime());
 
