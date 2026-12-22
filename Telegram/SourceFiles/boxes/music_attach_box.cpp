@@ -1737,6 +1737,9 @@ void MusicAttachBox(
 
 		auto action = actionFactory();
 		ApplySendOptions(action.options, options);
+		// LoogriGram: upstream 868af03bdb, ported 2026-12-22.
+		action.options.groupEphemeralFileCommand
+			= options.groupEphemeralFileCommand;
 		action.clearDraft = false;
 		action.replyTo = replyTo;
 

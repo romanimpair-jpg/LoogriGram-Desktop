@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 
 #include "api/api_reactions_notify_settings.h"
+#include "api/api_sending.h"
 #include "api/api_text_entities.h"
 #include "calls/calls_instance.h"
 #include "data/components/ephemeral_messages.h"
@@ -356,6 +357,16 @@ void StripEphemeralReply(
 	if (item && item->isEphemeral()) {
 		replyTo.messageId = FullMsgId();
 	}
+}
+
+// LoogriGram: upstream 868af03bdb, ported 2026-12-22.
+bool IsEphemeralCommandFileCaption(
+		not_null<History*> history,
+		const TextWithTags &caption) {
+	return !caption.text.isEmpty()
+		&& history->session().ephemeralMessages().hasEphemeralCommand(
+			history->peer,
+			Api::PrepareConfirmedFileCaption(history, caption).text);
 }
 
 void ConfirmDeleteSelectedEphemeral(

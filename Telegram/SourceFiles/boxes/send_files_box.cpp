@@ -27,6 +27,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "editor/photo_editor_layer_widget.h"
 #include "editor/video/video_editor_layer.h"
 #include "history/history_drag_area.h"
+#include "history/history_item_helpers.h"
 #include "history/view/controls/history_view_characters_limit.h"
 #include "history/view/history_view_schedule_box.h"
 #include "core/mime_type.h"
@@ -60,6 +61,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_channel.h"
 #include "data/data_document.h"
 #include "data/data_media_types.h"
+#include "data/data_session.h"
 #include "data/data_user.h"
 #include "data/data_premium_limits.h"
 #include "data/stickers/data_stickers.h"
@@ -2477,6 +2479,14 @@ void SendFilesBox::send(
 			}
 		}
 
+		// LoogriGram: whether the caption was a bot's private command when
+		// confirmed, so upload end routes it the same way (upstream
+		// 868af03bdb), ported 2026-12-22.
+		if (group && (bundle->totalCount == 1)) {
+			options.groupEphemeralFileCommand = IsEphemeralCommandFileCaption(
+				_toPeer->owner().history(_toPeer),
+				bundle->groups.front().list.files.front().caption);
+		}
 		_confirmedCallback(std::move(bundle), options, _replyTo);
 	}
 	closeBox();

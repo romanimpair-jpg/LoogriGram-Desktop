@@ -30,6 +30,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "editor/video/video_editor_layer.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "history/history_item_helpers.h"
 #include "history/view/controls/history_view_characters_limit.h"
 #include "history/view/history_view_message.h"
 #include "lang/lang_keys.h"
@@ -642,6 +643,14 @@ void SendGifWithCaptionBox(
 			auto &file = edited.files.front();
 			file.spoiler = state->hasSpoiler;
 			file.caption = t;
+			// LoogriGram: an edited GIF goes as a file; see
+			// Api::SendOptions::groupEphemeralFileCommand (upstream
+			// 868af03bdb, fc7bcf7114 only this hunk), ported 2026-12-22.
+			if (peer->isChat() || peer->isMegagroup()) {
+				o.groupEphemeralFileCommand = IsEphemeralCommandFileCaption(
+					peer->owner().history(peer),
+					file.caption);
+			}
 		} else {
 			o.mediaSpoiler = state->hasSpoiler;
 		}

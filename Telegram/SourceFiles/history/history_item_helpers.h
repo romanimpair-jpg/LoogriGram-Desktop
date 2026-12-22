@@ -151,6 +151,11 @@ struct ForwardRange {
 void StripEphemeralReply(
 	not_null<Main::Session*> session,
 	FullReplyTo &replyTo);
+// LoogriGram: whether a file caption is one of a bot's private commands
+// (upstream 868af03bdb), ported 2026-12-22.
+[[nodiscard]] bool IsEphemeralCommandFileCaption(
+	not_null<History*> history,
+	const TextWithTags &caption);
 void ConfirmDeleteSelectedEphemeral(
 	std::shared_ptr<ChatHelpers::Show> show,
 	std::vector<not_null<HistoryItem*>> items,

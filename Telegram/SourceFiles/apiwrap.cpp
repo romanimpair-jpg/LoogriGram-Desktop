@@ -4582,10 +4582,19 @@ void ApiWrap::sendMedia(
 		return;
 	}
 	// LoogriGram: see Api::SendOptions::groupEphemeralFileReply (upstream
-	// 223a15d0ce), ported 2026-12-22.
-	if (options.groupEphemeralFileReply
-		&& !_session->ephemeralMessages().isEphemeralBotReply(
-			item->replyTo().messageId)) {
+	// 223a15d0ce) and groupEphemeralFileCommand (upstream 868af03bdb),
+	// ported 2026-12-22.
+	const auto &ephemeral = _session->ephemeralMessages();
+	const auto dropped = options.groupEphemeralFileReply
+		? !ephemeral.isEphemeralBotReply(item->replyTo().messageId)
+		: (options.groupEphemeralFileCommand.has_value()
+			&& !options.scheduled
+			&& (options.groupEphemeralFileCommand.value_or(false)
+				|| item->isEphemeral())
+			&& !ephemeral.hasEphemeralCommand(
+				item->history()->peer,
+				item->originalText().text));
+	if (dropped) {
 		_session->data().destroyMessageWithCacheCleanup(item);
 		if (done) {
 			done(true);
@@ -4620,7 +4629,13 @@ void ApiWrap::sendMediaWithRandomId(
 	const auto replyTo = item->replyTo();
 	const auto peer = history->peer;
 
-	if (_session->ephemeralMessages().sendMedia(item, media)) {
+	// LoogriGram: a scheduled file captioned with a private command posts
+	// as scheduled (upstream 868af03bdb), ported 2026-12-22.
+	const auto scheduledCommand = options.scheduled
+		&& options.groupEphemeralFileCommand.value_or(false)
+		&& !options.groupEphemeralFileReply;
+	if (!scheduledCommand
+		&& _session->ephemeralMessages().sendMedia(item, media)) {
 		if (done) {
 			done(true);
 		}

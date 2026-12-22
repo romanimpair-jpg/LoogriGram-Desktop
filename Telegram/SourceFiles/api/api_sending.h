@@ -63,6 +63,11 @@ void FillMessagePostFlags(
 	not_null<PeerData*> peer,
 	MessageFlags &flags);
 
+// LoogriGram: upstream e24706ff7c, ported 2026-12-22.
+[[nodiscard]] TextWithEntities PrepareConfirmedFileCaption(
+	not_null<History*> history,
+	const TextWithTags &caption);
+
 void SendConfirmedFile(
 	not_null<Main::Session*> session,
 	const std::shared_ptr<FilePrepareResult> &file);

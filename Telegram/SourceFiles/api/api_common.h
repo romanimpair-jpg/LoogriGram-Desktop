@@ -36,9 +36,12 @@ struct SendOptions {
 	bool welcomeTemplate = false;
 
 	// LoogriGram: a file sent as a private reply to a bot in a group, so a
-	// reply that vanished mid-upload drops it (upstream 223a15d0ce), ported
-	// 2026-12-22.
+	// reply that vanished mid-upload drops it (upstream 223a15d0ce); set
+	// when a group file was confirmed, whether its caption was one of a
+	// bot's private commands then, so upload end routes it the same way
+	// (upstream 868af03bdb); ported 2026-12-22.
 	bool groupEphemeralFileReply = false;
+	std::optional<bool> groupEphemeralFileCommand;
 	crl::time ttlSeconds = 0;
 	SuggestOptions suggest;
 

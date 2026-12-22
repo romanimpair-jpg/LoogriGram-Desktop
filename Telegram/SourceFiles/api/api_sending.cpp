@@ -162,6 +162,18 @@ void SendSimpleMedia(SendAction action, MTPInputMedia inputMedia) {
 	api->finishForwarding(action);
 }
 
+// LoogriGram: the caption as it is sent, for the private command check
+// too (upstream 868af03bdb), ported 2026-12-22.
+[[nodiscard]] TextWithEntities PrepareExistingMediaCaption(
+		const TextWithTags &caption) {
+	auto result = TextWithEntities{
+		caption.text,
+		TextUtilities::ConvertTextTagsToEntities(caption.tags)
+	};
+	TextUtilities::Trim(result);
+	return result;
+}
+
 template <typename MediaData>
 void SendExistingMedia(
 		MessageToSend &&message,
@@ -194,6 +206,8 @@ void SendExistingMedia(
 		? uint64(0)
 		: base::RandomValue<uint64>();
 	auto &action = message.action;
+	const auto caption = PrepareExistingMediaCaption(message.textWithTags);
+	const auto group = peer->isChat() || peer->isMegagroup();
 
 	auto flags = NewMessageFlags(peer);
 	auto sendFlags = MTPmessages_SendMedia::Flags(0);
@@ -210,7 +224,7 @@ void SendExistingMedia(
 		&& session->ephemeralMessages().wouldSendMedia(
 			peer,
 			action.replyTo,
-			message.textWithTags.text)) {
+			group ? caption.text : message.textWithTags.text)) {
 		flags |= MessageFlag::Ephemeral;
 	}
 	const auto silentPost = ShouldSendSilent(peer, action.options);
@@ -222,11 +236,6 @@ void SendExistingMedia(
 	if (sendAs) {
 		sendFlags |= MTPmessages_SendMedia::Flag::f_send_as;
 	}
-	auto caption = TextWithEntities{
-		message.textWithTags.text,
-		TextUtilities::ConvertTextTagsToEntities(message.textWithTags.tags)
-	};
-	TextUtilities::Trim(caption);
 	auto sentEntities = EntitiesToMTP(
 		session,
 		caption.entities,
@@ -272,7 +281,16 @@ void SendExistingMedia(
 
 	session->data().registerMessageRandomId(randomId, newId);
 
-	if (session->ephemeralMessages().sendMedia(
+	// LoogriGram: a scheduled post to a group never takes the private
+	// route, unless it replies to a private message (upstream 868af03bdb),
+	// ported 2026-12-22.
+	const auto replyTarget = session->data().message(
+		action.replyTo.messageId);
+	const auto scheduledToGroup = action.options.scheduled
+		&& group
+		&& !(replyTarget && replyTarget->isEphemeral());
+	if (!scheduledToGroup
+		&& session->ephemeralMessages().sendMedia(
 			item,
 			inputMedia(),
 			origin,
@@ -878,6 +896,24 @@ void FillMessagePostFlags(
 	InnerFillMessagePostFlags(action.options, peer, flags);
 }
 
+// LoogriGram: public, so a file caption is checked for a bot's private
+// command as it will be sent (upstream e24706ff7c, only this helper),
+// ported 2026-12-22.
+TextWithEntities PrepareConfirmedFileCaption(
+		not_null<History*> history,
+		const TextWithTags &caption) {
+	auto result = TextWithEntities{
+		caption.text,
+		TextUtilities::ConvertTextTagsToEntities(caption.tags)
+	};
+	const auto prepareFlags = Ui::ItemTextOptions(
+		history,
+		history->session().user()).flags;
+	TextUtilities::PrepareForSending(result, prepareFlags);
+	TextUtilities::Trim(result);
+	return result;
+}
+
 namespace {
 
 struct ConfirmedLocalFile {
@@ -891,22 +927,6 @@ struct ConfirmedLocalFile {
 	MessageFlags flags = MessageFlags();
 	HistoryItem *itemToEdit = nullptr;
 };
-
-[[nodiscard]] TextWithEntities PrepareConfirmedFileCaption(
-		not_null<History*> history,
-		not_null<Main::Session*> session,
-		const std::shared_ptr<FilePrepareResult> &file) {
-	auto caption = TextWithEntities{
-		file->caption.text,
-		TextUtilities::ConvertTextTagsToEntities(file->caption.tags)
-	};
-	const auto prepareFlags = Ui::ItemTextOptions(
-		history,
-		session->user()).flags;
-	TextUtilities::PrepareForSending(caption, prepareFlags);
-	TextUtilities::Trim(caption);
-	return caption;
-}
 
 [[nodiscard]] MessageFlags PrepareConfirmedFileFlags(
 		not_null<Main::Session*> session,
@@ -1070,7 +1090,7 @@ struct ConfirmedLocalFile {
 	action.generateLocal = true;
 	action.replaceMediaOf = file->to.replaceMediaOf;
 
-	auto caption = PrepareConfirmedFileCaption(history, session, file);
+	auto caption = PrepareConfirmedFileCaption(history, file->caption);
 	const auto flags = PrepareConfirmedFileFlags(
 		session,
 		action,

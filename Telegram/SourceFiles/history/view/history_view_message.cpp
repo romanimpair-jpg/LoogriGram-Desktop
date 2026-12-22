@@ -4596,7 +4596,10 @@ SelectedQuote Message::selectedQuote(TextSelection selection) const {
 	const auto item = textItem ? textItem : data().get();
 	const auto &translated = item->translatedText();
 	const auto &original = item->originalText();
+	// LoogriGram: no quote from a bot's private version of a message
+	// (upstream d8b000dc4c), ported 2026-12-22.
 	if (&translated != &original
+		|| IsAnchoredEphemeral(item)
 		|| selection.empty()
 		|| selection == FullSelection) {
 		return {};
