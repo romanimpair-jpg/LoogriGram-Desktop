@@ -69,6 +69,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/clip/media_clip_reader.h" // For Media::Clip::Finish().
 #include "media/media_video_encode.h"
 #include "media/system_media_controls_manager.h"
+#include "webview/webview_interface.h"
 #include "window/notifications_manager.h"
 #include "window/themes/window_theme.h"
 #include "ui/widgets/tooltip.h"
@@ -349,6 +350,10 @@ void Application::run() {
 	Media::Player::start(_audio.get());
 	Media::Encode::ClearStaleTempFiles();
 	Storage::ClearStaleArchiveFiles();
+	// LoogriGram: The web proxy's WebView2 profile folders a previous run
+	// left in %TEMP% go at start (upstream 7b08e3ff57, with lib_webview's
+	// ef03bbfd), ported 2026-12-22.
+	Webview::ClearStaleTemporaryStorage();
 
 	if (MediaControlsManager::Supported()) {
 		_mediaControlsManager = std::make_unique<MediaControlsManager>();
