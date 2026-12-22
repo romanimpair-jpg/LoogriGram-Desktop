@@ -1820,6 +1820,24 @@ void WebViewInstance::botSendPreparedMessage(
 		const auto panel = weak.get();
 		const auto &data = result.data();
 		bot->owner().processUsers(data.vusers());
+		// LoogriGram: a prepared message that is an invoice, a request for
+		// payment, is not parsed (Result::Create makes nothing of one), so
+		// the app was told UNKNOWN_ERROR and nothing was shown. It says paid
+		// features are not supported here and is answered as a preview the
+		// user closed (the user, 2026-12-22; Android's e187ba68f).
+		const auto invoice = data.vresult().match([](const auto &fields) {
+			return (fields.vsend_message().type()
+				== mtpc_botInlineMessageMediaInvoice);
+		});
+		if (invoice) {
+			if (panel) {
+				panel->showToast({
+					LoogriGram::Lang::PaidFeatureUnsupported(),
+				});
+			}
+			callback(u"USER_DECLINED"_q);
+			return;
+		}
 		const auto parsed = std::shared_ptr<Result>(Result::Create(
 			&bot->session(),
 			data.vquery_id().v,
