@@ -1717,7 +1717,7 @@ public:
 	void requestPaintProgress(float64 progress);
 	void requestPaintLockToStopProgress(float64 progress);
 	void requestPaintPauseToInputProgress(float64 progress);
-	void setVisibleTopPart(int part);
+	// LoogriGram: no setVisibleTopPart(), the lock raised from the bottom's.
 	void setRecordingVideo(bool value);
 
 	[[nodiscard]] rpl::producer<> locks() const;
@@ -1746,7 +1746,6 @@ private:
 	float64 _lockToStopProgress = 0.;
 	float64 _pauseToInputProgress = 0.;
 	rpl::variable<float64> _progress = 0.;
-	int _visibleTopPart = -1;
 	bool _recordingVideo = false;
 
 };
@@ -1765,10 +1764,6 @@ RecordLock::RecordLock(
 	Qt::SquareCap,
 	Qt::RoundJoin) {
 	init();
-}
-
-void RecordLock::setVisibleTopPart(int part) {
-	_visibleTopPart = part;
 }
 
 void RecordLock::setRecordingVideo(bool value) {
@@ -1793,13 +1788,7 @@ void RecordLock::init() {
 
 	paintRequest(
 	) | rpl::on_next([=](const QRect &clip) {
-		if (!_visibleTopPart) {
-			return;
-		}
 		auto p = QPainter(this);
-		if (_visibleTopPart > 0 && _visibleTopPart < height()) {
-			p.setClipRect(0, 0, width(), _visibleTopPart);
-		}
 		if (isLocked()) {
 			const auto top = anim::interpolate(
 				0,
@@ -2113,13 +2102,12 @@ VoiceRecordBar::VoiceRecordBar(
 , _level(std::make_unique<VoiceRecordButton>(_outerContainer, _st))
 , _cancel(std::make_unique<CancelButton>(this, _st, descriptor.recorderHeight))
 , _startTimer([=] { startRecording(); })
+// LoogriGram: the standard cancel text, and the lock never comes from the
+// bottom (see the header).
 , _message(
 	st::historyRecordTextStyle,
-	(!descriptor.customCancelText.isEmpty()
-		? descriptor.customCancelText
-		: tr::lng_record_cancel(tr::now)),
+	tr::lng_record_cancel(tr::now),
 	TextParseOptions{ TextParseMultiline, 0, 0, Qt::LayoutDirectionAuto })
-, _lockFromBottom(descriptor.lockFromBottom)
 , _cancelFont(st::historyRecordFont) {
 	resize(QSize(parent->width(), descriptor.recorderHeight));
 	init();
@@ -2174,15 +2162,11 @@ void VoiceRecordBar::updateLockGeometry() {
 		+ st::historyRecordLockPosition.x();
 	const auto progress = _showLockAnimation.value(
 		_lockShowing.current() ? 1. : 0.);
-	if (_lockFromBottom) {
-		const auto top = anim::interpolate(me.y(), finalTop, progress);
-		_lock->moveToRight(finalRight, top);
-		_lock->setVisibleTopPart(me.y() - top);
-	} else {
-		const auto from = -_lock->width();
-		const auto right = anim::interpolate(from, finalRight, progress);
-		_lock->moveToRight(right, finalTop);
-	}
+	// LoogriGram: the lock always slides in from the side; only the story
+	// viewer's reply area raised it from the bottom (see the header).
+	const auto from = -_lock->width();
+	const auto right = anim::interpolate(from, finalRight, progress);
+	_lock->moveToRight(right, finalTop);
 }
 
 void VoiceRecordBar::updateTTLGeometry(

@@ -1725,7 +1725,8 @@ void ChatWidget::setupComposeControls() {
 		}
 	}, lifetime());
 
-	_composeControls->setPasteToastParent(_scroll.get());
+	// LoogriGram: no paste toast parent, the article editor's rich paste
+	// offer was its only reader (compose controls).
 	_composeControls->setMimeDataHook([=](
 			not_null<const QMimeData*> data,
 			Ui::InputField::MimeAction action) {

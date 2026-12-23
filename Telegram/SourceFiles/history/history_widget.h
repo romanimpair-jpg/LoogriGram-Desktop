@@ -403,7 +403,8 @@ private:
 	void saveCloudDraft();
 	void saveDraftDelayed();
 	void saveDraftWithTextNow();
-	void cancelPendingDraftSaves();
+	// LoogriGram: no cancelPendingDraftSaves(), the article editor's
+	// (leftover sweep, 2026-12-24).
 	void showMembersDropdown();
 	void windowIsVisibleChanged();
 	void saveFieldToHistoryLocalDraft();
@@ -652,7 +653,8 @@ private:
 	void unregisterDraftSources();
 	void registerDraftSource();
 	[[nodiscard]] Data::Draft *cloudDraft() const;
-	[[nodiscard]] bool hasEditDraft() const;
+	// LoogriGram: no hasEditDraft(), the article editor's (leftover sweep,
+	// 2026-12-24).
 
 	void setHistory(History *history);
 	void setEditMsgId(MsgId msgId);

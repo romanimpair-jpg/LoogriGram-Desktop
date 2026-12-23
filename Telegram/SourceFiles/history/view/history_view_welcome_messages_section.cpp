@@ -241,7 +241,8 @@ void WelcomeMessagesWidget::setupComposeControls() {
 			});
 		}
 	}, lifetime());
-	_composeControls->setPasteToastParent(_scroll.data());
+	// LoogriGram: no paste toast parent, the article editor's rich paste
+	// offer was its only reader (compose controls).
 	_composeControls->setHistory({
 		.history = _history.get(),
 		.sendActionFactory = [=] { return Api::SendAction(_history); },

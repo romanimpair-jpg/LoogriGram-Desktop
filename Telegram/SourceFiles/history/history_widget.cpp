@@ -2002,10 +2002,7 @@ Data::Draft *HistoryWidget::cloudDraft() const {
 	return _history ? _history->cloudDraft(MsgId(), PeerId()) : nullptr;
 }
 
-bool HistoryWidget::hasEditDraft() const {
-	return _history
-		&& (_history->localEditDraft(MsgId(), PeerId()) != nullptr);
-}
+// LoogriGram: hasEditDraft() was here (see the header).
 
 void HistoryWidget::fileChosen(ChatHelpers::FileChosen &&data) {
 	controller()->hideLayer(anim::type::normal);
@@ -2118,12 +2115,7 @@ void HistoryWidget::writeDrafts() {
 	}
 }
 
-void HistoryWidget::cancelPendingDraftSaves() {
-	_saveDraftStart = 0;
-	_saveDraftText = false;
-	_saveDraftTimer.cancel();
-	_saveCloudDraftTimer.cancel();
-}
+// LoogriGram: cancelPendingDraftSaves() was here (see the header).
 
 bool HistoryWidget::isRecording() const {
 	return _voiceRecordBar->isRecording();

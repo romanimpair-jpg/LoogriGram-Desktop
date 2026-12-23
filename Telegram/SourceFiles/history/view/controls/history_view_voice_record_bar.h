@@ -52,10 +52,10 @@ struct VoiceRecordBarDescriptor {
 	not_null<Ui::RpWidget*> outerContainer;
 	std::shared_ptr<ChatHelpers::Show> show;
 	std::shared_ptr<Ui::SendButton> send;
-	QString customCancelText;
 	const style::RecordBar *stOverride = nullptr;
 	int recorderHeight = 0;
-	bool lockFromBottom = false;
+	// LoogriGram: no customCancelText or lockFromBottom: only the story
+	// viewer's reply area set them (leftover sweep, 2026-12-24).
 };
 
 class VoiceRecordBar final : public Ui::RpWidget {
@@ -236,7 +236,6 @@ private:
 
 	rpl::event_stream<> _recordingTipRequests;
 	crl::time _recordingTipRequire = 0;
-	bool _lockFromBottom = false;
 
 	std::unique_ptr<Ui::RoundVideoRecorder> _videoRecorder;
 	std::vector<std::unique_ptr<Ui::RoundVideoRecorder>> _videoHiding;

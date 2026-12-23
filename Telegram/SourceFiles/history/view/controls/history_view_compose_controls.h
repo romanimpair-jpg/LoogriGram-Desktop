@@ -110,8 +110,6 @@ enum class ComposeControlsMode {
 	Scheduled,
 };
 
-extern const ChatHelpers::PauseReason kDefaultPanelsLevel;
-
 struct ComposeControlsDescriptor {
 	const style::ComposeControls *stOverride = nullptr;
 	std::shared_ptr<ChatHelpers::Show> show;
@@ -121,9 +119,9 @@ struct ComposeControlsDescriptor {
 	rpl::producer<ChatHelpers::FileChosen> stickerOrEmojiChosen;
 	rpl::producer<QString> customPlaceholder;
 	QWidget *panelsParent = nullptr;
-	ChatHelpers::PauseReason panelsLevel = kDefaultPanelsLevel;
-	QString voiceCustomCancelText;
-	bool voiceLockFromBottom = false;
+	// LoogriGram: no panelsLevel (nor its default, kDefaultPanelsLevel),
+	// voiceCustomCancelText or voiceLockFromBottom: only Business quick
+	// replies and the story viewer set them (leftover sweep, 2026-12-24).
 	ChatHelpers::ComposeFeatures features;
 	rpl::producer<bool> scheduledToggleValue;
 	Fn<SuggestOptions()> currentSuggest;
@@ -181,8 +179,8 @@ public:
 
 	bool focus();
 	[[nodiscard]] bool focused() const;
-	[[nodiscard]] rpl::producer<bool> focusedValue() const;
-	[[nodiscard]] rpl::producer<bool> tabbedPanelShownValue() const;
+	// LoogriGram: no focusedValue() or tabbedPanelShownValue(): only the
+	// story viewer's reply area read them (leftover sweep, 2026-12-24).
 	[[nodiscard]] bool overlaps(const QRect &globalRect) const;
 	[[nodiscard]] rpl::producer<> cancelRequests() const;
 	[[nodiscard]] rpl::producer<> replyCancelled() const;
@@ -225,7 +223,8 @@ public:
 		not_null<const QMimeData*> data,
 		Ui::InputField::MimeAction action)>;
 	void setMimeDataHook(MimeDataHook hook);
-	void setPasteToastParent(not_null<QWidget*> parent);
+	// LoogriGram: no setPasteToastParent(): only the article editor's rich
+	// paste offer showed a toast there (leftover sweep, 2026-12-24).
 	bool confirmMediaEdit(Ui::PreparedList &list);
 
 	bool pushTabbedSelectorToThirdSection(
@@ -281,10 +280,10 @@ public:
 	[[nodiscard]] bool isLockPresent() const;
 	[[nodiscard]] bool isTTLButtonShown() const;
 	[[nodiscard]] bool isRecording() const;
-	[[nodiscard]] bool isRecordingPressed() const;
-	[[nodiscard]] rpl::producer<bool> recordingActiveValue() const;
+	// LoogriGram: no isRecordingPressed(), recordingActiveValue() or
+	// fieldMenuShownValue(): only the story viewer's reply area read them
+	// (leftover sweep, 2026-12-24).
 	[[nodiscard]] rpl::producer<bool> hasSendTextValue() const;
-	[[nodiscard]] rpl::producer<bool> fieldMenuShownValue() const;
 	// LoogriGram: no likeAnimationTarget() (see likeToggled() above).
 	[[nodiscard]] int fieldCharacterCount() const;
 
@@ -420,7 +419,8 @@ private:
 	void saveDraftDelayed();
 	void saveDraftWithTextNow();
 	void saveCloudDraft();
-	void cancelPendingDraftSaves();
+	// LoogriGram: no cancelPendingDraftSaves() or hasEditDraft(), the
+	// article editor's (leftover sweep, 2026-12-24).
 
 	void writeDrafts();
 	void writeDraftTexts();
@@ -441,7 +441,6 @@ private:
 
 	void checkCharsLimitation();
 	[[nodiscard]] Data::Draft *cloudDraft() const;
-	[[nodiscard]] bool hasEditDraft() const;
 	[[nodiscard]] bool fieldDisabledShown() const;
 	[[nodiscard]] int composeFieldHeight() const;
 	const style::ComposeControls &_st;
@@ -485,7 +484,6 @@ private:
 	std::unique_ptr<Ui::IconButton> _replaceMedia;
 	const not_null<Ui::EmojiButton*> _tabbedSelectorToggle;
 	rpl::variable<QString> _fieldCustomPlaceholder;
-	QPointer<QWidget> _pasteToastParent;
 	const not_null<Ui::InputField*> _field;
 	base::unique_qptr<Ui::RpWidget> _fieldDisabled;
 	Ui::IconButton * const _botCommandStart = nullptr;

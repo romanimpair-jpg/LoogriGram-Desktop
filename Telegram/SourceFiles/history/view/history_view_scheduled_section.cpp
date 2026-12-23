@@ -482,7 +482,8 @@ void ScheduledWidget::setupComposeControls() {
 		}
 	}, lifetime());
 
-	_composeControls->setPasteToastParent(_scroll.data());
+	// LoogriGram: no paste toast parent, the article editor's rich paste
+	// offer was its only reader (compose controls).
 	_composeControls->setMimeDataHook([=](
 		not_null<const QMimeData*> data,
 		Ui::InputField::MimeAction action) {

@@ -145,7 +145,7 @@ constexpr auto kMouseEvents = {
 	QEvent::MouseButtonRelease
 };
 constexpr auto kRefreshSlowmodeLabelTimeout = crl::time(200);
-constexpr auto kMaxStarSendEffects = 4;
+// LoogriGram: no kMaxStarSendEffects, paid send effects went with money.
 
 constexpr auto kCommonModifiers = 0
 	| Qt::ShiftModifier
@@ -187,9 +187,6 @@ using ForwardPanel = Controls::ForwardPanel;
 namespace Controls {
 const char kOptionMacCmdReplyImmediately[] = "mac-cmd-reply-immediately";
 } // namespace Controls
-
-const ChatHelpers::PauseReason kDefaultPanelsLevel
-	= ChatHelpers::PauseReason::TabbedPanel;
 
 class FieldHeader final : public Ui::RpWidget {
 public:
@@ -1077,7 +1074,8 @@ ComposeControls::ComposeControls(
 		ChatHelpers::TabbedSelectorDescriptor{
 			.show = _show,
 			.st = _st.tabbed,
-			.level = descriptor.panelsLevel,
+			// LoogriGram: the level panelsLevel defaulted to (see the header).
+			.level = ChatHelpers::PauseReason::TabbedPanel,
 			// LoogriGram: always the full panel; the emoji-only one was the
 			// live video stream's (compose_features.h).
 			.features = _features,
@@ -1122,10 +1120,10 @@ ComposeControls::ComposeControls(
 		.outerContainer = _parent,
 		.show = _show,
 		.send = _send,
-		.customCancelText = descriptor.voiceCustomCancelText,
 		.stOverride = &_st.record,
 		.recorderHeight = _st.attach.height,
-		.lockFromBottom = descriptor.voiceLockFromBottom,
+		// LoogriGram: no custom cancel text or lock from the bottom (see
+		// the header).
 	}))
 , _sendMenuDetails(descriptor.sendMenuDetails)
 , _currentSuggest(descriptor.currentSuggest)
@@ -1485,13 +1483,8 @@ bool ComposeControls::focused() const {
 	return Ui::InFocusChain(_wrap.get());
 }
 
-rpl::producer<bool> ComposeControls::focusedValue() const {
-	return rpl::single(focused()) | rpl::then(_field->focusedChanges());
-}
-
-rpl::producer<bool> ComposeControls::tabbedPanelShownValue() const {
-	return _tabbedPanel ? _tabbedPanel->shownValue() : rpl::single(false);
-}
+// LoogriGram: focusedValue() and tabbedPanelShownValue() were here (see
+// the header).
 
 bool ComposeControls::overlaps(const QRect &globalRect) const {
 	return (_autocomplete && _autocomplete->overlaps(globalRect))
@@ -1625,9 +1618,7 @@ void ComposeControls::setMimeDataHook(MimeDataHook hook) {
 			}, _field));
 }
 
-void ComposeControls::setPasteToastParent(not_null<QWidget*> parent) {
-	_pasteToastParent = parent.get();
-}
+// LoogriGram: setPasteToastParent() was here (see the header).
 
 bool ComposeControls::confirmMediaEdit(Ui::PreparedList &list) {
 	if (!isEditingMessage() || !_regularWindow) {
@@ -1801,10 +1792,7 @@ Data::Draft *ComposeControls::cloudDraft() const {
 		: nullptr;
 }
 
-bool ComposeControls::hasEditDraft() const {
-	return _history
-		&& (_history->draft(draftKey(DraftType::Edit)) != nullptr);
-}
+// LoogriGram: hasEditDraft() was here (see the header).
 
 void ComposeControls::clearFieldText(
 		TextUpdateEvents events,
@@ -2471,12 +2459,7 @@ void ComposeControls::saveCloudDraft() {
 	session().api().saveCurrentDraftToCloud();
 }
 
-void ComposeControls::cancelPendingDraftSaves() {
-	_saveDraftStart = 0;
-	_saveDraftText = false;
-	_saveDraftTimer.cancel();
-	_saveCloudDraftTimer.cancel();
-}
+// LoogriGram: cancelPendingDraftSaves() was here (see the header).
 
 void ComposeControls::writeDraftTexts() {
 	Expects(_history != nullptr);
@@ -4508,25 +4491,14 @@ bool ComposeControls::isRecording() const {
 	return _voiceRecordBar->isRecording();
 }
 
-bool ComposeControls::isRecordingPressed() const {
-	return !_voiceRecordBar->isRecordingLocked()
-		&& (!_voiceRecordBar->isHidden()
-			|| (_send->isDown()
-				&& (_send->type() == Ui::SendButton::Type::Record
-					|| _send->type() == Ui::SendButton::Type::Round)));
-}
-
-rpl::producer<bool> ComposeControls::recordingActiveValue() const {
-	return _voiceRecordBar->shownValue();
-}
+// LoogriGram: isRecordingPressed() and recordingActiveValue() were here
+// (see the header).
 
 rpl::producer<bool> ComposeControls::hasSendTextValue() const {
 	return _hasSendText.value();
 }
 
-rpl::producer<bool> ComposeControls::fieldMenuShownValue() const {
-	return _field->menuShownValue();
-}
+// LoogriGram: fieldMenuShownValue() was here (see the header).
 
 // LoogriGram: likeAnimationTarget() was here (see the header).
 
