@@ -110,7 +110,8 @@ private:
 		QSize size;
 	};
 
-	void createPipelines();
+	// LoogriGram: false when a resource fails (upstream db28630f6e).
+	[[nodiscard]] bool createPipelines();
 	void ensureNoiseTexture();
 	void validateDatas();
 	void validateOutlineAnimation(

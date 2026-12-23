@@ -79,7 +79,8 @@ private:
 		not_null<const style::icon*> icon;
 	};
 
-	void createPipelines();
+	// LoogriGram: false when a resource fails (upstream db28630f6e).
+	[[nodiscard]] bool createPipelines();
 	void validateControlsFade();
 	void validateControls();
 	void invalidateControls();
@@ -171,7 +172,8 @@ private:
 	QSize _chromaSize;
 	bool _chromaNV12 = false;
 	bool _usingExternalVideoTextures = false;
-	int _trackFrameIndex = 0;
+	// LoogriGram: -1, so frame 0 uploads too (upstream db28630f6e).
+	int _trackFrameIndex = -1;
 	int _streamedIndex = 0;
 
 	struct PoolTexture {

@@ -96,7 +96,8 @@ private:
 	};
 
 	void createShadowTexture();
-	void createPipelines();
+	// LoogriGram: false when a resource fails (upstream db28630f6e).
+	[[nodiscard]] bool createPipelines();
 	void validateControls();
 	void invalidateControls();
 
