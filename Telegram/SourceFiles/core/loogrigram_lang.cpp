@@ -67,6 +67,9 @@ constexpr auto kMapLocationNotFound = Entry{
 constexpr auto kPaidFeatureUnsupported = Entry{
 	.en = "LoogriGram doesn't support Telegram's paid features.",
 };
+constexpr auto kStoriesUnsupported = Entry{
+	.en = "LoogriGram doesn't support stories.",
+};
 constexpr auto kLoginCodeFee = Entry{
 	.en = "Telegram only sends a login code to this number for a fee, "
 		"which LoogriGram doesn't pay.",
@@ -211,6 +214,10 @@ QString MapLocationNotFound() {
 
 QString PaidFeatureUnsupported() {
 	return Pick(kPaidFeatureUnsupported, ::Lang::GetInstance().id());
+}
+
+QString StoriesUnsupported() {
+	return Pick(kStoriesUnsupported, ::Lang::GetInstance().id());
 }
 
 QString LoginCodeFee() {

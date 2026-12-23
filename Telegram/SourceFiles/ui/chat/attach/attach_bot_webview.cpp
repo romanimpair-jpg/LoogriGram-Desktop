@@ -1706,7 +1706,11 @@ bool Panel::createWebview(const Webview::ThemeParams &params) {
 		} else if (command == "web_app_open_scan_qr_popup") {
 			openScanQrPopup(arguments);
 		} else if (command == "web_app_share_to_story") {
-			openShareStory(arguments);
+			// LoogriGram: says this client has no stories, over the app, as
+			// its paid features' requests do (the user, 2026-12-23).
+			// Upstream's popup said Desktop can't share to stories and sent
+			// people to Telegram's mobile apps. The event has no answer.
+			showToast({ LoogriGram::Lang::StoriesUnsupported() });
 		} else if (command == "web_app_request_write_access") {
 			requestWriteAccess();
 		} else if (command == "web_app_request_phone") {
@@ -2189,18 +2193,6 @@ void Panel::openScanQrPopup(const QJsonObject &args) {
 	showPopup({
 		.parent = webviewWindowForPopup(),
 		.text = tr::lng_bot_no_scan_qr(tr::now),
-		.buttons = { {
-			.id = "ok",
-			.text = tr::lng_box_ok(tr::now),
-			.type = Webview::PopupArgs::Button::Type::Ok,
-		}},
-	}, [](Webview::PopupResult) {});
-}
-
-void Panel::openShareStory(const QJsonObject &args) {
-	showPopup({
-		.parent = webviewWindowForPopup(),
-		.text = tr::lng_bot_no_share_story(tr::now),
 		.buttons = { {
 			.id = "ok",
 			.text = tr::lng_box_ok(tr::now),
