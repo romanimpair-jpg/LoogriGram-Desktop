@@ -352,27 +352,11 @@ void RegisterSettingsHandlers(Router &router) {
 		.action = SettingsSection{ ::Settings::InformationId() },
 	});
 
-	router.add(u"settings"_q, {
-		.path = u"my-profile/posts"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			ctx.controller->setHighlightControlId(u"my-profile/posts"_q);
-			return ShowMyProfile(ctx);
-		}},
-	});
-
-	router.add(u"settings"_q, {
-		.path = u"my-profile/posts/add-album"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			ctx.controller->setHighlightControlId(u"my-profile/posts/add-album"_q);
-			return ShowMyProfile(ctx);
-		}},
-	});
+	// LoogriGram: my-profile/posts and my-profile/posts/add-album pointed at
+	// the posts on your profile - upstream's name for your stories - and at
+	// making an album of them, controls that went with stories. As
+	// my-profile/archived-posts below, they fall back to my-profile, your
+	// profile, without a highlight (the user, 2026-12-23).
 
 	// LoogriGram: a settings deep link opened your own gifts. Gifts are not
 	// browsed from this client; my-profile/gifts says paid features are not
@@ -1248,13 +1232,9 @@ void RegisterSettingsHandlers(Router &router) {
 		}},
 	});
 
-	router.add(u"settings"_q, {
-		.path = u"appearance/stickers-and-emoji/emoji/suggest"_q,
-		.action = SettingsControl{
-			::Settings::ChatId(),
-			u"chat/suggest-animated-emoji"_q,
-		},
-	});
+	// LoogriGram: emoji/suggest pointed at Chat Settings' "Suggest animated
+	// emoji" switch, removed with the suggestion popups. It falls back to
+	// appearance, Chat Settings, without a highlight (the user, 2026-12-23).
 
 	router.add(u"settings"_q, {
 		.path = u"appearance/stickers-and-emoji/emoji/quick-reaction"_q,
@@ -1272,21 +1252,10 @@ void RegisterSettingsHandlers(Router &router) {
 		},
 	});
 
-	router.add(u"settings"_q, {
-		.path = u"appearance/stickers-and-emoji/suggest-by-emoji"_q,
-		.action = SettingsControl{
-			::Settings::ChatId(),
-			u"chat/suggest-by-emoji"_q,
-		},
-	});
-
-	router.add(u"settings"_q, {
-		.path = u"appearance/stickers-and-emoji/emoji/large"_q,
-		.action = SettingsControl{
-			::Settings::ChatId(),
-			u"chat/large-emoji"_q,
-		},
-	});
+	// LoogriGram: suggest-by-emoji and emoji/large pointed at Chat Settings'
+	// "Suggest stickers by emoji" and "Large emoji" switches, removed with
+	// the suggestion popups and large emoji. They fall back to appearance,
+	// Chat Settings, without a highlight (the user, 2026-12-23).
 
 	router.add(u"settings"_q, {
 		.path = u"language"_q,
@@ -1725,13 +1694,10 @@ void RegisterSettingsHandlers(Router &router) {
 			u"notifications/count-unread-messages"_q,
 		},
 	});
-	router.add(u"settings"_q, {
-		.path = u"notifications/new-contacts"_q,
-		.action = SettingsControl{
-			::Settings::NotificationsId(),
-			u"notifications/events/joined"_q,
-		},
-	});
+	// LoogriGram: no contacts (2026-12-07). notifications/new-contacts
+	// pointed at the "Contact joined Telegram" switch, which went with them.
+	// It falls back to notifications, without a highlight (the user,
+	// 2026-12-23).
 	router.add(u"settings"_q, {
 		.path = u"notifications/pinned-messages"_q,
 		.action = SettingsControl{
