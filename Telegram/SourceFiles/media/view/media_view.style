@@ -692,9 +692,8 @@ storiesChooseSendAs: ChooseSendAs(defaultChooseSendAs) {
 	}
 	list: groupCallJoinAsList;
 }
-storiesCommentSentAt: Menu(storiesMenu, whoSentItem) {
-	itemFgDisabled: groupCallMembersFg;
-}
+// LoogriGram: storiesCommentSentAt was here - the date row of the group
+// call messages panel's context menu, in its deleted VideoStream mode.
 storiesComposeRadius: 21px;
 storiesComposeControls: ComposeControls(defaultComposeControls) {
 	bg: storiesComposeBg;

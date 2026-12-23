@@ -1806,18 +1806,9 @@ groupCallMessagePalette: TextPalette(defaultTextPalette) {
 	monoFg: radialFg;
 	spoilerFg: radialFg;
 }
-groupCallMessageBadge: RoundButton(defaultActiveButton) {
-	textBg: attentionButtonFg;
-	textBgOver: attentionButtonFg;
-	width: -6px;
-	height: 11px;
-	radius: 5px;
-	textTop: 0px;
-	style: TextStyle(semiboldTextStyle) {
-		font: font(8px semibold);
-	}
-}
-groupCallMessageBadgeMargin: margins(0px, 4px, 0px, 0px);
+// LoogriGram: groupCallMessageBadge and groupCallMessageBadgeMargin were
+// here - the "LIVE" badge on an admin's name line in the messages panel's
+// deleted VideoStream mode.
 groupCallUserpic: 20px;
 groupCallUserpicPadding: margins(2px, 2px, 4px, 2px);
 groupCallLinkMenu: IconButton(boxTitleMenu) {

@@ -153,7 +153,9 @@ public:
 
 	[[nodiscard]] FnMut<void()> addAsyncWaiter();
 
-	void registerVideoStream(not_null<GroupCall*> call);
+	// LoogriGram: registerVideoStream() is deleted - only the media viewer's
+	// live video stream, gone with the story viewer, registered its call to
+	// get group call updates beside the current call.
 
 	[[nodiscard]] bool isSharingScreen() const;
 	[[nodiscard]] bool isQuitPrevent();
@@ -229,9 +231,8 @@ private:
 
 	base::flat_set<std::unique_ptr<crl::semaphore>> _asyncWaiters;
 
-	base::flat_map<
-		not_null<Main::Session*>,
-		std::vector<base::weak_ptr<GroupCall>>> _streams;
+	// LoogriGram: _streams, the calls registerVideoStream() added, went with
+	// it.
 
 };
 

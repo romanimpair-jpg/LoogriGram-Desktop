@@ -652,9 +652,7 @@ FnMut<void()> Instance::addAsyncWaiter() {
 	};
 }
 
-void Instance::registerVideoStream(not_null<GroupCall*> call) {
-	_streams[&call->peer()->session()].push_back(call);
-}
+// LoogriGram: registerVideoStream() was here (see the header).
 
 bool Instance::isSharingScreen() const {
 	return (_currentCall && _currentCall->isSharingScreen())
@@ -726,35 +724,8 @@ void Instance::handleCallUpdate(
 void Instance::handleGroupCallUpdate(
 		not_null<Main::Session*> session,
 		const MTPUpdate &update) {
-	if (const auto i = _streams.find(session); i != end(_streams)) {
-		for (auto j = begin(i->second); j != end(i->second);) {
-			if (const auto strong = j->get()) {
-				update.match([&](const MTPDupdateGroupCall &data) {
-					strong->handlePossibleCreateOrJoinResponse(data);
-					strong->handleUpdate(update);
-				}, [&](const MTPDupdateGroupCallConnection &data) {
-					strong->handlePossibleCreateOrJoinResponse(data);
-				}, [&](const MTPDupdateGroupCallMessage &data) {
-					strong->handleIncomingMessage(data);
-				}, [&](const MTPDupdateGroupCallEncryptedMessage &data) {
-					strong->handleIncomingMessage(data);
-				}, [&](const MTPDupdateDeleteGroupCallMessages &data) {
-					strong->handleDeleteMessages(data);
-				}, [&](const MTPDupdateMessageID &data) {
-					strong->handleMessageSent(data);
-				}, [&](const MTPDupdateGroupCallParticipants &data) {
-					strong->handleUpdate(update);
-				}, [&](const MTPDupdateGroupCallChainBlocks &data) {
-					strong->handleUpdate(update);
-				}, [](const auto &) {
-				});
-				++j;
-			} else {
-				j = i->second.erase(j);
-			}
-		}
-	}
-
+	// LoogriGram: every video stream call registered for this session got
+	// the update here first; nothing registers one now (see the header).
 	const auto groupCall = _currentGroupCall
 		? _currentGroupCall.get()
 		: _startingGroupCall.get();

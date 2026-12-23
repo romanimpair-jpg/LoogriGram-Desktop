@@ -7,7 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "calls/group/calls_group_messages_ui.h"
 
-#include "base/unixtime.h"
 #include "boxes/peers/prepare_short_info_box.h"
 #include "calls/group/calls_group_messages.h"
 #include "chat_helpers/compose/compose_show.h"
@@ -25,20 +24,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
-#include "ui/boxes/confirm_box.h"
 #include "ui/controls/emoji_button.h"
 #include "ui/controls/send_button.h"
 #include "ui/effects/animations.h"
 #include "ui/effects/radial_animation.h"
-#include "ui/layers/generic_box.h"
-#include "ui/text/custom_emoji_text_badge.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/fields/input_field.h"
-#include "ui/widgets/menu/menu_item_base.h"
-#include "ui/widgets/menu/menu_action.h"
-#include "ui/widgets/checkbox.h"
 #include "ui/widgets/elastic_scroll.h"
-#include "ui/widgets/popup_menu.h"
 #include "ui/color_int_conversion.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -48,8 +40,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_chat.h"
 #include "styles/style_credits.h"
 #include "styles/style_media_view.h"
-#include "styles/style_menu_icons.h"
 #include "styles/style_premium.h"
+
+// LoogriGram: base/unixtime.h, ui/boxes/confirm_box.h,
+// ui/layers/generic_box.h, ui/text/custom_emoji_text_badge.h,
+// ui/widgets/menu/menu_item_base.h, ui/widgets/menu/menu_action.h,
+// ui/widgets/checkbox.h, ui/widgets/popup_menu.h and
+// styles/style_menu_icons.h served only the VideoStream mode's context
+// menu, its delete box and the admin badges, all deleted.
 
 #include <QtGui/QGuiApplication>
 #include <QtGui/QWindow>
@@ -58,9 +56,9 @@ namespace Calls::Group {
 namespace {
 
 constexpr auto kMessageBgOpacity = 0.8;
-constexpr auto kDarkOverOpacity = 0.25;
-constexpr auto kColoredMessageBgOpacity = 0.65;
-constexpr auto kAdminBadgeTextOpacity = 0.6;
+// LoogriGram: kDarkOverOpacity and kColoredMessageBgOpacity painted the
+// VideoStream mode's paid comments, kAdminBadgeTextOpacity its admin
+// badge; all three are deleted with it.
 
 class TransparentMessagesEventFilter final : public QObject {
 public:
@@ -176,89 +174,15 @@ void ReceiveSomeMouseEvents(
 		std::move(handleClick)));
 }
 
-[[nodiscard]] base::unique_qptr<Ui::Menu::ItemBase> MakeMessageDateAction(
-		not_null<Ui::PopupMenu*> menu,
-		TimeId value) {
-	const auto parent = menu->menu();
-
-	const auto parsed = base::unixtime::parse(value);
-	const auto date = parsed.date();
-	const auto time = QLocale().toString(
-		parsed.time(),
-		QLocale::ShortFormat);
-	const auto today = QDateTime::currentDateTime().date();
-	const auto text = (date == today)
-		? tr::lng_context_sent_today(tr::now, lt_time, time)
-		: (date.addDays(1) == today)
-		? tr::lng_context_sent_yesterday(tr::now, lt_time, time)
-		: tr::lng_context_sent_date(
-			tr::now,
-			lt_date,
-			langDayOfMonthFull(date),
-			lt_time,
-			time);
-	const auto action = Ui::Menu::CreateAction(parent, text, [] {});
-	action->setDisabled(true);
-	return base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(),
-		st::storiesCommentSentAt,
-		action,
-		nullptr,
-		nullptr);
-}
-
-void ShowDeleteMessageConfirmation(
-		std::shared_ptr<Ui::Show> show,
-		MsgId id,
-		not_null<PeerData*> from,
-		bool canModerate,
-		Fn<void(MessageDeleteRequest)> callback) {
-	show->show(Box([=](not_null<Ui::GenericBox*> box) {
-		struct State {
-			rpl::variable<bool> report;
-			rpl::variable<bool> all;
-			rpl::variable<bool> ban;
-		};
-		const auto state = box->lifetime().make_state<State>();
-		const auto confirmed = [=](Fn<void()> close) {
-			callback(MessageDeleteRequest{
-				.id = id,
-				.deleteAllFrom = state->all.current() ? from.get() : nullptr,
-				.ban = state->ban.current() ? from.get() : nullptr,
-				.reportSpam = state->report.current(),
-			});
-			close();
-		};
-		Ui::ConfirmBox(box, {
-			.text = tr::lng_selected_delete_sure_this(),
-			.confirmed = confirmed,
-			.confirmText = tr::lng_box_delete(),
-			.labelStyle = &st::groupCallBoxLabel,
-		});
-		if (canModerate) {
-			const auto check = [&](rpl::producer<QString> text) {
-				const auto add = st::groupCallCheckbox.margin;
-				const auto added = QMargins(0, add.top(), 0, add.bottom());
-				const auto margin = st::boxRowPadding + added;
-
-				return box->addRow(object_ptr<Ui::Checkbox>(
-					box,
-					std::move(text),
-					false,
-					st::groupCallCheckbox
-				), margin)->checkedValue();
-			};
-			state->report = check(tr::lng_report_spam());
-			state->all = check(tr::lng_delete_all_from_user(
-				lt_user,
-				rpl::single(from->shortName()))),
-			state->ban = check(tr::lng_ban_user());
-		}
-	}));
-}
+// LoogriGram: MakeMessageDateAction() and ShowDeleteMessageConfirmation()
+// were the VideoStream mode's context menu date row and its delete box,
+// with report spam, delete all from and ban checkboxes for a manager.
 
 } // namespace
 
+// LoogriGram: no name, nameWidth or admin (an admin's name line), and no
+// date or mine (the context menu's date row and Delete): only the
+// VideoStream mode used them.
 struct MessagesUi::MessageView {
 	MsgId id = 0;
 	MsgId sendingId = 0;
@@ -269,72 +193,50 @@ struct MessagesUi::MessageView {
 	std::unique_ptr<Ui::InfiniteRadialAnimation> sendingAnimation;
 	TextWithEntities original;
 	Ui::PeerUserpicView view;
-	Ui::Text::String name;
 	Ui::Text::String text;
-	TimeId date = 0;
 	int top = 0;
 	int width = 0;
 	int left = 0;
 	int height = 0;
 	int realHeight = 0;
-	int nameWidth = 0;
 	int textLeft = 0;
 	int textTop = 0;
 	bool removed = false;
 	bool sending = false;
 	bool failed = false;
-	bool admin = false;
-	bool mine = false;
 };
 
 // LoogriGram: a paid comment was pinned in a strip above the chat, in a
 // colour bought with the number of stars. Nothing is paid, so the strip
 // and its background colours are gone.
 
+// LoogriGram: no mode, canManageValue, _mode or _streamMode (see the
+// header).
 MessagesUi::MessagesUi(
 	not_null<QWidget*> parent,
 	std::shared_ptr<ChatHelpers::Show> show,
-	MessagesMode mode,
 	rpl::producer<std::vector<Message>> messages,
 	rpl::producer<MessageIdUpdate> idUpdates,
-	rpl::producer<bool> canManageValue,
 	rpl::producer<bool> shown,
 	Fn<bool(QPoint)> inputReserved)
 : _parent(parent)
 , _show(std::move(show))
-, _mode(mode)
 , _inputReserved(std::move(inputReserved))
-, _canManage(std::move(canManageValue))
 , _messageBg([] {
 	auto result = st::groupCallBg->c;
 	result.setAlphaF(kMessageBgOpacity);
 	return result;
 })
 , _messageBgRect(CountMessageRadius(), _messageBg.color())
-, _fadeHeight(st::normalFont->height * 2)
-, _streamMode(_mode == MessagesMode::VideoStream) {
-	setupBadges();
+, _fadeHeight(st::normalFont->height * 2) {
 	setupList(std::move(messages), std::move(shown));
 	handleIdUpdates(std::move(idUpdates));
 }
 
 MessagesUi::~MessagesUi() = default;
 
-void MessagesUi::setupBadges() {
-	auto helper = Ui::Text::CustomEmojiHelper();
-	const auto liveText = helper.paletteDependent(
-		Ui::Text::CustomEmojiTextBadge(
-			tr::lng_video_stream_live(tr::now).toUpper(),
-			st::groupCallMessageBadge,
-			st::groupCallMessageBadgeMargin));
-	_liveBadge.setMarkedText(
-		st::messageTextStyle,
-		liveText,
-		kMarkupTextOptions,
-		helper.context());
-
-	_adminBadge.setText(st::messageTextStyle, tr::lng_admin_badge(tr::now));
-}
+// LoogriGram: setupBadges() was here - the "LIVE" and admin badges on an
+// admin's name line in the VideoStream mode.
 
 void MessagesUi::setupList(
 		rpl::producer<std::vector<Message>> messages,
@@ -343,10 +245,10 @@ void MessagesUi::setupList(
 		std::move(messages),
 		std::move(shown)
 	) | rpl::on_next([=](std::vector<Message> &&list, bool shown) {
-		if (shown) {
-			_hidden = std::nullopt;
-		} else {
-			_hidden = base::take(list);
+		// LoogriGram: a hidden list was kept in _hidden, for a click on a
+		// pinned paid comment to show again; now it is simply not shown.
+		if (!shown) {
+			list.clear();
 		}
 		showList(list);
 	}, _lifetime);
@@ -375,7 +277,7 @@ void MessagesUi::showList(const std::vector<Message> &list) {
 		} else if (entry.sending != (i->date == 0)) {
 			animateMessageSent(entry);
 		}
-		entry.date = i->date;
+		// LoogriGram: no entry.date to keep for the context menu.
 		if (i == from) {
 			++from;
 		}
@@ -394,7 +296,7 @@ void MessagesUi::showList(const std::vector<Message> &list) {
 			} else if (j->sending != (i->date == 0)) {
 				animateMessageSent(*j);
 			}
-			j->date = i->date;
+			// LoogriGram: no date to keep, as above.
 			toggleMessage(*j, true);
 		} else {
 			if (i + 1 == till && !i->date) {
@@ -461,33 +363,15 @@ void MessagesUi::updateMessageSize(MessageView &entry) {
 		entry.text,
 		std::min(st::groupCallWidth / 2, inner),
 		inner);
-	const auto space = st::normalFont->spacew;
-	const auto nameWidth = entry.name.isEmpty() ? 0 : entry.name.maxWidth();
-	const auto nameLineWidth = nameWidth
-		? (nameWidth
-			+ space
-			+ _liveBadge.maxWidth()
-			+ space
-			+ _adminBadge.maxWidth())
-		: 0;
-
-	const auto nameHeight = entry.name.isEmpty()
-		? 0
-		: st::messageTextStyle.font->height;
+	// LoogriGram: no name line to fit, with its live and admin badges, and
+	// no left alignment - only the VideoStream mode had either. The width
+	// was the larger of the text's and the clamped name line's, which is
+	// the text's once the name line is 0 wide.
 	const auto textHeight = size.height();
-	entry.width = widthSkip
-		+ std::max(size.width(), std::min(nameLineWidth, inner));
-	entry.left = _streamMode ? 0 : (_width - entry.width) / 2;
+	entry.width = widthSkip + size.width();
+	entry.left = (_width - entry.width) / 2;
 	entry.textLeft = leftSkip;
-	entry.textTop = padding.top() + nameHeight;
-	entry.nameWidth = std::min(
-		nameWidth,
-		(entry.width
-			- widthSkip
-			- space
-			- _liveBadge.maxWidth()
-			- space
-			- _adminBadge.maxWidth()));
+	entry.textTop = padding.top();
 
 	const auto contentHeight = entry.textTop + textHeight + padding.bottom();
 	const auto userpicHeight = hasUserpic
@@ -514,7 +398,7 @@ bool MessagesUi::updateMessageHeight(MessageView &entry) {
 
 void MessagesUi::setContentFailed(MessageView &entry) {
 	entry.failed = true;
-	entry.name = Ui::Text::String();
+	// LoogriGram: no entry.name to clear (see MessageView).
 	entry.text = Ui::Text::String(
 		st::messageTextStyle,
 		TextWithEntities().append(
@@ -526,28 +410,18 @@ void MessagesUi::setContentFailed(MessageView &entry) {
 }
 
 void MessagesUi::setContent(MessageView &entry) {
+	// LoogriGram: an admin's message in the VideoStream mode had its name on
+	// a line of its own and kept its line breaks; every message is the
+	// linked name and the text on one line, as outside that mode.
 	const auto name = nameText(entry.from);
-	entry.name = entry.admin
-		? Ui::Text::String(
-			st::messageTextStyle,
-			name,
-			kMarkupTextOptions,
-			Ui::kQFixedMax)
-		: Ui::Text::String();
-	auto composed = entry.admin
-		? entry.original
-		: tr::link(name, 1).append(' ').append(entry.original);
-	if (!entry.admin) {
-		composed.text.replace(QChar('\n'), QChar(' '));
-	}
+	auto composed = tr::link(name, 1).append(' ').append(entry.original);
+	composed.text.replace(QChar('\n'), QChar(' '));
 	entry.text = Ui::Text::String(
 		st::messageTextStyle,
 		composed,
 		kMarkupTextOptions,
 		st::groupCallWidth / 8);
-	if (!entry.admin) {
-		entry.text.setLink(1, entry.fromLink);
-	}
+	entry.text.setLink(1, entry.fromLink);
 	if (entry.text.hasSpoilers()) {
 		const auto id = entry.id;
 		const auto guard = base::make_weak(_messages);
@@ -596,9 +470,8 @@ void MessagesUi::repaintMessage(MsgId id) {
 	if (!i->sending && !i->sentAnimation.animating()) {
 		i->sendingAnimation = nullptr;
 	}
-	if (!i->toggleAnimation.animating() && id == _delayedHighlightId) {
-		highlightMessage(base::take(_delayedHighlightId));
-	}
+	// LoogriGram: a highlight waiting for this message's show animation
+	// started here; only a pinned paid comment's click asked for one.
 	if (i->toggleAnimation.animating() || i->height != i->realHeight) {
 		if (updateMessageHeight(*i)) {
 			recountHeights(i, i->top);
@@ -637,15 +510,13 @@ void MessagesUi::appendMessage(const Message &data) {
 
 	const auto id = data.id;
 	const auto peer = data.peer;
+	// LoogriGram: no .date, .admin or .mine (see MessageView).
 	auto &entry = _views.emplace_back(MessageView{
 		.id = id,
 		.from = peer,
 		.original = data.text,
-		.date = data.date,
 		.top = top,
 		.sending = !data.date,
-		.admin = data.admin && _streamMode,
-		.mine = data.mine,
 	});
 	const auto repaint = [=] {
 		repaintMessage(id);
@@ -728,11 +599,9 @@ void MessagesUi::setupMessagesWidget() {
 		updateBottomFade();
 	}, scroll->lifetime());
 
-	if (_mode == MessagesMode::GroupCall) {
-		receiveSomeMouseEvents();
-	} else {
-		receiveAllMouseEvents();
-	}
+	// LoogriGram: a VideoStream mode panel took all mouse events instead,
+	// for its context menu.
+	receiveSomeMouseEvents();
 
 	_messages->paintRequest() | rpl::on_next([=](QRect clip) {
 		const auto start = scroll->scrollTop();
@@ -779,10 +648,9 @@ void MessagesUi::setupMessagesWidget() {
 				p.translate(-mx, -my);
 			}
 			// LoogriGram: a paid comment was painted in the colour its
-			// price bought. Every comment gets the plain background.
-			if (!_streamMode || entry.admin) {
-				_messageBgRect.paint(p, { x, y, width, use });
-			}
+			// price bought. Every comment gets the plain background - the
+			// VideoStream mode, deleted, gave it to an admin's only.
+			_messageBgRect.paint(p, { x, y, width, use });
 
 			const auto textLeft = entry.textLeft;
 			const auto hasUserpic = !entry.failed;
@@ -821,32 +689,8 @@ void MessagesUi::setupMessagesWidget() {
 			}
 
 			p.setPen(st::white);
-			if (!entry.name.isEmpty()) {
-				const auto space = st::normalFont->spacew;
-				entry.name.draw(p, {
-					.position = {
-						x + textLeft,
-						y + padding.top(),
-					},
-					.availableWidth = entry.nameWidth,
-					.palette = &st::groupCallMessagePalette,
-					.elisionLines = 1,
-				});
-				const auto liveLeft = x + textLeft + entry.nameWidth + space;
-				_liveBadge.draw(p, {
-					.position = { liveLeft, y + padding.top() },
-				});
-
-				p.setOpacity(kAdminBadgeTextOpacity);
-				const auto adminLeft = x
-					+ entry.width
-					- padding.right()
-					- _adminBadge.maxWidth();
-				_adminBadge.draw(p, {
-					.position = { adminLeft, y + padding.top() },
-				});
-				p.setOpacity(1.);
-			}
+			// LoogriGram: an admin's name line, with its badges, was drawn
+			// here in the VideoStream mode.
 			const auto textRight = padding.right();
 			entry.text.draw(p, {
 				.position = {
@@ -922,30 +766,7 @@ void MessagesUi::receiveSomeMouseEvents() {
 	});
 }
 
-void MessagesUi::receiveAllMouseEvents() {
-	_messages->events() | rpl::on_next([=](not_null<QEvent*> e) {
-		const auto type = e->type();
-		if (type != QEvent::MouseButtonPress) {
-			return;
-		}
-		const auto m = static_cast<QMouseEvent*>(e.get());
-		const auto point = m->pos();
-		for (const auto &entry : _views) {
-			if (entry.failed || entry.top + entry.height <= point.y()) {
-				continue;
-			} else if (entry.top < point.y()
-				&& entry.left < point.x()
-				&& entry.left + entry.width > point.x()) {
-				if (m->button() == Qt::LeftButton) {
-					handleClick(entry, point);
-				} else {
-					showContextMenu(entry, m->globalPos());
-				}
-			}
-			break;
-		}
-	}, _messages->lifetime());
-}
+// LoogriGram: receiveAllMouseEvents() was here (see the header).
 
 void MessagesUi::handleClick(const MessageView &entry, QPoint point) {
 	const auto padding = st::groupCallMessagePadding;
@@ -956,14 +777,8 @@ void MessagesUi::handleClick(const MessageView &entry, QPoint point) {
 		entry.top + userpicPadding.top(),
 		userpicSize,
 		userpicSize);
-	const auto name = entry.name.isEmpty()
-		? QRect()
-		: QRect(
-			entry.left + entry.textLeft,
-			entry.top + padding.top(),
-			entry.nameWidth,
-			st::messageTextStyle.font->height);
-	const auto link = (userpic.contains(point) || name.contains(point))
+	// LoogriGram: no admin name line to click (see MessageView).
+	const auto link = userpic.contains(point)
 		? entry.fromLink
 		: entry.text.getState(point - QPoint(
 			entry.left + entry.textLeft,
@@ -974,84 +789,9 @@ void MessagesUi::handleClick(const MessageView &entry, QPoint point) {
 	}
 }
 
-void MessagesUi::showContextMenu(
-		const MessageView &entry,
-		QPoint globalPoint) {
-	if (_menu || !entry.date || entry.failed) {
-		return;
-	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(
-		_parent,
-		st::groupCallPopupMenuWithIcons);
-	_menu->addAction(MakeMessageDateAction(_menu.get(), entry.date));
-	const auto &original = entry.original;
-	const auto canCopy = !original.empty();
-	const auto canDelete = entry.mine || _canManage.current();
-	if (canCopy || canDelete) {
-		_menu->addSeparator(&st::mediaviewWideMenuSeparator);
-	}
-	if (canCopy) {
-		_menu->addAction(tr::lng_context_copy_text(tr::now), [=] {
-			TextUtilities::SetClipboardText(
-				TextForMimeData::WithExpandedLinks(original));
-		}, &st::mediaMenuIconCopy);
-	}
-	if (canDelete) {
-		const auto id = entry.id;
-		const auto from = entry.from;
-		const auto canModerate = _canManage.current() && !entry.mine;
-		_menu->addAction(tr::lng_context_delete_msg(tr::now), [=] {
-			ShowDeleteMessageConfirmation(_show, id, from, canModerate, [=](
-					MessageDeleteRequest request) {
-				_deleteRequests.fire_copy(request);
-			});
-		}, &st::mediaMenuIconDelete);
-	}
-	_menu->popup(globalPoint);
-}
-
-void MessagesUi::highlightMessage(MsgId id) {
-	if (!_scroll) {
-		return;
-	}
-	const auto i = ranges::find(_views, id, &MessageView::id);
-	if (i == end(_views) || i->top < 0) {
-		return;
-	} else if (i->toggleAnimation.animating()) {
-		_delayedHighlightId = id;
-		return;
-	}
-	_delayedHighlightId = 0;
-	const auto top = std::clamp(
-		i->top - ((_scroll->height() - i->realHeight) / 2),
-		0,
-		i->top);
-	const auto to = top - i->top;
-	const auto from = _scroll->scrollTop() - i->top;
-	if (from == to) {
-		startHighlight(id);
-		return;
-	}
-	_scrollToAnimation.stop();
-	_scrollToAnimation.start([=] {
-		const auto i = ranges::find(_views, id, &MessageView::id);
-		if (i == end(_views)) {
-			_scrollToAnimation.stop();
-			return;
-		}
-		_scroll->scrollToY(i->top + _scrollToAnimation.value(to));
-		if (!_scrollToAnimation.animating()) {
-			startHighlight(id);
-		}
-	}, from, to, st::slideDuration, anim::easeOutCirc);
-}
-
-void MessagesUi::startHighlight(MsgId id) {
-	_highlightId = id;
-	_highlightAnimation.start([=] {
-		repaintMessage(id);
-	}, 0., 3., 1000);
-}
+// LoogriGram: showContextMenu() was here (see the header), and
+// highlightMessage() with startHighlight(), which scrolled to a message
+// and flashed it - asked for only by a click on a pinned paid comment.
 
 void MessagesUi::applyGeometry() {
 	if (_scroll) {
@@ -1113,16 +853,7 @@ void MessagesUi::raise() {
 	}
 }
 
-rpl::producer<> MessagesUi::hiddenShowRequested() const {
-	return _hiddenShowRequested.events();
-}
-
-rpl::producer<MessageDeleteRequest> MessagesUi::deleteRequests() const {
-	return _deleteRequests.events();
-}
-
-rpl::lifetime &MessagesUi::lifetime() {
-	return _lifetime;
-}
+// LoogriGram: hiddenShowRequested(), deleteRequests() and lifetime() were
+// here - only the VideoStream host subscribed to them.
 
 } // namespace Calls::Group

@@ -7,9 +7,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "base/unique_qptr.h"
+// LoogriGram: base/unique_qptr.h served only the context menu and
+// ui/text/custom_emoji_helper.h only the badges, both deleted (see below).
 #include "ui/effects/animations.h"
-#include "ui/text/custom_emoji_helper.h"
 #include "ui/round_rect.h"
 
 struct TextWithTags;
@@ -28,7 +28,6 @@ class ElasticScroll;
 class EmojiButton;
 class InputField;
 class SendButton;
-class PopupMenu;
 class RpWidget;
 } // namespace Ui
 
@@ -36,22 +35,22 @@ namespace Calls::Group {
 
 struct Message;
 struct MessageIdUpdate;
-struct MessageDeleteRequest;
 
-enum class MessagesMode {
-	GroupCall,
-	VideoStream,
-};
-
+// LoogriGram: MessagesMode is deleted. Its VideoStream mode was the media
+// viewer's live video stream, gone with the story viewer; the group call
+// panel, the one MessagesUi left, always made it in GroupCall mode. With
+// the mode go what only the stream used: a host's canManageValue, the
+// hiddenShowRequested(), deleteRequests() and lifetime() it subscribed
+// to, its context menu (date, copy, delete with report, delete all and
+// ban), the admin name line with its live and admin badges, and the
+// highlight of a pinned paid comment.
 class MessagesUi final {
 public:
 	MessagesUi(
 		not_null<QWidget*> parent,
 		std::shared_ptr<ChatHelpers::Show> show,
-		MessagesMode mode,
 		rpl::producer<std::vector<Message>> messages,
 		rpl::producer<MessageIdUpdate> idUpdates,
-		rpl::producer<bool> canManageValue,
 		rpl::producer<bool> shown,
 		Fn<bool(QPoint)> inputReserved = nullptr);
 	~MessagesUi();
@@ -59,15 +58,9 @@ public:
 	void move(int left, int bottom, int width, int availableHeight);
 	void raise();
 
-	[[nodiscard]] rpl::producer<> hiddenShowRequested() const;
-	[[nodiscard]] rpl::producer<MessageDeleteRequest> deleteRequests() const;
-
-	[[nodiscard]] rpl::lifetime &lifetime();
-
 private:
 	struct MessageView;
 
-	void setupBadges();
 	void setupList(
 		rpl::producer<std::vector<Message>> messages,
 		rpl::producer<bool> shown);
@@ -80,8 +73,6 @@ private:
 	bool updateMessageHeight(MessageView &entry);
 	void animateMessageSent(MessageView &entry);
 	void repaintMessage(MsgId id);
-	void highlightMessage(MsgId id);
-	void startHighlight(MsgId id);
 	void recountHeights(std::vector<MessageView>::iterator i, int top);
 	void appendMessage(const Message &data);
 	// LoogriGram: a message made of a single reaction emoji burst over the
@@ -95,44 +86,36 @@ private:
 	void updateTopFade();
 	void updateBottomFade();
 
+	// LoogriGram: receiveAllMouseEvents() and showContextMenu() are deleted
+	// - every click goes through receiveSomeMouseEvents(), as it always did
+	// outside the VideoStream mode.
 	void receiveSomeMouseEvents();
-	void receiveAllMouseEvents();
 	void handleClick(const MessageView &entry, QPoint point);
-	void showContextMenu(const MessageView &entry, QPoint globalPoint);
 
 	[[nodiscard]] TextWithEntities nameText(not_null<PeerData*> peer);
 
+	// LoogriGram: no _mode, and no _menu, _canManage, _hiddenShowRequested
+	// or _deleteRequests (see above); no _hidden either - it kept the
+	// hidden list for a pinned comment's click to bring back. The
+	// highlight's ids and animation, and the _liveBadge and _adminBadge
+	// texts, went with what used them.
 	const not_null<QWidget*> _parent;
 	const std::shared_ptr<ChatHelpers::Show> _show;
-	const MessagesMode _mode;
 	const Fn<bool(QPoint)> _inputReserved;
 	std::unique_ptr<Ui::ElasticScroll> _scroll;
 	Ui::Animations::Simple _scrollToAnimation;
 	Ui::RpWidget *_messages = nullptr;
 	QImage _canvas;
 
-	base::unique_qptr<Ui::PopupMenu> _menu;
-
-	rpl::variable<bool> _canManage;
-	rpl::event_stream<> _hiddenShowRequested;
-	rpl::event_stream<MessageDeleteRequest> _deleteRequests;
-	std::optional<std::vector<Message>> _hidden;
 	std::vector<MessageView> _views;
 	style::complex_color _messageBg;
 	Ui::RoundRect _messageBgRect;
-	MsgId _delayedHighlightId = 0;
-	MsgId _highlightId = 0;
-	Ui::Animations::Simple _highlightAnimation;
-
-	Ui::Text::String _liveBadge;
-	Ui::Text::String _adminBadge;
 
 	//Ui::Animations::Simple _topFadeAnimation;
 	//Ui::Animations::Simple _bottomFadeAnimation;
 	int _fadeHeight = 0;
 	bool _topFadeShown = false;
 	bool _bottomFadeShown = false;
-	bool _streamMode = false;
 
 	int _left = 0;
 	int _bottom = 0;

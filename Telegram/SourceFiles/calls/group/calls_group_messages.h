@@ -29,14 +29,15 @@ struct Response;
 
 namespace Calls::Group {
 
+// LoogriGram: no admin or mine - the messages panel read them only in its
+// deleted VideoStream mode, for an admin's name line and for who could
+// delete a message.
 struct Message {
 	MsgId id = 0;
 	TimeId date = 0;
 	not_null<PeerData*> peer;
 	TextWithEntities text;
 	bool failed = false;
-	bool admin = false;
-	bool mine = false;
 };
 
 struct MessageIdUpdate {
@@ -44,12 +45,7 @@ struct MessageIdUpdate {
 	MsgId realId = 0;
 };
 
-struct MessageDeleteRequest {
-	MsgId id = 0;
-	PeerData *deleteAllFrom = nullptr;
-	PeerData *ban = nullptr;
-	bool reportSpam = false;
-};
+// LoogriGram: MessageDeleteRequest went with deleteConfirmed() (below).
 
 // LoogriGram: paying stars bought a live stream comment colour, a pin at
 // the top and a place in a donor leaderboard. All of it is deleted, so the
@@ -71,14 +67,12 @@ public:
 	[[nodiscard]] rpl::producer<std::vector<Message>> listValue() const;
 	[[nodiscard]] rpl::producer<MessageIdUpdate> idUpdates() const;
 
-	void requestHiddenShow() {
-		_hiddenShowRequests.fire({});
-	}
-	[[nodiscard]] rpl::producer<> hiddenShowRequested() const {
-		return _hiddenShowRequests.events();
-	}
-
-	void deleteConfirmed(MessageDeleteRequest request);
+	// LoogriGram: requestHiddenShow(), hiddenShowRequested() and
+	// deleteConfirmed() are deleted. The media viewer's live video stream,
+	// gone with the story viewer, passed its messages panel's requests
+	// through them - to show hidden comments, picked up by the story
+	// viewer, and to delete a comment, all of a sender's, report spam or
+	// ban - and nothing else called them.
 
 private:
 	struct Pending {
@@ -90,12 +84,12 @@ private:
 	void pushChanges();
 	void checkDestroying(bool afterChanges = false);
 
+	// LoogriGram: no fromAdmin - it filled Message::admin.
 	void received(
 		MsgId id,
 		const MTPPeer &from,
 		const MTPTextWithEntities &message,
 		TimeId date,
-		bool fromAdmin,
 		bool checkCustomEmoji = false);
 	void sent(uint64 randomId, const MTP::Response &response);
 	void sent(uint64 randomId, MsgId realId);
@@ -126,7 +120,7 @@ private:
 	TimeId _ttl = 0;
 	bool _changesScheduled = false;
 
-	rpl::event_stream<> _hiddenShowRequests;
+	// LoogriGram: _hiddenShowRequests went with requestHiddenShow().
 
 	rpl::lifetime _lifetime;
 

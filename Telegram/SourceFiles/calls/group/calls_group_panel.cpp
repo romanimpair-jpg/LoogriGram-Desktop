@@ -225,13 +225,13 @@ Panel::Panel(not_null<GroupCall*> call, ConferencePanelMigration info)
 , _hangup(widget(), st::groupCallHangup)
 , _stickedTooltipsShown(Core::App().settings().hiddenGroupCallTooltips()
 	& ~StickedTooltip::Microphone) // Always show tooltip about mic.
+// LoogriGram: no MessagesMode::GroupCall, the one mode left, and no
+// canManageValue(), which only the VideoStream mode's Delete used.
 , _messages(std::make_unique<MessagesUi>(
 	widget(),
 	uiShow(),
-	MessagesMode::GroupCall,
 	_call->messages()->listValue(),
 	_call->messages()->idUpdates(),
-	_call->canManageValue(),
 	_call->messagesEnabledValue(),
 	[=](QPoint globalPosition) {
 		return _messageField

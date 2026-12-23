@@ -8,14 +8,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/group/calls_group_messages.h"
 
 #include "apiwrap.h"
-#include "api/api_blocked_peers.h"
-#include "api/api_chat_participants.h"
+// LoogriGram: api/api_blocked_peers.h, api/api_chat_participants.h and
+// data/data_channel.h served only deleteConfirmed()'s ban and the
+// Message::mine check, both deleted.
 #include "api/api_text_entities.h"
 #include "base/random.h"
 #include "base/unixtime.h"
 #include "calls/group/calls_group_call.h"
 #include "calls/group/calls_group_message_encryption.h"
-#include "data/data_channel.h"
 #include "data/data_group_call.h"
 #include "data/data_message_reactions.h"
 #include "data/data_peer.h"
@@ -82,17 +82,16 @@ void Messages::send(TextWithTags text) {
 	_sendingIdByRandomId.emplace(randomId, localId);
 
 	const auto from = _call->messagesFrom();
-	const auto creator = _real->creator();
 	const auto skip = skipMessage(prepared);
 	if (skip) {
 		_skippedIds.emplace(localId);
 	} else {
+		// LoogriGram: no .admin (sent as the call's peer, or by its
+		// creator) or .mine, and no creator() to read for them.
 		_messages.push_back({
 			.id = localId,
 			.peer = from,
 			.text = std::move(prepared),
-			.admin = (from == _call->peer()) || (creator && from->isSelf()),
-			.mine = true,
 		});
 	}
 	if (!_call->conference()) {
@@ -144,12 +143,13 @@ void Messages::received(const MTPDupdateGroupCallMessage &data) {
 		return;
 	}
 	const auto &fields = data.vmessage().data();
+	// LoogriGram: is_from_admin() is not passed on - it filled
+	// Message::admin.
 	received(
 		fields.vid().v,
 		fields.vfrom_id(),
 		fields.vmessage(),
-		fields.vdate().v,
-		fields.is_from_admin());
+		fields.vdate().v);
 }
 
 void Messages::received(const MTPDupdateGroupCallEncryptedMessage &data) {
@@ -178,12 +178,12 @@ void Messages::received(const MTPDupdateGroupCallEncryptedMessage &data) {
 		// Already received.
 		return;
 	}
+	// LoogriGram: no fromAdmin false to pass (see the header).
 	received(
 		realId,
 		fromId,
 		deserialized->message,
 		base::unixtime::now(), // date
-		false,
 		true); // checkCustomEmoji
 }
 
@@ -240,12 +240,12 @@ void Messages::sent(uint64 randomId, MsgId realId) {
 	_idUpdates.fire({ .localId = localId, .realId = realId });
 }
 
+// LoogriGram: no fromAdmin (see the header).
 void Messages::received(
 		MsgId id,
 		const MTPPeer &from,
 		const MTPTextWithEntities &message,
 		TimeId date,
-		bool fromAdmin,
 		bool checkCustomEmoji) {
 	const auto peer = _call->peer();
 	const auto i = ranges::find(_messages, id, &Message::id);
@@ -280,21 +280,17 @@ void Messages::received(
 	auto text = Ui::Text::Filtered(
 		Api::ParseTextWithEntities(&author->session(), message),
 		allowedEntityTypes);
-	const auto mine = author->isSelf()
-		|| (author->isChannel() && author->asChannel()->amCreator());
+	// LoogriGram: no mine (sent by us, or by a channel we created) or
+	// admin to work out for the message (see Message).
 	const auto skip = skipMessage(text);
 	if (skip) {
 		_skippedIds.emplace(id);
 	} else {
-		// Should check by sendAsPeers() list instead, but it may not be
-		// loaded here yet.
 		_messages.push_back({
 			.id = id,
 			.date = date,
 			.peer = author,
 			.text = std::move(text),
-			.admin = fromAdmin,
-			.mine = mine,
 		});
 		ranges::sort(_messages, ranges::less(), &Message::id);
 	}
@@ -408,41 +404,9 @@ void Messages::failed(uint64 randomId, const MTP::Response &response) {
 // scheduled, then flushed as a stars-only message - and the client kept a
 // running donor total to show beside it. All deleted.
 
-void Messages::deleteConfirmed(MessageDeleteRequest request) {
-	const auto eraseFrom = [&](auto iterator) {
-		if (iterator != end(_messages)) {
-			_messages.erase(iterator, end(_messages));
-			pushChanges();
-		}
-	};
-	const auto peer = _call->peer();
-	if (const auto from = request.deleteAllFrom) {
-		using Flag = MTPphone_DeleteGroupCallParticipantMessages::Flag;
-		_api->request(MTPphone_DeleteGroupCallParticipantMessages(
-			MTP_flags(request.reportSpam ? Flag::f_report_spam : Flag()),
-			_call->inputCall(),
-			from->input()
-		)).send();
-		eraseFrom(ranges::remove(_messages, not_null(from), &Message::peer));
-	} else {
-		using Flag = MTPphone_DeleteGroupCallMessages::Flag;
-		_api->request(MTPphone_DeleteGroupCallMessages(
-			MTP_flags(request.reportSpam ? Flag::f_report_spam : Flag()),
-			_call->inputCall(),
-			MTP_vector<MTPint>(1, MTP_int(request.id.bare))
-		)).send();
-		eraseFrom(ranges::remove(_messages, request.id, &Message::id));
-	}
-	if (const auto ban = request.ban) {
-		if (const auto channel = peer->asChannel()) {
-			ban->session().api().chatParticipants().kick(
-				channel,
-				ban,
-				ChatRestrictionsInfo());
-		} else {
-			ban->session().api().blockedPeers().block(ban);
-		}
-	}
-}
+// LoogriGram: deleteConfirmed() was here (see the header): it sent
+// phone.deleteGroupCallMessages or phone.deleteGroupCallParticipantMessages,
+// optionally reporting spam, dropped the messages from the list, and
+// kicked the sender from the channel or blocked them.
 
 } // namespace Calls::Group
