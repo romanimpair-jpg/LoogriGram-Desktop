@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/deep_links/deep_links_settings.h"
 #include "core/application.h"
 #include "core/loogrigram_lang.h"
+#include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "ui/toast/toast.h"
 #include "window/window_controller.h"
@@ -193,7 +194,13 @@ Result Router::executeAction(const Action &action, const Context &ctx) {
 void Router::showUnsupportedMessage(
 		Window::SessionController *controller,
 		const QString &url) {
-	const auto text = u"This link is not supported on Desktop."_q;
+	// LoogriGram: a path this router doesn't know in a section it does -
+	// one upstream never opened on desktop, or one whose feature this fork
+	// removed (settings/faq, ask-question and features, new/contact) - said
+	// "This link is not supported on Desktop.", as if another of Telegram's
+	// apps were the answer. It says "LoogriGram can't open this link.", as
+	// the other links this client refuses do (the user, 2026-12-23).
+	const auto text = tr::lng_open_link_unsupported(tr::now);
 	if (controller) {
 		controller->showToast(text);
 	} else if (const auto window = Core::App().activeWindow()) {
