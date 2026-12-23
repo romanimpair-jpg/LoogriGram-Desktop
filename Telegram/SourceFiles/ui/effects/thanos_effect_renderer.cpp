@@ -34,6 +34,12 @@ constexpr auto kDisappearDuration
 constexpr auto kMaxParticleCount = uint32_t(120000);
 static_assert(kMaxParticleCount < (1u << 30));
 
+// LoogriGram: upstream 34a86ed1a5 (its Thanos half), ported 2026-12-23.
+// Each particle float takes its own R32F texel: compute shaders can load
+// and store four-channel images only on D3D11 GPUs with an optional feature.
+constexpr auto kStateTexels = 3; // offset.x, offset.y, lifetime.
+constexpr auto kVelocityTexels = 2;
+
 const float kQuadVertices[kQuadVertexCount * 2] = {
 	0.f, 0.f,
 	1.f, 0.f,
@@ -135,6 +141,9 @@ void ThanosEffectRenderer::initialize(
 
 	if (!rhi->isFeatureSupported(QRhi::Compute)) {
 		LOG(("ThanosEffect: Compute shaders not supported, disabled"));
+		// LoogriGram: counts as a failure, so failed() turns the effect
+		// off for the session (upstream f0aa39cb1c).
+		_creationFailed = true;
 		return;
 	}
 
@@ -202,8 +211,9 @@ void ThanosEffectRenderer::initialize(
 		return;
 	}
 
+	// LoogriGram: R32F like the state textures (upstream 34a86ed1a5).
 	_placeholderStateTexture = rhi->newTexture(
-		QRhiTexture::RGBA32F,
+		QRhiTexture::R32F,
 		QSize(1, 1),
 		1,
 		QRhiTexture::UsedWithLoadStore);
@@ -661,9 +671,12 @@ ThanosEffectRenderer::AnimatingItem ThanosEffectRenderer::createAnimatingItem(
 	}
 	result.sampler = sampler;
 
+	// LoogriGram: R32F, kStateTexels per particle (upstream 34a86ed1a5).
 	auto *stateTex = _rhi->newTexture(
-		QRhiTexture::RGBA32F,
-		QSize(int(result.particleCountX), int(result.particleCountY)),
+		QRhiTexture::R32F,
+		QSize(
+			int(result.particleCountX) * kStateTexels,
+			int(result.particleCountY)),
 		1,
 		QRhiTexture::UsedWithLoadStore);
 	if (!stateTex->create()) {
@@ -673,9 +686,12 @@ ThanosEffectRenderer::AnimatingItem ThanosEffectRenderer::createAnimatingItem(
 	}
 	result.particleStateTexture = stateTex;
 
+	// LoogriGram: R32F, kVelocityTexels per particle (upstream 34a86ed1a5).
 	auto *velocityTex = _rhi->newTexture(
-		QRhiTexture::RGBA32F,
-		QSize(int(result.particleCountX), int(result.particleCountY)),
+		QRhiTexture::R32F,
+		QSize(
+			int(result.particleCountX) * kVelocityTexels,
+			int(result.particleCountY)),
 		1,
 		QRhiTexture::UsedWithLoadStore);
 	if (!velocityTex->create()) {

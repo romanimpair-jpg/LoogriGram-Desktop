@@ -62,6 +62,10 @@ public:
 	[[nodiscard]] bool hasActiveItems() const;
 
 	rpl::producer<> allDone() const;
+	// LoogriGram: read by ThanosEffect each frame (upstream f0aa39cb1c).
+	[[nodiscard]] bool failed() const {
+		return _creationFailed;
+	}
 
 private:
 	struct AnimatingItem {

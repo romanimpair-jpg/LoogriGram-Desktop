@@ -32,6 +32,9 @@ public:
 	[[nodiscard]] bool animating() const;
 
 	[[nodiscard]] rpl::producer<> allDone() const;
+	// LoogriGram: true once the effect has failed in this session
+	// (upstream f0aa39cb1c).
+	[[nodiscard]] static bool FailedOnce();
 
 	void setGeometry(QRect rect);
 	void raise();
@@ -55,7 +58,9 @@ private:
 	const not_null<QWidget*> _parent;
 
 	std::unique_ptr<RpWidgetWrap> _surface;
-	[[maybe_unused]] ThanosEffectRenderer *_renderer = nullptr;
+	// LoogriGram: read by the animation now, so no [[maybe_unused]]
+	// (upstream f0aa39cb1c).
+	ThanosEffectRenderer *_renderer = nullptr;
 	bool _shown = false;
 
 	Ui::Animations::Basic _animation;

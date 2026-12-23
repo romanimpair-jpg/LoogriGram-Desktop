@@ -20,9 +20,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Ui {
 
+// LoogriGram: upstream f0aa39cb1c, ported 2026-12-23 - set once the
+// renderer fails, it turns the effect off for the rest of the session.
+bool ThanosEffectFailedOnce = false;
+
 bool ThanosEffect::Supported() {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-	if (PowerSaving::On(PowerSaving::kChatEffects)
+	if (ThanosEffectFailedOnce
+		|| PowerSaving::On(PowerSaving::kChatEffects)
 		|| PowerSaving::On(PowerSaving::kAnimations)) {
 		return false;
 	}
@@ -59,6 +64,15 @@ void ThanosEffect::WarmUp() {
 ThanosEffect::ThanosEffect(not_null<QWidget*> parent)
 : _parent(parent)
 , _animation([=] {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+	// LoogriGram: upstream f0aa39cb1c - a renderer that failed to
+	// initialize hides its surface and stops repainting it every frame.
+	if (_renderer && _renderer->failed()) {
+		ThanosEffectFailedOnce = true;
+		hideSurface();
+		return;
+	}
+#endif
 	if (const auto w = surfaceWidget()) {
 		w->update();
 	}
@@ -200,6 +214,12 @@ bool ThanosEffect::animating() const {
 
 rpl::producer<> ThanosEffect::allDone() const {
 	return _allDone.events();
+}
+
+// LoogriGram: upstream f0aa39cb1c - lets the controller end the deleted
+// messages' collapse at once instead of animating it with no effect.
+bool ThanosEffect::FailedOnce() {
+	return ThanosEffectFailedOnce;
 }
 
 void ThanosEffect::setGeometry(QRect rect) {

@@ -108,6 +108,8 @@ private:
 	void notePendingRemoval(int height, int top, int dateHeight);
 	void startCollapseAnimation(int height, int itemTop, int dateHeight);
 	void collapseAnimationCallback();
+	// LoogriGram: upstream f0aa39cb1c - ends the collapse on failure.
+	void handleEffectFailure();
 	void syncCollapseGapsToHost();
 	void ensureScrollBaseline();
 

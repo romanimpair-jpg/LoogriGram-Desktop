@@ -364,6 +364,12 @@ void ThanosEffectController::startCollapseAnimation(
 }
 
 void ThanosEffectController::collapseAnimationCallback() {
+	// LoogriGram: upstream f0aa39cb1c - once the effect has failed, the
+	// gaps left by the deleted messages close at once, not animated.
+	if (ThanosEffect::FailedOnce()) {
+		handleEffectFailure();
+		return;
+	}
 	const auto progress = _collapseAnimation.value(1.);
 
 	auto sumOriginal = 0;
@@ -448,6 +454,37 @@ void ThanosEffectController::applyPrependBaseline(int contentHeight) {
 	if (delta > 0) {
 		shiftGaps(delta);
 	}
+}
+
+// LoogriGram: upstream f0aa39cb1c, ported 2026-12-23 - drops what the
+// failed effect had captured or queued, removes the gaps and scrolls to
+// where the finished collapse would have left the list.
+void ThanosEffectController::handleEffectFailure() {
+	_preCaptured.clear();
+	_announcedRemoval.clear();
+	_pending.clear();
+	_pendingAttempts = 0;
+
+	auto sumOriginal = 0;
+	for (const auto &gap : _collapseGaps) {
+		sumOriginal += gap.originalHeight;
+	}
+	_collapseAnimation.stop();
+	_collapseGaps.clear();
+	_renderGaps.clear();
+	_gapsShift = 0;
+	_prependPending = false;
+	_delegate.collapseGapsUpdated();
+	if (sumOriginal > 0) {
+		if (_wasAtBottom) {
+			_delegate.scrollToY(_delegate.scrollTopMax());
+		} else {
+			_delegate.scrollToY(std::max(_savedScrollTop - sumOriginal, 0));
+		}
+	}
+	_restoreScrollPending = false;
+	_wasAtBottom = false;
+	_collapseAnimation = {};
 }
 
 void ThanosEffectController::syncCollapseGapsToHost() {
