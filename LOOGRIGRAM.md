@@ -386,6 +386,13 @@ lambdas returning a struct, `IsAnchoredEphemeral` with a raw
 `HistoryItem*`, `base::install_event_filter(_caption->rawTextEdit(), ...)`
 - each as upstream has it.
 
+**After it, 2026-12-22/23** (`b3fdd8b944`..`20ba232ad7`, the user's requests): every remaining
+way into a removed money feature says "LoogriGram doesn't support Telegram's paid features." (see
+"Removed"), links into removed non-money features say "LoogriGram can't open this link." or open
+the page that is left, every "Update" button runs our own update check ("Our own updater"), and
+a Mini App's share-to-story and QR scan say LoogriGram's own words. Released as **`g20ba232`**
+(full build 51287821232, green on its first try, 2026-12-23).
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
