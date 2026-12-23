@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters). Upstream's RHI renderer recovery (`db28630f6e`) ported 2026-12-23, not yet built |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters). Upstream's RHI renderer recovery (`db28630f6e`) and the Thanos effect's two fixes (`f0aa39cb1c`, `34a86ed1a5`) ported 2026-12-23, not yet built |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -68,7 +68,9 @@ fallback ladder are in "Qt 5, not Qt 6". Upstream's RHI renderer recovery
 (`db28630f6e`), owed since the pass, followed on 2026-12-23 (`45c4efff2b`,
 not yet built - the user takes the next full build as its test, so long
 as nothing obviously breaks in photos and videos); what it left out is in
-"Qt 5, not Qt 6".
+"Qt 5, not Qt 6". The same day, also unbuilt: the two Thanos fixes the
+port showed were missing (`23a6710c50`) and the group call viewport's
+dead borrowed and VideoStream modes, deleted (`63016cad0e`).
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -728,6 +730,15 @@ All deleted, not gated. Roughly in the order they were done.
   reset them. A Mini App's share to story says "LoogriGram doesn't support
   stories." (`StoriesUnsupported`) in a toast over the app, not upstream's
   popup pointing to Telegram's mobile apps (`eeddd295cf`, 2026-12-23).
+  The group call viewport's borrowed mode (drawing into a widget the
+  viewer lent it) and `PanelMode::VideoStream`, used only by the viewer's
+  live video stream (gone in `6b136aeeae`), stayed as dead code until
+  `63016cad0e` (2026-12-23), with `st::storiesRadius`. Probably dead too
+  and still there: `Calls::Instance::registerVideoStream` (no caller),
+  `MessagesMode::VideoStream` (no `MessagesUi` is made in it), and
+  lib_ui's `Rhi::Renderer::renderOffscreen`/`renderOnscreen` virtuals,
+  which only that host called (our lib_ui fork; dropping them takes the
+  `override` off `RendererRhi::renderOffscreen`).
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
@@ -1592,15 +1603,24 @@ group call viewport and Thanos took theirs whole; `premium_coin_renderer`
 and `premium_star_renderer` are deleted here. Not taken: its
 `calls_group_viewport.{cpp,h}` hunks, which touch only the viewport's
 borrowed-surface mode - dead code here, as its one user, the viewer's
-live video stream, went with the story viewer (`6b136aeeae`). Its lib_ui
-half needed nothing: upstream's pin move (`2f291335` -> `bb2bfff3`) brings
-`18cab49d` and `bb2bfff3`, already ours as `85ca8c7f` and `ea45b82a`
-(pinned in `d20a8fdb06`), so the pin stays `11a8ee43`. Still owed, found
-on the way: the Thanos delete effect, RHI-only and so live only since
-Qt 6, lacks upstream `f0aa39cb1c` (a failed effect turns itself off for
+live video stream, went with the story viewer (`6b136aeeae`); that mode
+and `PanelMode::VideoStream` were then deleted (`63016cad0e`, see
+"Removed": Stories). Its lib_ui half needed nothing: upstream's pin move
+(`2f291335` -> `bb2bfff3`) brings `18cab49d` and `bb2bfff3`, already ours
+as `85ca8c7f` and `ea45b82a` (pinned in `d20a8fdb06`), so the pin stays
+`11a8ee43`. Found on the way and **ported the same day** in `23a6710c50`,
+not yet built: the Thanos delete effect, RHI-only and so live only since
+Qt 6, lacked upstream `f0aa39cb1c` (a failed effect turns itself off for
 the session and stops the deleted messages' collapse animation) and the
 Thanos half of `34a86ed1a5` (R32F state textures, for D3D11 GPUs that
-cannot load and store four-channel images).
+cannot load and store four-channel images). By hand: `f0aa39cb1c`'s
+`thanos_effect.cpp`, as our `#if` lines lack
+`DESKTOP_APP_DISABLE_PRIVATE_QT_API` (its failure check sits inside the
+Qt version check, where upstream's later `d37ec75bfd` puts it), and
+`34a86ed1a5`'s renderer, around the `db28630f6e` checks; its 3D diamond,
+star and premium top bar hunks have no files here. Upstream's later
+collapse fixes `a63635fe9f` and `0efecd176a` (2026-10-28) are not in the
+tree either and were not looked at.
 
 ### CI lessons that cost real time
 
