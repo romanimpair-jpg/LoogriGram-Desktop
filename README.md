@@ -95,7 +95,7 @@ It needs 64-bit Windows 10, version 1809 or later.
 
 Your session and settings are stored in a `tdata` folder next to the executable, so **always run it from the same folder**. A copy started from somewhere else starts a fresh, logged-out profile. To update by hand, replace only the `.exe`.
 
-The app checks this repository's releases when it starts and then every hour while it runs, and offers new builds from the main menu. The check is an anonymous request to GitHub and carries nothing about your account. Like pictures that bots point to, it goes through your proxy when that's a SOCKS5 or HTTP proxy; an MTProto proxy can't carry it, so with one it goes directly from your own connection. Releases are verified only by GitHub's HTTPS, not by a signature.
+The app checks this repository's releases when it starts and then every hour while it runs, and offers new builds from the main menu. The check is an anonymous request to GitHub and carries nothing about your account. Like pictures that bots point to, it goes through your proxy when that's a SOCKS5 or HTTP proxy; an MTProto proxy can't carry it, so with one it goes directly from your own connection. Releases are verified only by GitHub's HTTPS, not by a signature. Every "Update" button in the app, such as one on a message this version can't show, checks LoogriGram's own releases instead of sending you to Telegram's download page.
 
 Each time it starts, LoogriGram makes itself the app for `tg://` links, which t.me web pages use to open a chat in the app. If you also have another Telegram app, Windows lists both in its Default apps settings under the TG link type, and whichever you pick there keeps those links.
 
