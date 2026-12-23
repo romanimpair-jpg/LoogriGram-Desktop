@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters) |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters). Upstream's RHI renderer recovery (`db28630f6e`) ported 2026-12-23, not yet built |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -64,7 +64,11 @@ README after; `f1f350e9e2` links Mscms, Comctl32 and uiautomationcore
 (test build 50010000296 died linking the codegen tools on Mscms). Test
 build 50014400295 (dry run) green on its first compile of our Qt 6 code,
 and **no white flash** in the user's test (2026-12-17). The test and the
-fallback ladder are in "Qt 5, not Qt 6".
+fallback ladder are in "Qt 5, not Qt 6". Upstream's RHI renderer recovery
+(`db28630f6e`), owed since the pass, followed on 2026-12-23 (`45c4efff2b`,
+not yet built - the user takes the next full build as its test, so long
+as nothing obviously breaks in photos and videos); what it left out is in
+"Qt 5, not Qt 6".
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -1576,9 +1580,27 @@ upstream's 0005 timer patch, identical to ours, kills them later, which
 can reach Windows' per-process limit - upstream ships the same, harmless)
 and one `QObject::connect(QWindow, Unknown): invalid nullptr parameter` at
 startup (Qt warnings reach log.txt only since `461159a703`, so whether it
-is new is unknown). Owed after a pass: upstream `db28630f6e` (RHI renderers recover
-after resource creation fails - 11 of its viewer hunks reject against our
-trimmed viewer, text recognition being gone).
+is new is unknown). Owed after the pass and **ported 2026-12-23** in
+`45c4efff2b`, not yet built: upstream `db28630f6e` (RHI renderers recover
+after resource creation fails - each buffer, texture, sampler, binding set
+and pipeline is checked, a failure leaves the renderer uninitialized, and
+the next frame initializes it again). The viewer's 11 rejecting hunks went
+in by hand: those for the live video stream, the text recognition overlay
+and the story siblings had nothing to apply to, and our one image texture
+takes the cache-key fix upstream gives its three. PiP, 1:1 call video, the
+group call viewport and Thanos took theirs whole; `premium_coin_renderer`
+and `premium_star_renderer` are deleted here. Not taken: its
+`calls_group_viewport.{cpp,h}` hunks, which touch only the viewport's
+borrowed-surface mode - dead code here, as its one user, the viewer's
+live video stream, went with the story viewer (`6b136aeeae`). Its lib_ui
+half needed nothing: upstream's pin move (`2f291335` -> `bb2bfff3`) brings
+`18cab49d` and `bb2bfff3`, already ours as `85ca8c7f` and `ea45b82a`
+(pinned in `d20a8fdb06`), so the pin stays `11a8ee43`. Still owed, found
+on the way: the Thanos delete effect, RHI-only and so live only since
+Qt 6, lacks upstream `f0aa39cb1c` (a failed effect turns itself off for
+the session and stops the deleted messages' collapse animation) and the
+Thanos half of `34a86ed1a5` (R32F state textures, for D3D11 GPUs that
+cannot load and store four-channel images).
 
 ### CI lessons that cost real time
 
