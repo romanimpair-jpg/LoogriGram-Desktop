@@ -12,7 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/group/calls_group_viewport_raster.h"
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
 #include "calls/group/calls_group_viewport_rhi.h"
-#include "ui/rhi/rhi_renderer.h"
+// LoogriGram: ui/rhi/rhi_renderer.h only served ensureBorrowedRhi().
 #endif
 #include "calls/group/calls_group_common.h"
 #include "calls/group/calls_group_call.h"
@@ -32,7 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QOpenGLShader>
 #include <QtGui/QtEvents>
-#include <QOpenGLWidget>
+// LoogriGram: <QOpenGLWidget> only served the borrowed mode's OpenGL host.
 
 namespace Calls::Group {
 namespace {
@@ -53,52 +53,34 @@ namespace {
 
 } // namespace
 
+// LoogriGram: no borrowed mode (see the header) - the surface is always
+// created here, and _opengl starts false until chooseRenderer() sets it.
 Viewport::Viewport(
 	not_null<QWidget*> parent,
 	PanelMode mode,
-	Ui::GL::Backend backend,
-	Ui::RpWidgetWrap *borrowedRp,
-	bool borrowedOpenGL)
+	Ui::GL::Backend backend)
 : _mode(mode)
-, _opengl(borrowedOpenGL)
-, _qrhi(borrowedRp && (backend == Ui::GL::Backend::QRhi))
-, _content(borrowedRp
-	? nullptr
-	: Ui::GL::CreateSurface(parent, chooseRenderer(backend)))
-, _borrowed(borrowedRp) {
+, _content(Ui::GL::CreateSurface(parent, chooseRenderer(backend))) {
 	setup();
 }
 
+// LoogriGram: a borrowed host's renderer was released here first.
 Viewport::~Viewport() {
-	if (_borrowed) {
-		if (_opengl) {
-			const auto w = static_cast<QOpenGLWidget*>(widget().get());
-			w->makeCurrent();
-			const auto context = w->context();
-			const auto valid = w->isValid()
-				&& context
-				&& (QOpenGLContext::currentContext() == context);
-			ensureBorrowedCleared(valid ? context->functions() : nullptr);
-		} else {
-			ensureBorrowedCleared();
-		}
-	}
 	_content.release();
 }
 
+// LoogriGram: widget() and rp() are always the viewport's own surface.
 not_null<QWidget*> Viewport::widget() const {
-	return _borrowed ? _borrowed->rpWidget() : _content->rpWidget();
+	return _content->rpWidget();
 }
 
 not_null<Ui::RpWidgetWrap*> Viewport::rp() const {
-	return _borrowed ? _borrowed : _content.get();
+	return _content.get();
 }
 
+// LoogriGram: no early return for a borrowed host, and the size filter
+// has no VideoStream mode to pass.
 void Viewport::setup() {
-	if (_borrowed) {
-		return;
-	}
-
 	const auto raw = widget();
 
 	raw->resize(0, 0);
@@ -107,7 +89,7 @@ void Viewport::setup() {
 
 	_content->sizeValue(
 	) | rpl::filter([=] {
-		return wide() || videoStream();
+		return wide();
 	}) | rpl::on_next([=] {
 		updateTilesGeometry();
 	}, lifetime());
@@ -136,16 +118,9 @@ void Viewport::setup() {
 	}, lifetime());
 }
 
+// LoogriGram: no VideoStream mode to allow and no borrowed host to move.
 void Viewport::setGeometry(bool fullscreen, QRect geometry) {
-	Expects(wide() || videoStream());
-
-	if (_borrowed) {
-		updateMyWidgetPart();
-		_borrowedGeometry = geometry;
-		updateMyWidgetPart();
-		updateTilesGeometry();
-		return;
-	}
+	Expects(wide());
 
 	const auto changed = (_fullscreen != fullscreen);
 	if (changed) {
@@ -158,8 +133,9 @@ void Viewport::setGeometry(bool fullscreen, QRect geometry) {
 	}
 }
 
+// LoogriGram: no VideoStream mode to exclude.
 void Viewport::resizeToWidth(int width) {
-	Expects(!wide() && !videoStream());
+	Expects(!wide());
 
 	updateTilesGeometry(width);
 }
@@ -176,32 +152,7 @@ bool Viewport::wide() const {
 	return (_mode == PanelMode::Wide);
 }
 
-bool Viewport::videoStream() const {
-	return (_mode == PanelMode::VideoStream);
-}
-
-void Viewport::setMode(PanelMode mode, not_null<QWidget*> parent) {
-	if (_mode == mode && widget()->parent() == parent) {
-		return;
-	}
-	_mode = mode;
-	_scrollTop = 0;
-	setControlsShown(1.);
-	if (widget()->parent() != parent) {
-		const auto hidden = widget()->isHidden();
-		widget()->setParent(parent);
-		if (!hidden) {
-			widget()->show();
-		}
-	}
-	if (!wide() && !videoStream()) {
-		for (const auto &tile : _tiles) {
-			tile->toggleTopControlsShown(false);
-		}
-	} else if (_selected.tile) {
-		_selected.tile->toggleTopControlsShown(true);
-	}
-}
+// LoogriGram: videoStream() and the uncalled setMode() were here.
 
 void Viewport::handleMousePress(QPoint position, Qt::MouseButton button) {
 	handleMouseMove(position);
@@ -214,9 +165,8 @@ void Viewport::handleMouseRelease(QPoint position, Qt::MouseButton button) {
 	setPressed({});
 	if (const auto tile = pressed.tile) {
 		if (pressed == _selected) {
-			if (videoStream()) {
-				return;
-			} else if (button == Qt::RightButton) {
+			// LoogriGram: a VideoStream viewport ignored clicks here.
+			if (button == Qt::RightButton) {
 				tile->row()->showContextMenu();
 			} else if (!wide()
 				|| (_hasTwoOrMore && !_large)
@@ -233,8 +183,9 @@ void Viewport::handleMouseMove(QPoint position) {
 	updateSelected(position);
 }
 
+// LoogriGram: a borrowed host never had a selection.
 void Viewport::updateSelected(QPoint position) {
-	if (_borrowed || !widget()->rect().contains(position)) {
+	if (!widget()->rect().contains(position)) {
 		setSelected({});
 		return;
 	}
@@ -261,10 +212,8 @@ void Viewport::updateSelected(QPoint position) {
 	setSelected({});
 }
 
+// LoogriGram: no early return for a borrowed host.
 void Viewport::updateSelected() {
-	if (_borrowed) {
-		return;
-	}
 	updateSelected(widget()->mapFromGlobal(QCursor::pos()));
 }
 
@@ -273,12 +222,10 @@ void Viewport::setControlsShown(float64 shown) {
 	updateMyWidgetPart();
 }
 
+// LoogriGram: the whole widget is ours, so there is no borrowed part of
+// a host to repaint instead.
 void Viewport::updateMyWidgetPart() {
-	if (!_borrowed) {
-		widget()->update();
-	} else if (!_borrowedGeometry.isEmpty()) {
-		widget()->update(_borrowedGeometry);
-	}
+	widget()->update();
 }
 
 void Viewport::setCursorShown(bool shown) {
@@ -399,8 +346,8 @@ void Viewport::prepareLargeChangeAnimation() {
 void Viewport::startLargeChangeAnimation() {
 	Expects(!_largeChangeAnimation.animating());
 
-	if (_borrowed
-		|| !wide()
+	// LoogriGram: no borrowed host to skip the animation for.
+	if (!wide()
 		|| anim::Disabled()
 		|| (_startTilesLayout.list.size() < 2)
 		|| !_opengl
@@ -489,8 +436,9 @@ Viewport::Layout Viewport::applyLarge(Layout layout) const {
 	return layout;
 }
 
+// LoogriGram: no borrowed host to skip the animation for.
 void Viewport::updateTilesAnimated() {
-	if (_borrowed || !_largeChangeAnimation.animating()) {
+	if (!_largeChangeAnimation.animating()) {
 		updateTilesGeometry();
 		return;
 	}
@@ -613,11 +561,8 @@ Viewport::Layout Viewport::countWide(int outerWidth, int outerHeight) const {
 	return result;
 }
 
+// LoogriGram: no early return for a borrowed host.
 void Viewport::showLarge(const VideoEndpoint &endpoint) {
-	if (_borrowed) {
-		return;
-	}
-
 	// If a video gets switched off, GroupCall first unpins it,
 	// then removes it from Large endpoint, then removes from active tracks.
 	//
@@ -644,12 +589,12 @@ void Viewport::showLarge(const VideoEndpoint &endpoint) {
 	});
 }
 
+// LoogriGram: the tiles always fill the widget, not a borrowed rect.
 void Viewport::updateTilesGeometry() {
-	updateTilesGeometry(_borrowed
-		? _borrowedGeometry.width()
-		: widget()->width());
+	updateTilesGeometry(widget()->width());
 }
 
+// LoogriGram: as above, and only Wide lays the tiles out wide now.
 void Viewport::updateTilesGeometry(int outerWidth) {
 	const auto mouseInside = _mouseInside.current();
 	const auto guard = gsl::finally([&] {
@@ -659,15 +604,13 @@ void Viewport::updateTilesGeometry(int outerWidth) {
 		updateMyWidgetPart();
 	});
 
-	const auto outerHeight = _borrowed
-		? _borrowedGeometry.height()
-		: widget()->height();
+	const auto outerHeight = widget()->height();
 	if (_tiles.empty() || !outerWidth) {
 		_fullHeight = 0;
 		return;
 	}
 
-	if (wide() || videoStream()) {
+	if (wide()) {
 		updateTilesGeometryWide(outerWidth, outerHeight);
 		refreshHasTwoOrMore();
 		_fullHeight = 0;
@@ -859,11 +802,10 @@ void Viewport::setTileGeometry(not_null<VideoTile*> tile, QRect geometry) {
 	const auto kMedium = style::ConvertScale(540);
 	const auto kSmall = style::ConvertScale(240);
 	const auto &endpoint = tile->endpoint();
+	// LoogriGram: a VideoStream viewport always asked for full quality.
 	const auto forceThumbnailQuality = !wide()
-		&& !videoStream()
 		&& (ranges::count(_tiles, false, &VideoTile::hidden) > 1);
-	const auto forceFullQuality = videoStream()
-		|| (wide() && (tile.get() == _large));
+	const auto forceFullQuality = wide() && (tile.get() == _large);
 	const auto quality = forceThumbnailQuality
 		? VideoQuality::Thumbnail
 		: (forceFullQuality || min >= kMedium)
@@ -891,10 +833,8 @@ void Viewport::setSelected(Selection value) {
 	updateCursor();
 }
 
+// LoogriGram: no early return for a borrowed host.
 void Viewport::updateCursor() {
-	if (_borrowed) {
-		return;
-	}
 	const auto pointer = _selected.tile && (!wide() || _hasTwoOrMore);
 	widget()->setCursor(_cursorHidden
 		? Qt::BlankCursor
@@ -913,8 +853,8 @@ void Viewport::setPressed(Selection value) {
 Ui::GL::ChosenRenderer Viewport::chooseRenderer(Ui::GL::Backend backend) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
 	if (backend == Ui::GL::Backend::QRhi) {
+		// LoogriGram: no _qrhi to set, see makeRenderer().
 		_opengl = true;
-		_qrhi = true;
 		return {
 			.renderer = std::make_unique<RendererRhi>(this),
 			.backend = Ui::GL::Backend::QRhi,
@@ -935,12 +875,9 @@ Ui::GL::ChosenRenderer Viewport::chooseRenderer(Ui::GL::Backend backend) {
 	};
 }
 
+// LoogriGram: an RHI renderer is made only in chooseRenderer(); the branch
+// here served a borrowed RHI host, the only caller with _qrhi set.
 std::unique_ptr<Ui::GL::Renderer> Viewport::makeRenderer() {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-	if (_qrhi) {
-		return std::make_unique<RendererRhi>(this);
-	}
-#endif
 	return _opengl
 		? std::unique_ptr<Ui::GL::Renderer>(
 			std::make_unique<RendererGL>(this))
@@ -975,97 +912,7 @@ rpl::producer<bool> Viewport::mouseInsideValue() const {
 	return _mouseInside.value();
 }
 
-void Viewport::ensureBorrowedRenderer(QOpenGLFunctions &f) {
-	Expects(_borrowed != nullptr);
-	Expects(_opengl);
-
-	if (_borrowedRenderer) {
-		return;
-	}
-	_borrowedRenderer = makeRenderer();
-	_borrowedRenderer->init(f);
-}
-
-void Viewport::ensureBorrowedCleared(QOpenGLFunctions *f) {
-	Expects(_borrowed != nullptr);
-	Expects(_opengl);
-
-	if (const auto renderer = base::take(_borrowedRenderer)) {
-		renderer->deinit(f);
-	}
-}
-
-void Viewport::borrowedPaint(QOpenGLFunctions &f) {
-	Expects(_borrowedRenderer != nullptr);
-	Expects(_opengl);
-
-	_borrowedRenderer->paint(static_cast<QOpenGLWidget*>(widget().get()), f);
-}
-
-void Viewport::ensureBorrowedRenderer() {
-	Expects(_borrowed != nullptr);
-	Expects(!_opengl);
-
-	if (_borrowedRenderer) {
-		return;
-	}
-	_borrowedRenderer = makeRenderer();
-}
-
-void Viewport::ensureBorrowedCleared() {
-	Expects(_borrowed != nullptr);
-	Expects(!_opengl);
-
-	base::take(_borrowedRenderer);
-}
-
-void Viewport::borrowedPaint(Painter &p, const QRegion &clip) {
-	Expects(_borrowedRenderer != nullptr);
-	Expects(!_opengl);
-
-	_borrowedRenderer->paintFallback(p, clip, Ui::GL::Backend::Raster);
-}
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-Ui::Rhi::Renderer *Viewport::ensureBorrowedRhi(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) {
-	Expects(_borrowed != nullptr);
-
-	if (!_borrowedRenderer) {
-		_borrowedRenderer = makeRenderer();
-	}
-	if (const auto r = dynamic_cast<Ui::Rhi::Renderer*>(
-			_borrowedRenderer.get())) {
-		r->initialize(rhi, rt, cb);
-		return r;
-	}
-	return nullptr;
-}
-
-void Viewport::borrowedPaintOffscreen(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) {
-	if (const auto r = ensureBorrowedRhi(rhi, rt, cb)) {
-		r->renderOffscreen(rhi, rt, cb);
-	}
-}
-
-void Viewport::borrowedPaintOnscreen(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) {
-	if (const auto r = ensureBorrowedRhi(rhi, rt, cb)) {
-		r->renderOnscreen(rhi, rt, cb);
-	}
-}
-#endif
-
-QPoint Viewport::borrowedOrigin() const {
-	return _borrowed ? _borrowedGeometry.topLeft() : QPoint();
-}
+// LoogriGram: the borrowed mode's entry points were here (see the header).
 
 rpl::lifetime &Viewport::lifetime() {
 	return _lifetime;

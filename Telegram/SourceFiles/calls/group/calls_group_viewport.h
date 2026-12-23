@@ -10,20 +10,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
 
-class Painter;
-class QOpenGLFunctions;
-class QRhi;
-class QRhiRenderTarget;
-class QRhiCommandBuffer;
+// LoogriGram: Painter, QOpenGLFunctions, QRhi, QRhiRenderTarget,
+// QRhiCommandBuffer and Ui::Rhi::Renderer were declared here only for the
+// borrowed mode's entry points, deleted with it (see Viewport below).
 
 namespace Ui {
 class AbstractButton;
 class RpWidgetWrap;
 } // namespace Ui
-
-namespace Ui::Rhi {
-class Renderer;
-} // namespace Ui::Rhi
 
 namespace Ui::GL {
 enum class Backend;
@@ -72,18 +66,20 @@ struct VideoTileTrack {
 
 class Viewport final {
 public:
+	// LoogriGram: no borrowed mode - a Viewport always draws on a surface
+	// of its own. It could draw into a widget borrowed from a host instead
+	// (borrowedRp, borrowedOpenGL), and its one host, the media viewer's
+	// live video stream, went with the story viewer (6b136aeeae).
 	Viewport(
 		not_null<QWidget*> parent,
 		PanelMode mode,
-		Ui::GL::Backend backend,
-		Ui::RpWidgetWrap *borrowedRp = nullptr,
-		bool borrowedOpenGL = false);
+		Ui::GL::Backend backend);
 	~Viewport();
 
 	[[nodiscard]] not_null<QWidget*> widget() const;
 	[[nodiscard]] not_null<Ui::RpWidgetWrap*> rp() const;
 
-	void setMode(PanelMode mode, not_null<QWidget*> parent);
+	// LoogriGram: setMode() is deleted - nothing called it.
 	void setControlsShown(float64 shown);
 	void setCursorShown(bool shown);
 	void setGeometry(bool fullscreen, QRect geometry);
@@ -109,23 +105,11 @@ public:
 	[[nodiscard]] rpl::producer<VideoQualityRequest> qualityRequests() const;
 	[[nodiscard]] rpl::producer<bool> mouseInsideValue() const;
 
-	void ensureBorrowedRenderer(QOpenGLFunctions &f);
-	void ensureBorrowedCleared(QOpenGLFunctions *f);
-	void borrowedPaint(QOpenGLFunctions &f);
-
-	void ensureBorrowedRenderer();
-	void ensureBorrowedCleared();
-	void borrowedPaint(Painter &p, const QRegion &clip);
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-	void borrowedPaintOffscreen(QRhi *rhi, QRhiRenderTarget *rt, QRhiCommandBuffer *cb);
-	void borrowedPaintOnscreen(QRhi *rhi, QRhiRenderTarget *rt, QRhiCommandBuffer *cb);
-private:
-	[[nodiscard]] Ui::Rhi::Renderer *ensureBorrowedRhi(QRhi *rhi, QRhiRenderTarget *rt, QRhiCommandBuffer *cb);
-public:
-#endif
-
-	[[nodiscard]] QPoint borrowedOrigin() const;
+	// LoogriGram: the borrowed mode's entry points were here -
+	// ensureBorrowedRenderer(), ensureBorrowedCleared() and borrowedPaint()
+	// for OpenGL and raster hosts, borrowedPaintOffscreen(),
+	// borrowedPaintOnscreen() and ensureBorrowedRhi() for RHI hosts, and
+	// borrowedOrigin(), the host offset every renderer added.
 
 	[[nodiscard]] rpl::lifetime &lifetime();
 
@@ -175,7 +159,8 @@ private:
 
 	void setup();
 	[[nodiscard]] bool wide() const;
-	[[nodiscard]] bool videoStream() const;
+	// LoogriGram: videoStream() went with PanelMode::VideoStream, which
+	// only the viewer's live video stream used.
 
 	void updateCursor();
 	void updateTilesGeometry();
@@ -209,7 +194,8 @@ private:
 
 	PanelMode _mode = PanelMode();
 	bool _opengl = false;
-	bool _qrhi = false;
+	// LoogriGram: _qrhi is deleted - it only made makeRenderer() build an
+	// RHI renderer for a borrowed host.
 	std::unique_ptr<Ui::RpWidgetWrap> _content;
 	std::vector<std::unique_ptr<VideoTile>> _tiles;
 	std::vector<not_null<VideoTile*>> _tilesForOrder;
@@ -232,10 +218,8 @@ private:
 	Selection _pressed;
 	rpl::variable<bool> _mouseInside = false;
 
-	Ui::RpWidgetWrap * const _borrowed = nullptr;
-	QRect _borrowedGeometry;
-	std::unique_ptr<Ui::GL::Renderer> _borrowedRenderer;
-	QMetaObject::Connection _borrowedConnection;
+	// LoogriGram: the borrowed mode's _borrowed, _borrowedGeometry,
+	// _borrowedRenderer and _borrowedConnection were here.
 
 	rpl::lifetime _lifetime;
 

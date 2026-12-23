@@ -455,7 +455,8 @@ pipVolumeIcon1Over: icon {{ "player/player_volume_small", mediaviewPipControlsFg
 pipVolumeIcon2: icon {{ "player/player_volume_on", mediaviewPipControlsFg }};
 pipVolumeIcon2Over: icon {{ "player/player_volume_on", mediaviewPipControlsFgOver }};
 
-storiesRadius: 8px;
+// LoogriGram: storiesRadius was here; the group call viewport rounded
+// its tiles with it only in the deleted VideoStream mode.
 storiesComposeBg: groupCallMembersBg;
 storiesComposeBgOver: groupCallMembersBgOver;
 storiesComposeBgRipple: groupCallMembersBgRipple;

@@ -52,14 +52,14 @@ void Viewport::RendererSW::paintFallback(
 		}
 		paintTile(p, tile.get(), bounding, bg);
 	}
-	if (_owner->borrowedOrigin().isNull()) {
-		const auto fullscreen = _owner->_fullscreen;
-		const auto color = fullscreen
-			? QColor(0, 0, 0)
-			: st::groupCallBg->c;
-		for (const auto &rect : bg) {
-			p.fillRect(rect, color);
-		}
+	// LoogriGram: the background is always ours to fill; only a borrowed
+	// host, which painted its own, skipped this.
+	const auto fullscreen = _owner->_fullscreen;
+	const auto color = fullscreen
+		? QColor(0, 0, 0)
+		: st::groupCallBg->c;
+	for (const auto &rect : bg) {
+		p.fillRect(rect, color);
 	}
 	for (auto i = _tileData.begin(); i != _tileData.end();) {
 		if (i->second.stale) {
@@ -133,8 +133,8 @@ void Viewport::RendererSW::paintTile(
 	};
 
 	using namespace Media::View;
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 	const auto x = geometry.x();
 	const auto y = geometry.y();
 	const auto width = geometry.width();

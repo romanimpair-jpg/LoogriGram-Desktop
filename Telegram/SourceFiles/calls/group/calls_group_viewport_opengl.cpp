@@ -17,7 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "data/data_peer.h"
 #include "styles/style_calls.h"
-#include "styles/style_media_view.h"
+// LoogriGram: styles/style_media_view.h only gave st::storiesRadius.
 
 #include <QOpenGLShader>
 
@@ -445,8 +445,9 @@ void Viewport::RendererGL::paint(
 	}
 }
 
+// LoogriGram: a VideoStream viewport cleared to the viewer's background.
 std::optional<QColor> Viewport::RendererGL::clearColor() {
-	return _owner->videoStream() ? st::mediaviewBg->c : st::groupCallBg->c;
+	return st::groupCallBg->c;
 }
 
 void Viewport::RendererGL::validateUserpicFrame(
@@ -488,8 +489,8 @@ void Viewport::RendererGL::paintTile(
 
 	_rgbaFrame = (data.format == Webrtc::FrameFormat::ARGB32)
 		|| _userpicFrame;
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 	const auto x = geometry.x();
 	const auto y = geometry.y();
 	const auto width = geometry.width();
@@ -789,9 +790,8 @@ void Viewport::RendererGL::paintTile(
 	program->setUniformValue(
 		"frameBg",
 		fullscreen ? QColor(0, 0, 0) : *clearColor());
-	const auto radius = _owner->videoStream()
-		? st::storiesRadius
-		: st::roundRadiusLarge;
+	// LoogriGram: a VideoStream viewport rounded with st::storiesRadius.
+	const auto radius = st::roundRadiusLarge;
 	program->setUniformValue("radiusOutline", QVector2D(
 		GLfloat(radius * _factor * (fullscreen ? 0. : 1.)),
 		(outline > 0) ? (st::groupCallOutline * _factor) : 0.f));

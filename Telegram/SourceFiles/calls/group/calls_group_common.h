@@ -130,10 +130,11 @@ struct JoinInfo {
 	bool rtmp = false;
 };
 
+// LoogriGram: VideoStream is deleted - only the media viewer's live video
+// stream, gone with the story viewer, put a viewport in that mode.
 enum class PanelMode {
 	Default,
 	Wide,
-	VideoStream,
 };
 
 enum class VideoQuality {

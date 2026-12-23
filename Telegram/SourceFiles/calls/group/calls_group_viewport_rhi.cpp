@@ -19,7 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_peer.h"
 #include "lang/lang_keys.h"
 #include "styles/style_calls.h"
-#include "styles/style_media_view.h"
+// LoogriGram: styles/style_media_view.h only gave st::storiesRadius.
 
 #include <rhi/qrhi.h>
 
@@ -174,11 +174,10 @@ Viewport::RendererRhi::~RendererRhi() {
 	releaseResources();
 }
 
+// LoogriGram: a VideoStream viewport cleared to the viewer's background.
 QColor Viewport::RendererRhi::rhiClearColor() {
 	return _owner->_fullscreen
 		? QColor(0, 0, 0)
-		: _owner->videoStream()
-		? st::mediaviewBg->c
 		: st::groupCallBg->c;
 }
 
@@ -697,25 +696,8 @@ void Viewport::RendererRhi::renderOffscreen(
 			tile.get(),
 			_tileData[_tileDataIndices[index++]]);
 	}
-
-	if (_owner->_borrowed) {
-		// The borrowed host owns the on-screen pass, so prepare draws and
-		// flush their buffer updates now; renderOnscreen() issues them in-pass.
-		_nextOnscreenSlot = 0;
-		_onscreenDraws.clear();
-		auto *rub = _rhi->nextResourceUpdateBatch();
-		if (_rub) {
-			rub->merge(_rub);
-			_rub->release();
-		}
-		_rub = rub;
-		collectOnscreenDraws();
-		if (!_initialized) {
-			return;
-		}
-		cb->resourceUpdate(_rub);
-		_rub = nullptr;
-	}
+	// LoogriGram: a borrowed host, which owned the on-screen pass, had its
+	// draws prepared and their buffer updates flushed here.
 }
 
 void Viewport::RendererRhi::collectOnscreenDraws() {
@@ -756,21 +738,8 @@ void Viewport::RendererRhi::issueOnscreenDraws() {
 	_onscreenDraws.clear();
 }
 
-void Viewport::RendererRhi::renderOnscreen(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) {
-	if (!_initialized || rhi != _rhi || rhi->isDeviceLost()) {
-		return;
-	}
-	_rhi = rhi;
-	_rt = rt;
-	_cb = cb;
-
-	// Only used by a borrowed host: issue the draws prepared in
-	// renderOffscreen(), now that the host has opened its render pass.
-	issueOnscreenDraws();
-}
+// LoogriGram: renderOnscreen() was here - a borrowed host called it to
+// issue, inside its own pass, the draws renderOffscreen() prepared.
 
 void Viewport::RendererRhi::ensureNoiseTexture() {
 	if (_noiseTexture) {
@@ -912,8 +881,8 @@ void Viewport::RendererRhi::paintTileOffscreen(
 	_rgbaFrame = (data.format == Webrtc::FrameFormat::ARGB32)
 		|| _userpicFrame;
 
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 	const auto unscaled = Media::View::FlipSizeByRotation(
 		frameSize,
 		_userpicFrame ? 0 : data.rotation);
@@ -972,8 +941,8 @@ void Viewport::RendererRhi::paintTileOnscreen(
 	_rgbaFrame = (data.format == Webrtc::FrameFormat::ARGB32)
 		|| _userpicFrame;
 
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 	const auto unscaled = Media::View::FlipSizeByRotation(
 		frameSize,
 		frameRotation);
@@ -1366,8 +1335,8 @@ void Viewport::RendererRhi::drawFramePass(
 	if (!_initialized) {
 		return;
 	}
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 
 	const auto data = tile->track()->frameWithInfo(false);
 	const auto frameSize = _userpicFrame
@@ -1478,9 +1447,8 @@ void Viewport::RendererRhi::drawFramePass(
 	uniforms.roundRect[2] = rect.width();
 	uniforms.roundRect[3] = rect.height();
 
-	const auto radius = _owner->videoStream()
-		? st::storiesRadius
-		: st::roundRadiusLarge;
+	// LoogriGram: a VideoStream viewport rounded with st::storiesRadius.
+	const auto radius = st::roundRadiusLarge;
 	uniforms.radiusOutline[0] = float(
 		radius * _factor * (fullscreen ? 0. : 1.));
 	uniforms.radiusOutline[1] = (outline > 0)
@@ -1557,8 +1525,8 @@ void Viewport::RendererRhi::drawControls(
 	if (!_initialized) {
 		return;
 	}
-	const auto geometry = tile->geometry().translated(
-		_owner->borrowedOrigin());
+	// LoogriGram: no borrowed host's offset to add.
+	const auto geometry = tile->geometry();
 	const auto x = geometry.x();
 	const auto y = geometry.y();
 	const auto width = geometry.width();

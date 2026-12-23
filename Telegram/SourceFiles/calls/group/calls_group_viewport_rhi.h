@@ -52,10 +52,8 @@ public:
 		QRhi *rhi,
 		QRhiRenderTarget *rt,
 		QRhiCommandBuffer *cb) override;
-	void renderOnscreen(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) override;
+	// LoogriGram: renderOnscreen() went with the borrowed host that called
+	// it; render() still runs renderOffscreen() before its own pass.
 	void releaseResources() override;
 
 	QColor rhiClearColor() override;
