@@ -70,10 +70,15 @@ not yet built - the user takes the next full build as its test, so long
 as nothing obviously breaks in photos and videos); what it left out is in
 "Qt 5, not Qt 6". The same day, also unbuilt: the two Thanos fixes the
 port showed were missing (`23a6710c50`), the group call viewport's
-dead borrowed and VideoStream modes, deleted (`63016cad0e`), and three
+dead borrowed and VideoStream modes, deleted (`63016cad0e`), three
 leftovers of the same host after them: the video stream registry and
 the group call messages panel's VideoStream mode (`0ae9649cfd`), and
-lib_ui's split RHI virtuals (`94980cb7df`, lib_ui `90ac6d99`).
+lib_ui's split RHI virtuals (`94980cb7df`, lib_ui `90ac6d99`); and then
+the rest of that live video stream, to the end of its chain: the
+compose controls' stream support (`4fb98f029c`, lib_ui `25dbe89d`), the
+`VideoStream` group call origin (`2da0c3b0d0`), lib_ui's
+`CustomEmojiTextBadge` (`5d044fb8ba`, lib_ui `63f691b6`) and a stale
+style include (`39e58b3155`) - see "Removed": Stories.
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -437,7 +442,8 @@ would merge everything. Switched, released in `ga95453d`: `d31b1b2dd0` (`lib_ui`
 hand merges went (`487fe9c` in `lib_ui`, and `rlottie`'s hardening onto
 `upstream-fixes`, keeping our budgets and cycle search). `lib_ui` also has
 one commit of ours, `fe967fe`, building `1b30b82`'s hashing with Qt 5
-(and since 2026-12-23 a second, `90ac6d99`, below). The
+(and since 2026-12-23 three more, `90ac6d99`, `25dbe89d` and
+`63f691b6`, below). The
 forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
@@ -480,6 +486,22 @@ which upstream `6d1596e6` added for a host owning the on-screen pass
 and which only the live video stream's borrowed group call viewport
 used (see "Removed": Stories). Upstream still has them, so a later pick
 that touches `ui/rhi/rhi_renderer.h` may need them left out by hand.
+
+`lib_ui` `90ac6d99` -> `25dbe89d` -> `63f691b6` (2026-12-23, pinned in
+`4fb98f029c` and `5d044fb8ba`, not yet built), two more deletions of
+ours, the last of the live video stream in the library:
+`25dbe89d` drops `InputField::setMode` (upstream `0cd69520`), which
+only the compose controls called, to switch their field to
+`NoNewlines` for a stream's comments; `63f691b6` drops
+`Ui::Text::CustomEmojiTextBadge` (upstream `7d1c1583`) with its
+`st::customEmojiTextBadge`, last drawn as the stream's LIVE badge in
+the messages panel's VideoStream mode (`0ae9649cfd`), its other users
+gone earlier with payments, AI compose, the stars rating and the story
+viewer; `st::customEmojiTextBadgeMargin` stays for the tag info box.
+Upstream still has both, so a pick touching
+`ui/widgets/fields/input_field.*`, `ui/text/custom_emoji_text_badge.*`
+or that part of `ui/widgets/widgets.style` may need them left out by
+hand.
 
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
@@ -757,16 +779,39 @@ All deleted, not gated. Roughly in the order they were done.
   went. `94980cb7df`: lib_ui's `Rhi::Renderer::renderOffscreen` and
   `renderOnscreen` virtuals, which only that host called, deleted in
   our fork (`90ac6d99`); `RendererRhi::renderOffscreen`, which
-  `render()` runs first, is a private member without `override`. Still
-  there and dead too, not yet taken: `Data::GroupCallOrigin::VideoStream`,
-  as nothing makes a call of that origin since `data_stories.cpp` went,
-  so `Calls::GroupCall::videoStream()` is always false and its branches
-  in `calls_group_call.cpp`, `calls_group_members.cpp` and
-  `calls_group_messages.cpp` (`kMaxShownVideoStreamMessages`) never run;
-  and the compose controls' stream support, as nothing sets
-  `SetHistoryArgs::videoStream`, so `SendAsType::VideoStream`, the
-  `videoStream` overload of `Ui::SetupSendAsButton` and the write-only
-  `_videoStreamAdmin` serve nothing.
+  `render()` runs first, is a private member without `override`. The
+  rest of the stream followed the same day, to the end of its chain.
+  `4fb98f029c`: the compose controls' stream support, as nothing set
+  `SetHistoryArgs::videoStream` - the stream's send-as list
+  (`Main::SendAsType` and `SendAsKey` gone, the lists keyed by chat
+  again, and `_onlyMePaid`, a paid-reaction leftover, with them), the
+  stream overload of `Ui::SetupSendAsButton`, the write-only
+  `_videoStreamAdmin`, the field's switch to `NoNewlines` (and lib_ui's
+  `InputField::setMode`, `25dbe89d`), the show/hide comments button
+  with its new-comments dot, styles and `chat/input_comments_*` icons,
+  `updateFeatures()`, `ComposeFeatures::emojiOnlyPanel` and
+  `videoStream`, and `storiesChooseSendAs`. `2da0c3b0d0`:
+  `GroupCallOrigin::VideoStream`, which nothing made since
+  `data_stories.cpp` went, with `Calls::GroupCall::videoStream()` and
+  its branches in `calls_group_call.cpp`, `calls_group_members.cpp` and
+  `calls_group_messages.cpp` (`kMaxShownVideoStreamMessages`), the
+  never-called `Calls::GroupCall::origin()`, `messagesFrom()` (now
+  `joinAs()`), the stream's saved send-as on `Data::GroupCall`
+  (`saveSendAs()` and the rest; `default_send_as` is not read),
+  `creator()` and the write-only `Messages::setApplyingInitial()`.
+  `5d044fb8ba`: lib_ui's `CustomEmojiTextBadge` (`63f691b6`), whose
+  last user was the stream's LIVE badge. `39e58b3155`: the compose
+  controls' `styles/style_calls.h`, there only for the stream's
+  paid-reaction badge. **Nothing serving the live video stream is
+  left.** What stays is live or protocol: `GroupCallOrigin` with
+  `Group` and `Conference`, the session's group call registry
+  (conferences), RTMP's single-source volume, the chat send-as button,
+  `storiesComposeControls` (the group call message field draws with
+  it) and the schema's stream types (`messageMediaVideoStream` parses
+  to nothing). Dead too but the story viewer's, not the stream's, and
+  not taken: the compose controls' likes button
+  (`ComposeFeatures::likes`, which nothing sets, `likeToggled()`,
+  `likeAnimationTarget()`, `SetHistoryArgs::liked`).
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
@@ -1636,7 +1681,8 @@ and `PanelMode::VideoStream` were then deleted (`63016cad0e`, see
 "Removed": Stories). Its lib_ui half needed nothing: upstream's pin move
 (`2f291335` -> `bb2bfff3`) brings `18cab49d` and `bb2bfff3`, already ours
 as `85ca8c7f` and `ea45b82a` (pinned in `d20a8fdb06`), so the pin stayed
-`11a8ee43` (it moved later that day, to `90ac6d99` - "Our library forks").
+`11a8ee43` (it moved later that day, to `90ac6d99` and then `63f691b6` -
+"Our library forks").
 Found on the way and **ported the same day** in `23a6710c50`,
 not yet built: the Thanos delete effect, RHI-only and so live only since
 Qt 6, lacked upstream `f0aa39cb1c` (a failed effect turns itself off for
