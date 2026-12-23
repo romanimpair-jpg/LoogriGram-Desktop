@@ -46,7 +46,8 @@ enum class WebPageType : uint8 {
 	StickerSet,
 	NewBot,
 
-	ComposeAiTone,
+	// LoogriGram: ComposeAiTone, an AI compose style's link, went with AI
+	// compose; such a link previews as an article (the user, 2026-12-23).
 
 	Article,
 	ArticleWithIV,
@@ -100,7 +101,6 @@ struct WebPageData {
 		WebPageCollage &&newCollage,
 		std::unique_ptr<Iv::Data> newIv,
 		std::unique_ptr<WebPageStickerSet> newStickerSet,
-		DocumentId newComposeToneEmojiId,
 		int newDuration,
 		const QString &newAuthor,
 		bool newHasLargeMedia,
@@ -130,7 +130,6 @@ struct WebPageData {
 	WebPageCollage collage;
 	std::unique_ptr<Iv::Data> iv;
 	std::unique_ptr<WebPageStickerSet> stickerSet;
-	DocumentId composeToneEmojiId = 0;
 	int duration = 0;
 	TimeId pendingTill = 0;
 	uint32 version : 29 = 0;

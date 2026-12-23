@@ -4070,7 +4070,6 @@ not_null<WebPageData*> Session::processWebpage(
 		nullptr,
 		nullptr,
 		0,
-		0,
 		QString(),
 		false,
 		false,
@@ -4138,7 +4137,6 @@ not_null<WebPageData*> Session::webpage(
 		std::move(collage),
 		std::move(iv),
 		std::move(stickerSet),
-		0,
 		duration,
 		author,
 		hasLargeMedia,
@@ -4226,20 +4224,8 @@ void Session::webpageApplyFields(
 		return nullptr;
 	};
 
-	const auto lookupComposeToneEmojiId = [&]() -> DocumentId {
-		if (const auto attributes = data.vattributes()) {
-			for (const auto &attribute : attributes->v) {
-				const auto result = attribute.match([&](
-						const MTPDwebPageAttributeAiComposeTone &data) {
-					return DocumentId(data.vemoji_id().v);
-				}, [](const auto &) { return DocumentId(0); });
-				if (result) {
-					return result;
-				}
-			}
-		}
-		return 0;
-	};
+	// LoogriGram: an AI compose style's emoji was read here for its link's
+	// preview, which is a plain article now (the user, 2026-12-23).
 
 	const auto type = ParseWebPageType(data);
 	const auto cachedPage = data.vcached_page();
@@ -4273,7 +4259,6 @@ void Session::webpageApplyFields(
 		WebPageCollage(this, data),
 		std::move(iv),
 		lookupStickerSet(),
-		lookupComposeToneEmojiId(),
 		data.vduration().value_or_empty(),
 		qs(data.vauthor().value_or_empty()),
 		data.is_has_large_media(),
@@ -4294,7 +4279,6 @@ void Session::webpageApplyFields(
 		WebPageCollage &&collage,
 		std::unique_ptr<Iv::Data> iv,
 		std::unique_ptr<WebPageStickerSet> stickerSet,
-		DocumentId composeToneEmojiId,
 		int duration,
 		const QString &author,
 		bool hasLargeMedia,
@@ -4318,7 +4302,6 @@ void Session::webpageApplyFields(
 		std::move(collage),
 		std::move(iv),
 		std::move(stickerSet),
-		composeToneEmojiId,
 		duration,
 		author,
 		hasLargeMedia,

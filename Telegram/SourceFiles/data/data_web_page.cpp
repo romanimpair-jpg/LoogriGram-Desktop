@@ -176,8 +176,10 @@ WebPageType ParseWebPageType(
 		return WebPageType::StickerSet;
 	} else if (type == u"telegram_newbot"_q) {
 		return WebPageType::NewBot;
-	} else if (type == u"telegram_aicomposetone"_q) {
-		return WebPageType::ComposeAiTone;
+		// LoogriGram: telegram_aicomposetone previewed an AI compose style
+		// with its emoji and a "View style" button, whose link LoogriGram
+		// can't open: AI compose is removed. Such a link previews as the
+		// plain article the server describes (the user, 2026-12-23).
 	} else if (hasIV) {
 		// LoogriGram: telegram_story and telegram_story_album previewed a
 		// story with a "View story" button. Stories are removed, so such a
@@ -276,7 +278,6 @@ bool WebPageData::applyChanges(
 		WebPageCollage &&newCollage,
 		std::unique_ptr<Iv::Data> newIv,
 		std::unique_ptr<WebPageStickerSet> newStickerSet,
-		DocumentId newComposeToneEmojiId,
 		int newDuration,
 		const QString &newAuthor,
 		bool newHasLargeMedia,
@@ -338,7 +339,6 @@ bool WebPageData::applyChanges(
 		&& (!iv || (iv->partial() == newIv->partial()
 			&& iv->hash() == newIv->hash()))
 		&& (!stickerSet == !newStickerSet)
-		&& composeToneEmojiId == newComposeToneEmojiId
 		&& duration == newDuration
 		&& author == resultAuthor
 		&& hasLargeMedia == (newHasLargeMedia ? 1 : 0)
@@ -362,7 +362,6 @@ bool WebPageData::applyChanges(
 	collage = std::move(newCollage);
 	iv = std::move(newIv);
 	stickerSet = std::move(newStickerSet);
-	composeToneEmojiId = newComposeToneEmojiId;
 	duration = newDuration;
 	author = resultAuthor;
 	pendingTill = newPendingTill;

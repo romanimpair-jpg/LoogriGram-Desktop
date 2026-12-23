@@ -187,8 +187,8 @@ constexpr auto kLogEntryPreviewLines = 2;
 		? tr::lng_view_button_emojipack(tr::now)
 		: (type == WebPageType::StickerSet)
 		? tr::lng_view_button_stickerset(tr::now)
-		: (type == WebPageType::ComposeAiTone)
-		? tr::lng_view_button_style(tr::now)
+		// LoogriGram: an AI compose style's "View style" button went with
+		// its preview type (the user, 2026-12-23).
 		: (type == WebPageType::NewBot)
 		? tr::lng_view_button_newbot(tr::now)
 		: QString());
@@ -219,7 +219,6 @@ constexpr auto kLogEntryPreviewLines = 2;
 			&& webpage->document
 			&& webpage->document->isWallPaper())
 		|| (type == WebPageType::StickerSet)
-		|| (type == WebPageType::ComposeAiTone)
 		|| (type == WebPageType::NewBot);
 }
 
@@ -259,52 +258,12 @@ void WebPage::setupAdditionalData() {
 			view->setWebpagePart();
 			view->initSize(single);
 		}
-	} else if (_data->type == WebPageType::ComposeAiTone
-			&& _data->composeToneEmojiId) {
-		if (const auto existing = stickerSetData()
-			; existing && !existing->views.empty()) {
-		} else {
-			_additionalData = std::make_unique<AdditionalData>(
-				StickerSetData());
-			const auto raw = stickerSetData();
-			const auto session = &_data->session();
-			const auto box = UnitedLineHeight() * kStickerSetLines;
-			const auto id = _data->composeToneEmojiId;
-			auto &manager = session->data().customEmojiManager();
-			const auto document = session->data().document(id).get();
-			if (document->sticker()) {
-				auto view = std::make_unique<Sticker>(_parent, document);
-				view->setWebpagePart();
-				view->initSize(box);
-				raw->views.push_back(std::move(view));
-			} else {
-				manager.resolve(id, this);
-				_composeToneListening = 1;
-			}
-		}
+	// LoogriGram: an AI compose style's emoji was drawn here as a one-sticker
+	// set, resolved through the custom emoji manager; such links preview as
+	// articles now (the user, 2026-12-23).
 	} else if (_data->type == WebPageType::Factcheck) {
 		_additionalData = std::make_unique<AdditionalData>(FactcheckData());
 	}
-}
-
-void WebPage::customEmojiResolveDone(not_null<DocumentData*> document) {
-	if (!document->sticker()) {
-		return;
-	}
-	if (_data->composeToneEmojiId != document->id) {
-		return;
-	}
-	const auto raw = stickerSetData();
-	if (!raw) {
-		return;
-	}
-	const auto box = UnitedLineHeight() * kStickerSetLines;
-	auto view = std::make_unique<Sticker>(_parent, document);
-	view->setWebpagePart();
-	view->initSize(box);
-	raw->views.clear();
-	raw->views.push_back(std::move(view));
-	history()->owner().requestViewResize(_parent);
 }
 
 QSize WebPage::countOptimalSize() {
@@ -1651,10 +1610,6 @@ int WebPage::bottomInfoPadding() const {
 
 WebPage::~WebPage() {
 	history()->owner().unregisterWebPageView(_data, _parent);
-	if (_composeToneListening) {
-		_data->session().data().customEmojiManager().unregisterListener(
-			this);
-	}
 	if (_photoMedia) {
 		history()->owner().keepAlive(base::take(_photoMedia));
 		_parent->checkHeavyPart();

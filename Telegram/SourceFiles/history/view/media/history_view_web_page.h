@@ -25,9 +25,10 @@ namespace HistoryView {
 
 class Sticker;
 
-class WebPage final
-	: public Media
-	, private Data::CustomEmojiManager::Listener {
+// LoogriGram: no longer a custom emoji listener: it only waited for an AI
+// compose style's emoji, and such links preview as articles now (the user,
+// 2026-12-23).
+class WebPage final : public Media {
 public:
 	WebPage(
 		not_null<Element*> parent,
@@ -170,9 +171,6 @@ private:
 
 	void setupAdditionalData();
 
-	void customEmojiResolveDone(
-		not_null<DocumentData*> document) override;
-
 	const style::QuoteStyle &_st;
 	const not_null<WebPageData*> _data;
 	const MediaWebPageFlags _flags;
@@ -189,7 +187,6 @@ private:
 	int _descriptionLines = 0;
 	uint32 _titleLines : 29 = 0;
 	uint32 _asArticle : 1 = 0;
-	uint32 _composeToneListening : 1 = 0;
 	uint32 _hasLogEntryPreview : 1 = 0;
 
 	Ui::Text::String _siteName;
