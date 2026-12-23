@@ -69,8 +69,11 @@ fallback ladder are in "Qt 5, not Qt 6". Upstream's RHI renderer recovery
 not yet built - the user takes the next full build as its test, so long
 as nothing obviously breaks in photos and videos); what it left out is in
 "Qt 5, not Qt 6". The same day, also unbuilt: the two Thanos fixes the
-port showed were missing (`23a6710c50`) and the group call viewport's
-dead borrowed and VideoStream modes, deleted (`63016cad0e`).
+port showed were missing (`23a6710c50`), the group call viewport's
+dead borrowed and VideoStream modes, deleted (`63016cad0e`), and three
+leftovers of the same host after them: the video stream registry and
+the group call messages panel's VideoStream mode (`0ae9649cfd`), and
+lib_ui's split RHI virtuals (`94980cb7df`, lib_ui `90ac6d99`).
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -433,7 +436,8 @@ would merge everything. Switched, released in `ga95453d`: `d31b1b2dd0` (`lib_ui`
 `tgcalls` `8ea04d6`); their messages list what each carries and how the two
 hand merges went (`487fe9c` in `lib_ui`, and `rlottie`'s hardening onto
 `upstream-fixes`, keeping our budgets and cycle search). `lib_ui` also has
-one commit of ours, `fe967fe`, building `1b30b82`'s hashing with Qt 5. The
+one commit of ours, `fe967fe`, building `1b30b82`'s hashing with Qt 5
+(and since 2026-12-23 a second, `90ac6d99`, below). The
 forks carry no `LoogriGram:` lines: `git log <old pin>..loogrigram` in a
 fork is its whole deviation, and each pick names its original. Android took
 the `tgcalls` fixes that apply into its own copy (`e1974e3bd`).
@@ -468,6 +472,14 @@ stubs for its new functions, so lib_webview links on Windows only now);
 `tgcalls` `8ea04d6` -> `d3db406` (`7b4e64d` = `eee7f4c`, `dd0b35e` from
 `ffbf1c8`, `d3db406` from `38dcea1`). `lib_base` and `rlottie` had
 nothing to take.
+
+`lib_ui` `11a8ee43` -> `90ac6d99` (2026-12-23, pinned in `94980cb7df`,
+not yet built), a second commit of ours and a deletion rather than a
+pick: `Rhi::Renderer` loses `renderOffscreen()` and `renderOnscreen()`,
+which upstream `6d1596e6` added for a host owning the on-screen pass
+and which only the live video stream's borrowed group call viewport
+used (see "Removed": Stories). Upstream still has them, so a later pick
+that touches `ui/rhi/rhi_renderer.h` may need them left out by hand.
 
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
@@ -733,12 +745,28 @@ All deleted, not gated. Roughly in the order they were done.
   The group call viewport's borrowed mode (drawing into a widget the
   viewer lent it) and `PanelMode::VideoStream`, used only by the viewer's
   live video stream (gone in `6b136aeeae`), stayed as dead code until
-  `63016cad0e` (2026-12-23), with `st::storiesRadius`. Probably dead too
-  and still there: `Calls::Instance::registerVideoStream` (no caller),
-  `MessagesMode::VideoStream` (no `MessagesUi` is made in it), and
-  lib_ui's `Rhi::Renderer::renderOffscreen`/`renderOnscreen` virtuals,
-  which only that host called (our lib_ui fork; dropping them takes the
-  `override` off `RendererRhi::renderOffscreen`).
+  `63016cad0e` (2026-12-23), with `st::storiesRadius`. Three more of that
+  host's leftovers went the same day. `0ae9649cfd`:
+  `Calls::Instance::registerVideoStream` with its `_streams` (no
+  caller), and `MessagesMode::VideoStream` (no `MessagesUi` was made in
+  it) with all only it used - the stream's context menu (date, copy,
+  delete with report, delete all and ban, through
+  `Messages::deleteConfirmed`), the hidden-comments handshake with the
+  story viewer, an admin's name line with LIVE and admin badges, and a
+  pinned paid comment's highlight, unreachable since paid comments
+  went. `94980cb7df`: lib_ui's `Rhi::Renderer::renderOffscreen` and
+  `renderOnscreen` virtuals, which only that host called, deleted in
+  our fork (`90ac6d99`); `RendererRhi::renderOffscreen`, which
+  `render()` runs first, is a private member without `override`. Still
+  there and dead too, not yet taken: `Data::GroupCallOrigin::VideoStream`,
+  as nothing makes a call of that origin since `data_stories.cpp` went,
+  so `Calls::GroupCall::videoStream()` is always false and its branches
+  in `calls_group_call.cpp`, `calls_group_members.cpp` and
+  `calls_group_messages.cpp` (`kMaxShownVideoStreamMessages`) never run;
+  and the compose controls' stream support, as nothing sets
+  `SetHistoryArgs::videoStream`, so `SendAsType::VideoStream`, the
+  `videoStream` overload of `Ui::SetupSendAsButton` and the write-only
+  `_videoStreamAdmin` serve nothing.
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
@@ -1607,8 +1635,9 @@ live video stream, went with the story viewer (`6b136aeeae`); that mode
 and `PanelMode::VideoStream` were then deleted (`63016cad0e`, see
 "Removed": Stories). Its lib_ui half needed nothing: upstream's pin move
 (`2f291335` -> `bb2bfff3`) brings `18cab49d` and `bb2bfff3`, already ours
-as `85ca8c7f` and `ea45b82a` (pinned in `d20a8fdb06`), so the pin stays
-`11a8ee43`. Found on the way and **ported the same day** in `23a6710c50`,
+as `85ca8c7f` and `ea45b82a` (pinned in `d20a8fdb06`), so the pin stayed
+`11a8ee43` (it moved later that day, to `90ac6d99` - "Our library forks").
+Found on the way and **ported the same day** in `23a6710c50`,
 not yet built: the Thanos delete effect, RHI-only and so live only since
 Qt 6, lacked upstream `f0aa39cb1c` (a failed effect turns itself off for
 the session and stops the deleted messages' collapse animation) and the
