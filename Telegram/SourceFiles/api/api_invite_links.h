@@ -82,12 +82,8 @@ public:
 		int usageLimit,
 		bool requestApproval,
 		Fn<void(Link)> done = nullptr);
-	void editTitle(
-		not_null<PeerData*> peer,
-		not_null<UserData*> admin,
-		const QString &link,
-		const QString &label,
-		Fn<void(Link)> done = nullptr);
+	// LoogriGram: no editTitle(); only the subscription link editor called
+	// it (leftover sweep, 2026-12-24).
 	void revoke(
 		not_null<PeerData*> peer,
 		not_null<UserData*> admin,

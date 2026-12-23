@@ -67,7 +67,8 @@ enum class StickerLottieSize : uint8 {
 	EmojiInteractionReserved6,
 	EmojiInteractionReserved7,
 	ChatIntroHelloSticker,
-	StickerEmojiSize,
+	// LoogriGram: no StickerEmojiSize, the last value, Business chat intro's
+	// sticker preview (leftover sweep, 2026-12-24).
 };
 [[nodiscard]] uint8 LottieCacheKeyShift(
 	uint8 replacementsTag,

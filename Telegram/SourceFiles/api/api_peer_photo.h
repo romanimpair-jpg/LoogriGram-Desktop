@@ -62,7 +62,8 @@ public:
 		Fn<void()> done = nullptr);
 	void suggest(not_null<PeerData*> peer, UserPhoto &&photo);
 	void clear(not_null<PhotoData*> photo);
-	void clearPersonal(not_null<UserData*> user);
+	// LoogriGram: no clearPersonal(), the contact editor's (leftover sweep,
+	// 2026-12-24).
 	void set(not_null<PeerData*> peer, not_null<PhotoData*> photo);
 
 	struct UploadCallbacks {

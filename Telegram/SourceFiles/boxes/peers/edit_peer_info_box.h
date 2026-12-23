@@ -64,6 +64,5 @@ private:
 
 };
 
-void ShowEditChatPermissions(
-	not_null<Window::SessionNavigation*> navigation,
-	not_null<PeerData*> peer);
+// LoogriGram: no ShowEditChatPermissions(); only the privacy Messages
+// row's link opened it (leftover sweep, 2026-12-24).

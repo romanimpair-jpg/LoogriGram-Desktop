@@ -599,9 +599,7 @@ bool EmojiPickerOverlay::expanded() const {
 	return _expanded.current();
 }
 
-rpl::producer<bool> EmojiPickerOverlay::expandedValue() const {
-	return _expanded.value();
-}
+// LoogriGram: expandedValue() was here (see the header).
 
 int EmojiPickerOverlay::collapsedHeight() const {
 	const auto &pad = st::stickersEmojiPickerPadding;

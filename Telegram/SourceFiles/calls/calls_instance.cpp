@@ -846,16 +846,7 @@ void Instance::destroyCurrentCall(
 	base::take(_startingGroupCall);
 }
 
-bool Instance::hasVisiblePanel(Main::Session *session) const {
-	if (inCall()) {
-		return _currentCallPanel->isVisible()
-			&& (!session || (&_currentCall->user()->session() == session));
-	} else if (inGroupCall()) {
-		return _currentGroupCallPanel->isVisible()
-			&& (!session || (&_currentGroupCall->peer()->session() == session));
-	}
-	return false;
-}
+// LoogriGram: hasVisiblePanel() was here (see the header).
 
 bool Instance::hasActivePanel(Main::Session *session) const {
 	if (inCall()) {

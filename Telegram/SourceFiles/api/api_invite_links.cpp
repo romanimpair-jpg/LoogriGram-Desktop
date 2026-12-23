@@ -222,14 +222,7 @@ void InviteLinks::edit(
 		requestApproval);
 }
 
-void InviteLinks::editTitle(
-		not_null<PeerData*> peer,
-		not_null<UserData*> admin,
-		const QString &link,
-		const QString &label,
-		Fn<void(Link)> done) {
-	performEdit(peer, admin, link, done, false, label, 0, 0, false, true);
-}
+// LoogriGram: editTitle() was here (see the header).
 
 void InviteLinks::performEdit(
 		not_null<PeerData*> peer,

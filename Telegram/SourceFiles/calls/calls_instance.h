@@ -114,8 +114,8 @@ public:
 	[[nodiscard]] rpl::producer<GroupCall*> currentGroupCallValue() const;
 	[[nodiscard]] bool inCall() const;
 	[[nodiscard]] bool inGroupCall() const;
-	[[nodiscard]] bool hasVisiblePanel(
-		Main::Session *session = nullptr) const;
+	// LoogriGram: no hasVisiblePanel(), the macOS dock's (leftover sweep,
+	// 2026-12-24).
 	[[nodiscard]] bool hasActivePanel(
 		Main::Session *session = nullptr) const;
 	bool activateCurrentCall(const QString &joinHash = QString());

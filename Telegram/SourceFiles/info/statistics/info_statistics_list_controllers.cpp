@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "api/api_statistics.h"
 #include "boxes/peer_list_controllers.h"
-#include "boxes/peer_list_widgets.h"
 #include "core/ui_integration.h" // TextContext
 #include "data/data_channel.h"
 #include "data/data_session.h"

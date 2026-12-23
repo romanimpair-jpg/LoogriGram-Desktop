@@ -2214,24 +2214,7 @@ void ApiWrap::saveCurrentDraftToCloud() {
 	}
 }
 
-mtpRequestId ApiWrap::saveDraftToCloud(
-		not_null<Data::Thread*> thread,
-		const Data::Draft &draft,
-		Fn<void()> done,
-		Fn<void(const MTP::Error &)> fail) {
-	const auto weak = base::make_weak(thread);
-	const auto requestId = savePreparedDraftToCloud(
-		thread,
-		draft,
-		false,
-		std::move(done),
-		std::move(fail));
-	if (!requestId) {
-		return 0;
-	}
-	_draftsSaveRequestIds.emplace_or_assign(weak, requestId);
-	return requestId;
-}
+// LoogriGram: saveDraftToCloud() was here (see the header).
 
 mtpRequestId ApiWrap::savePreparedDraftToCloud(
 		not_null<Data::Thread*> thread,

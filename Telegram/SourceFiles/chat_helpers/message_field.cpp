@@ -1656,8 +1656,4 @@ Ui::InputField::MimeDataHook WrappedMessageFieldMimeHook(
 	};
 }
 
-bool PasteAsPlainTextRequested() {
-	const auto modifiers = QGuiApplication::keyboardModifiers();
-	return (modifiers & Qt::ControlModifier)
-		&& (modifiers & Qt::ShiftModifier);
-}
+// LoogriGram: PasteAsPlainTextRequested() was here (see the header).

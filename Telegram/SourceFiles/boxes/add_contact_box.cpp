@@ -53,16 +53,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace {
 
-bool IsValidPhone(QString phone) {
-	phone = phone.replace(QRegularExpression(u"[^\\d]"_q), QString());
-	return (phone.length() >= 8)
-		|| (phone == u"333"_q)
-		|| (phone.startsWith(u"42"_q)
-			&& (phone.length() == 2
-				|| phone.length() == 5
-				|| phone.length() == 6
-				|| phone == u"4242"_q));
-}
+// LoogriGram: no IsValidPhone(), the contact adder's (leftover sweep,
+// 2026-12-24).
 
 void ChatCreateDone(
 		not_null<Window::SessionNavigation*> navigation,

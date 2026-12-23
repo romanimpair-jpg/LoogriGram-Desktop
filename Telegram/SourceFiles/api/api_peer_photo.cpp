@@ -607,27 +607,7 @@ void PeerPhoto::clear(not_null<PhotoData*> photo) {
 	}
 }
 
-void PeerPhoto::clearPersonal(not_null<UserData*> user) {
-	_api.request(MTPphotos_UploadContactProfilePhoto(
-		MTP_flags(MTPphotos_UploadContactProfilePhoto::Flag::f_save),
-		user->inputUser(),
-		MTPInputFile(),
-		MTPInputFile(), // video
-		MTPdouble(), // video_start_ts
-		MTPVideoSize() // video_emoji_markup
-	)).done([=](const MTPphotos_Photo &result) {
-		result.match([&](const MTPDphotos_photo &data) {
-			_session->data().processPhoto(data.vphoto());
-			_session->data().processUsers(data.vusers());
-		});
-	}).send();
-
-	if (!user->userpicPhotoUnknown() && user->hasPersonalPhoto()) {
-		_session->storage().remove(Storage::UserPhotosRemoveOne(
-			peerToUser(user->id),
-			user->userpicPhotoId()));
-	}
-}
+// LoogriGram: clearPersonal() was here (see the header).
 
 void PeerPhoto::set(not_null<PeerData*> peer, not_null<PhotoData*> photo) {
 	if (peer->userpicPhotoId() == photo->id) {

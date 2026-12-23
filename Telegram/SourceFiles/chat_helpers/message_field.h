@@ -232,4 +232,5 @@ void FrozenInfoBox(
 	Ui::InputField::MimeDataHook original,
 	not_null<Ui::InputField*> field);
 
-[[nodiscard]] bool PasteAsPlainTextRequested();
+// LoogriGram: no PasteAsPlainTextRequested(), the article editor's
+// (leftover sweep, 2026-12-24).

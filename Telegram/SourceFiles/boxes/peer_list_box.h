@@ -274,9 +274,8 @@ public:
 		return _nameFirstLetters;
 	}
 
-	void setSkipPeerBadge(bool skip) {
-		_skipPeerBadge = skip;
-	}
+	// LoogriGram: no setSkipPeerBadge(); only the statistics' credits
+	// lists skipped the badge (leftover sweep, 2026-12-24).
 
 	void setSection(const QString &section) {
 		_section = section;
@@ -336,7 +335,6 @@ private:
 	bool _isSearchResult : 1 = false;
 	bool _isRepliesMessagesChat : 1 = false;
 	bool _isVerifyCodesChat : 1 = false;
-	bool _skipPeerBadge : 1 = false;
 
 };
 
@@ -647,7 +645,8 @@ protected:
 		delegate()->peerListSetSearchNoResults(std::move(noResults));
 	}
 
-	void sortByName();
+	// LoogriGram: no sortByName(), the contact list's (leftover sweep,
+	// 2026-12-24).
 
 private:
 	PeerListDelegate *_delegate = nullptr;

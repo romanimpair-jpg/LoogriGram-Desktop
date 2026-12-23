@@ -160,11 +160,8 @@ public:
 	void clearModifyRequest(const QString &key);
 
 	void saveCurrentDraftToCloud();
-	mtpRequestId saveDraftToCloud(
-		not_null<Data::Thread*> thread,
-		const Data::Draft &draft,
-		Fn<void()> done = nullptr,
-		Fn<void(const MTP::Error &)> fail = nullptr);
+	// LoogriGram: no saveDraftToCloud(), the article editor's (leftover sweep,
+	// 2026-12-24).
 
 	void savePinnedOrder(Data::Folder *folder);
 	void savePinnedOrder(not_null<Data::Forum*> forum);

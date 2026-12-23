@@ -2856,8 +2856,4 @@ bool EditPeerInfoBox::Available(not_null<PeerData*> peer) {
 	}
 }
 
-void ShowEditChatPermissions(
-		not_null<Window::SessionNavigation*> navigation,
-		not_null<PeerData*> peer) {
-	ShowEditPermissions(navigation, peer);
-}
+// LoogriGram: ShowEditChatPermissions() was here (see the header).

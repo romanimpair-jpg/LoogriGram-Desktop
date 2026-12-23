@@ -130,7 +130,6 @@ PRIVATE
     api/api_confirm_phone.h
     api/api_editing.cpp
     api/api_editing.h
-    api/api_filter_updates.h
     api/api_global_privacy.cpp
     api/api_global_privacy.h
     api/api_hash.cpp
@@ -308,8 +307,6 @@ PRIVATE
     boxes/peer_list_section_headers.h
     boxes/peer_list_section_index.cpp
     boxes/peer_list_section_index.h
-    boxes/peer_list_widgets.cpp
-    boxes/peer_list_widgets.h
     boxes/peer_lists_box.cpp
     boxes/peer_lists_box.h
     boxes/passcode_box.cpp

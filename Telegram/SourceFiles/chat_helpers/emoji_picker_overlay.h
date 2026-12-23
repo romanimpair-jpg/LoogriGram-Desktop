@@ -51,7 +51,8 @@ public:
 
 	void setExpanded(bool expanded);
 	[[nodiscard]] bool expanded() const;
-	[[nodiscard]] rpl::producer<bool> expandedValue() const;
+	// LoogriGram: no expandedValue(), the story viewer's (leftover sweep,
+	// 2026-12-24).
 
 	[[nodiscard]] int collapsedHeight() const;
 	[[nodiscard]] int expandedHeight() const;
