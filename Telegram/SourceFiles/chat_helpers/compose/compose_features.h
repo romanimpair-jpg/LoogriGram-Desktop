@@ -26,8 +26,10 @@ struct ComposeFeatures {
 	bool autocompleteCommands : 1 = true;
 	bool commonTabbedPanel : 1 = true;
 	bool recordMediaMessage : 1 = true;
-	bool emojiOnlyPanel : 1 = false;
-	bool videoStream : 1 = false;
+
+	// LoogriGram: no emojiOnlyPanel or videoStream. Only the story viewer's
+	// live video stream comment field asked for an emoji-only panel, and
+	// nothing ever read videoStream; the stream went with the viewer.
 };
 
 } // namespace ChatHelpers

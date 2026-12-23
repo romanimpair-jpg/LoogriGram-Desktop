@@ -3307,10 +3307,11 @@ void HistoryWidget::refreshSuggestPostToggle() {
 }
 
 void HistoryWidget::setupSendAsToggle() {
+	// LoogriGram: updates name the chat alone - there is no other kind of
+	// list to tell this one from (main/session/send_as_peers.h).
 	session().sendAsPeers().updated(
-	) | rpl::filter([=](Main::SendAsKey key) {
-		return (key.peer == _peer)
-			&& (key.type == Main::SendAsType::Message);
+	) | rpl::filter([=](not_null<PeerData*> peer) {
+		return (peer == _peer);
 	}) | rpl::on_next([=] {
 		refreshSendAsToggle();
 		updateControlsVisibility();
@@ -3322,8 +3323,7 @@ void HistoryWidget::setupSendAsToggle() {
 void HistoryWidget::refreshSendAsToggle() {
 	Expects(_peer != nullptr);
 
-	const auto key = Main::SendAsKey{ _peer, Main::SendAsType::Message };
-	if (_editMsgId || !session().sendAsPeers().shouldChoose(key)) {
+	if (_editMsgId || !session().sendAsPeers().shouldChoose(_peer)) {
 		_sendAs.destroy();
 		return;
 	} else if (_sendAs) {

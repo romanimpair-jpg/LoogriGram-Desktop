@@ -8,7 +8,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/choose_send_as.h"
 
 #include "boxes/peer_list_box.h"
-#include "data/data_group_call.h"
+// LoogriGram: data/data_group_call.h only served the live video stream's
+// SetupSendAsButton() (see the header).
 #include "data/data_peer.h"
 #include "data/data_channel.h"
 #include "data/data_peer_values.h"
@@ -208,9 +209,9 @@ void SetupSendAsButton(
 		if (!peer) {
 			return;
 		}
-		const auto key = Main::SendAsKey{ peer, Main::SendAsType::Message };
+		// LoogriGram: the lists are keyed by the chat alone (send_as_peers.h).
 		const auto session = &peer->session();
-		const auto &list = session->sendAsPeers().list(key);
+		const auto &list = session->sendAsPeers().list(peer);
 		if (list.size() < 2) {
 			return;
 		}
@@ -257,7 +258,7 @@ void SetupSendAsButton(
 			rpl::empty
 		) | rpl::then(channel->session().sendAsPeers().updated(
 		) | rpl::filter(
-			_1 == Main::SendAsKey(channel, Main::SendAsType::Message)
+			_1 == peer // LoogriGram: an update names the chat alone.
 		) | rpl::to_empty);
 
 		return rpl::combine(
@@ -280,47 +281,8 @@ void SetupSendAsButton(
 	}, button->lifetime());
 }
 
-void SetupSendAsButton(
-		not_null<SendAsButton*> button,
-		const style::ChooseSendAs &st,
-		std::shared_ptr<Data::GroupCall> videoStream,
-		std::shared_ptr<ChatHelpers::Show> show) {
-	const auto peer = videoStream->peer();
-	const auto type = Main::SendAsType::VideoStream;
-	const auto key = Main::SendAsKey{ peer, type };
-	button->setClickedCallback([=, &st] {
-		const auto session = &peer->session();
-		const auto &list = session->sendAsPeers().list(key);
-		if (list.size() < 2) {
-			return;
-		}
-		const auto done = [=](not_null<PeerData*> sendAs) {
-			videoStream->saveSendAs(sendAs);
-			return true;
-		};
-		show->show(Box(
-			Ui::ChooseSendAsBox,
-			st,
-			list,
-			videoStream->resolveSendAs(),
-			done));
-	});
-
-	const auto size = st.button.size;
-	auto userpic = videoStream->sendAsValue(
-	) | rpl::distinct_until_changed(
-	) | rpl::map([=](not_null<PeerData*> chosen) {
-		return Data::PeerUserpicImageValue(
-			chosen,
-			size * style::DevicePixelRatio());
-	}) | rpl::flatten_latest();
-
-	std::move(
-		userpic
-	) | rpl::on_next([=](QImage &&userpic) {
-		button->setUserpic(std::move(userpic));
-	}, button->lifetime());
-}
+// LoogriGram: the live video stream's SetupSendAsButton() was here (see the
+// header).
 
 void SetupSendAsButton(
 		not_null<SendAsButton*> button,

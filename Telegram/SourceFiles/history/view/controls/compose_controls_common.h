@@ -15,9 +15,8 @@ enum class SendProgressType;
 struct SendAction;
 } // namespace Api
 
-namespace Data {
-class GroupCall;
-} // namespace Data
+// LoogriGram: Data::GroupCall was declared here only for
+// SetHistoryArgs::videoStream, deleted (below).
 
 class History;
 
@@ -76,9 +75,11 @@ struct WriteRestriction {
 		const WriteRestriction &b) = default;
 };
 
+// LoogriGram: no videoStream. The story viewer's live video stream passed
+// its call here to get the stream's send-as list and a field without new
+// lines; the stream went with the viewer and nothing else set it.
 struct SetHistoryArgs {
 	required<History*> history;
-	std::shared_ptr<Data::GroupCall> videoStream;
 	MsgId topicRootId = 0;
 	PeerId monoforumPeerId = 0;
 	Fn<bool()> showSlowmodeError;
@@ -100,12 +101,8 @@ struct ReplyNextRequest {
 	const Direction direction;
 };
 
-enum class ToggleCommentsState {
-	Empty,
-	Shown,
-	Hidden,
-	WithNew,
-};
+// LoogriGram: ToggleCommentsState is deleted - only the story viewer's live
+// video stream drove the compose controls' show/hide comments button.
 
 // LoogriGram: this announced someone paying stars to have their live stream
 // comment highlighted, so a badge could fly across. Deleted.

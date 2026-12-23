@@ -16,9 +16,8 @@ namespace style {
 struct ChooseSendAs;
 } // namespace style
 
-namespace Data {
-class GroupCall;
-} // namespace Data
+// LoogriGram: Data::GroupCall was declared here only for the live video
+// stream's SetupSendAsButton() (below).
 
 namespace ChatHelpers {
 class Show;
@@ -49,11 +48,9 @@ void SetupSendAsButton(
 	rpl::producer<PeerData*> active,
 	std::shared_ptr<ChatHelpers::Show> show);
 
-void SetupSendAsButton(
-	not_null<SendAsButton*> button,
-	const style::ChooseSendAs &st,
-	std::shared_ptr<Data::GroupCall> videoStream,
-	std::shared_ptr<ChatHelpers::Show> show);
+// LoogriGram: the overload taking a live video stream's group call, which
+// chose from the stream's list and saved the choice on the call, is
+// deleted with the stream.
 
 void SetupSendAsButton(
 	not_null<SendAsButton*> button,

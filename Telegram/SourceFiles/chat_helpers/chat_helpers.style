@@ -257,12 +257,9 @@ ComposeControls {
 	emoji: EmojiButton;
 	like: IconButton;
 	liked: icon;
-	commentsShow: IconButton;
-	commentsShown: icon;
-	commentsSkip: pixels;
-	commentsUnreadSize: pixels;
-	commentsUnreadMargin: pixels;
-	commentsUnreadPosition: point;
+	// LoogriGram: no commentsShow, commentsShown, commentsSkip or
+	// commentsUnread* - the compose controls' comments button was the live
+	// video stream's and is deleted.
 	tabbed: EmojiPan;
 	tabbedHeightMin: pixels;
 	tabbedHeightMax: pixels;

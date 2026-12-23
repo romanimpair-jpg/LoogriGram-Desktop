@@ -50,7 +50,6 @@ struct MessagePosition;
 struct Draft;
 class DraftKey;
 class PhotoMedia;
-class GroupCall;
 struct WebPageDraft;
 } // namespace Data
 
@@ -79,7 +78,6 @@ class ChatStyle;
 
 namespace Main {
 class Session;
-struct SendAsKey;
 } // namespace Main
 
 namespace Webrtc {
@@ -151,7 +149,6 @@ public:
 	using ReplyNextRequest = Controls::ReplyNextRequest;
 	using FieldHistoryAction = Ui::InputField::HistoryAction;
 	using Mode = ComposeControlsMode;
-	using ToggleCommentsState = Controls::ToggleCommentsState;
 
 	ComposeControls(
 		not_null<Ui::RpWidget*> parent,
@@ -160,7 +157,8 @@ public:
 
 	[[nodiscard]] Main::Session &session() const;
 	void setHistory(SetHistoryArgs &&args);
-	void updateFeatures(ChatHelpers::ComposeFeatures features);
+	// LoogriGram: updateFeatures() is deleted - only the story viewer's live
+	// video stream changed the features of a field already made.
 	void updateTopicRootId(MsgId topicRootId);
 	void setCurrentDialogsEntryState(Dialogs::EntryState state);
 	[[nodiscard]] PeerData *sendAsPeer() const;
@@ -176,9 +174,10 @@ public:
 	[[nodiscard]] bool fieldHeaderShownCurrent() const;
 	void setFieldMaxHeight(int height);
 
-	void setupCommentsShownNewDot();
-	void setToggleCommentsButton(rpl::producer<ToggleCommentsState> state);
-	[[nodiscard]] rpl::producer<> commentsShownToggles() const;
+	// LoogriGram: setupCommentsShownNewDot(), setToggleCommentsButton() and
+	// commentsShownToggles() are deleted - the show/hide comments button
+	// beside the field, with its dot for new ones, was the story viewer's
+	// live video stream's, and nothing else made it.
 
 	bool focus();
 	[[nodiscard]] bool focused() const;
@@ -324,9 +323,9 @@ private:
 	void initFieldAutocomplete();
 	void initTabbedSelector();
 	void initSendButton();
-	void initSendAsButton(
-		not_null<PeerData*> peer,
-		std::shared_ptr<Data::GroupCall> videoStream);
+	// LoogriGram: no videoStream argument here or in updateSendAsButton() -
+	// it chose the story viewer's live video stream's send-as list.
+	void initSendAsButton(not_null<PeerData*> peer);
 	void initWebpageProcess();
 	void initForwardProcess();
 	void initWriteRestriction();
@@ -337,7 +336,7 @@ private:
 	void updateSubmitSettings();
 	void updateSendButtonType();
 	void updateMessagesTTLShown();
-	bool updateSendAsButton(std::shared_ptr<Data::GroupCall> videoStream);
+	bool updateSendAsButton();
 	void updateAttachBotsMenu();
 	void updateHeight();
 	void updateWrappingVisibility();
@@ -474,9 +473,8 @@ private:
 	const std::shared_ptr<Ui::SendButton> _send;
 	Ui::IconButton * const _sendAsFile = nullptr;
 	Ui::IconButton *_like = nullptr;
-	Ui::IconButton *_commentsShown = nullptr;
-	rpl::variable<bool> _commentsShownHidden;
-	Ui::RpWidget *_commentsShownNewDot = nullptr;
+	// LoogriGram: _commentsShown, _commentsShownHidden and
+	// _commentsShownNewDot went with setToggleCommentsButton().
 	Ui::IconButton *_attachToggle = nullptr;
 	std::unique_ptr<Ui::IconButton> _replaceMedia;
 	const not_null<Ui::EmojiButton*> _tabbedSelectorToggle;
@@ -491,7 +489,8 @@ private:
 		bool small = false;
 	} _botMenu;
 	std::unique_ptr<Ui::SendAsButton> _sendAs;
-	rpl::variable<bool> _videoStreamAdmin;
+	// LoogriGram: _videoStreamAdmin (whether we created the live video
+	// stream) is deleted - it was only ever written.
 	std::unique_ptr<Ui::SilentToggle> _silent;
 	std::unique_ptr<Controls::TTLButton> _ttlInfo;
 	base::unique_qptr<Controls::CharactersLimitLabel> _charsLimitation;
@@ -540,7 +539,7 @@ private:
 	rpl::event_stream<> _showScheduledRequests;
 	rpl::event_stream<> _suggestPostToggleClicks;
 	rpl::event_stream<> _botKeyboardToggleClicks;
-	rpl::event_stream<> _commentsShownToggles;
+	// LoogriGram: _commentsShownToggles went with commentsShownToggles().
 	rpl::variable<bool> _recording;
 	rpl::variable<bool> _hasSendText;
 

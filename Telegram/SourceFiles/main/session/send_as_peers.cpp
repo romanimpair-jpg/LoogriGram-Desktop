@@ -23,8 +23,7 @@ constexpr auto kRequestEach = 30 * crl::time(1000);
 
 SendAsPeers::SendAsPeers(not_null<Session*> session)
 : _session(session)
-, _onlyMe({ { .peer = session->user(), .premiumRequired = false } })
-, _onlyMePaid({ session->user() }) {
+, _onlyMe({ { .peer = session->user(), .premiumRequired = false } }) {
 	_session->changes().peerUpdates(
 		Data::PeerUpdate::Flag::Rights
 	) | rpl::map([=](const Data::PeerUpdate &update) {
@@ -44,44 +43,44 @@ SendAsPeers::SendAsPeers(not_null<Session*> session)
 	}, _lifetime);
 }
 
-bool SendAsPeers::shouldChoose(SendAsKey key) {
-	refresh(key);
-	if (list(key).size() < 2) {
+// LoogriGram: by the chat alone, with no live video stream's list - always
+// offered, asked for even outside channels - to tell apart (see the header).
+bool SendAsPeers::shouldChoose(not_null<PeerData*> peer) {
+	refresh(peer);
+	if (list(peer).size() < 2) {
 		return false;
 	}
-	if (key.type == SendAsType::VideoStream) {
-		return true;
-	}
-	const auto channel = key.peer->asBroadcast();
-	return Data::CanSendAnything(key.peer, false)
+	const auto channel = peer->asBroadcast();
+	return Data::CanSendAnything(peer, false)
 		&& (!channel
 			|| channel->addsSignature()
 			|| channel->signatureProfiles());
 }
 
-void SendAsPeers::refresh(SendAsKey key, bool force) {
-	if (key.type != SendAsType::VideoStream && !key.peer->isChannel()) {
+void SendAsPeers::refresh(not_null<PeerData*> peer, bool force) {
+	if (!peer->isChannel()) {
 		return;
 	}
 	const auto now = crl::now();
-	const auto i = _lastRequestTime.find(key);
+	const auto i = _lastRequestTime.find(peer);
 	const auto when = (i == end(_lastRequestTime)) ? -1 : i->second;
 	if (!force && (when >= 0 && now < when + kRequestEach)) {
 		return;
 	}
-	_lastRequestTime[key] = now;
-	request(key);
+	_lastRequestTime[peer] = now;
+	request(peer);
 }
 
-const std::vector<SendAsPeer> &SendAsPeers::list(SendAsKey key) const {
-	if (key.type != SendAsType::VideoStream && !key.peer->isChannel()) {
+const std::vector<SendAsPeer> &SendAsPeers::list(
+		not_null<PeerData*> peer) const {
+	if (!peer->isChannel()) {
 		return _onlyMe;
 	}
-	const auto i = _lists.find(key);
+	const auto i = _lists.find(peer);
 	return (i != end(_lists)) ? i->second : _onlyMe;
 }
 
-rpl::producer<SendAsKey> SendAsPeers::updated() const {
+rpl::producer<not_null<PeerData*>> SendAsPeers::updated() const {
 	return _updates.events();
 }
 
@@ -108,7 +107,7 @@ void SendAsPeers::setChosen(not_null<PeerData*> peer, PeerId chosenId) {
 	} else {
 		_chosen[peer] = chosenId;
 	}
-	_updates.fire({ peer });
+	_updates.fire_copy(peer);
 }
 
 PeerId SendAsPeers::chosen(not_null<PeerData*> peer) const {
@@ -118,7 +117,7 @@ PeerId SendAsPeers::chosen(not_null<PeerData*> peer) const {
 
 not_null<PeerData*> SendAsPeers::resolveChosen(
 		not_null<PeerData*> peer) const {
-	return ResolveChosen(peer, list({ peer }), chosen(peer));
+	return ResolveChosen(peer, list(peer), chosen(peer));
 }
 
 not_null<PeerData*> SendAsPeers::ResolveChosen(
@@ -141,16 +140,17 @@ not_null<PeerData*> SendAsPeers::ResolveChosen(
 		: fallback;
 }
 
-void SendAsPeers::request(SendAsKey key) {
+void SendAsPeers::request(not_null<PeerData*> peer) {
 	using Flag = MTPchannels_GetSendAs::Flag;
-	key.peer->session().api().request(MTPchannels_GetSendAs(
-		MTP_flags((key.type == SendAsType::VideoStream)
-			? Flag::f_for_live_stories
-			: Flag()),
-		key.peer->input()
+	// LoogriGram: never for_live_stories - only a live video stream's list
+	// asked for it (see the header). Keyed by the chat itself, so a listed
+	// peer is "loaded" below, not a second "peer".
+	peer->session().api().request(MTPchannels_GetSendAs(
+		MTP_flags(Flag()),
+		peer->input()
 	)).done([=](const MTPchannels_SendAsPeers &result) {
 		auto parsed = std::vector<SendAsPeer>();
-		auto &owner = key.peer->owner();
+		auto &owner = peer->owner();
 		result.match([&](const MTPDchannels_sendAsPeers &data) {
 			owner.processUsers(data.vusers());
 			owner.processChats(data.vchats());
@@ -159,23 +159,23 @@ void SendAsPeers::request(SendAsKey key) {
 			for (const auto &as : list) {
 				const auto &data = as.data();
 				const auto peerId = peerFromMTP(data.vpeer());
-				if (const auto peer = owner.peerLoaded(peerId)) {
+				if (const auto loaded = owner.peerLoaded(peerId)) {
 					parsed.push_back({
-						.peer = peer,
+						.peer = loaded,
 						.premiumRequired = data.is_premium_required(),
 					});
 				}
 			}
 		});
 		if (parsed.size() > 1) {
-			auto &now = _lists[key];
+			auto &now = _lists[peer];
 			if (now != parsed) {
 				now = std::move(parsed);
-				_updates.fire_copy(key);
+				_updates.fire_copy(peer);
 			}
-		} else if (const auto i = _lists.find(key); i != end(_lists)) {
+		} else if (const auto i = _lists.find(peer); i != end(_lists)) {
 			_lists.erase(i);
-			_updates.fire_copy(key);
+			_updates.fire_copy(peer);
 		}
 	}).send();
 }

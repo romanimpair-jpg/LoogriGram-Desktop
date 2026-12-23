@@ -37,7 +37,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_birthday.h"
 #include "data/data_changes.h"
 #include "data/data_drafts.h"
-#include "data/data_group_call.h"
+// LoogriGram: data/data_group_call.h only served the live video stream.
 #include "data/data_messages.h"
 #include "data/data_message_reactions.h"
 #include "data/data_saved_sublist.h"
@@ -1075,9 +1075,8 @@ ComposeControls::ComposeControls(
 			.show = _show,
 			.st = _st.tabbed,
 			.level = descriptor.panelsLevel,
-			.mode = (_features.emojiOnlyPanel
-				? ChatHelpers::TabbedSelector::Mode::EmojiOnly
-				: ChatHelpers::TabbedSelector::Mode::Full),
+			// LoogriGram: always the full panel; the emoji-only one was the
+			// live video stream's (compose_features.h).
 			.features = _features,
 		}))
 , _selector((_regularWindow && _features.commonTabbedPanel)
@@ -1356,7 +1355,7 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 		return;
 	}
 	const auto peer = _history->peer;
-	initSendAsButton(peer, args.videoStream);
+	initSendAsButton(peer);
 	if (peer->isChat() && peer->asChat()->noParticipantInfo()) {
 		session().api().requestFullPeer(peer);
 	} else if (const auto channel = peer->asMegagroup()) {
@@ -1371,9 +1370,8 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 	session().local().readDraftsWithCursors(_history);
 	applyDraft();
 	orderControls();
-	_field->setMode(args.videoStream
-		? Ui::InputField::Mode::NoNewlines
-		: Ui::InputField::Mode::MultiLine);
+	// LoogriGram: the field stays in the MultiLine mode it is made in. Only
+	// a live video stream's comment field was switched to NoNewlines here.
 }
 
 void ComposeControls::initLikeButton() {
@@ -1409,45 +1407,12 @@ void ComposeControls::updateControlsParents() {
 	using Type = Controls::WriteRestrictionType;
 	const auto &restriction = _writeRestriction.current();
 	toggle(_like, restriction.type == Type::PremiumRequired);
-	toggle(_commentsShown, restriction.type != Type::None);
+	// LoogriGram: no comments button to move (see the header).
 }
 
-void ComposeControls::updateFeatures(ChatHelpers::ComposeFeatures features) {
-	auto changed = false;
-	const auto was = std::exchange(_features, features);
-	if (was.likes != features.likes) {
-		if (!features.likes) {
-			delete base::take(_like);
-			_likeShown = false;
-		} else {
-			_like = Ui::CreateChild<Ui::IconButton>(_wrap.get(), _st.like);
-			initLikeButton();
-			updateControlsParents();
-			if (updateLikeShown()) {
-				updateControlsVisibility();
-			}
-		}
-		changed = true;
-	}
-	if (was.attachments != features.attachments) {
-		if (!features.attachments) {
-			delete base::take(_attachToggle);
-		} else {
-			_attachToggle = Ui::CreateChild<Ui::IconButton>(
-				_wrap.get(),
-				_st.attach);
-			updateControlsVisibility();
-		}
-		updateAttachBotsMenu();
-		changed = true;
-	}
-	if (was.emojiOnlyPanel != features.emojiOnlyPanel) {
-		initFieldAutocomplete();
-	}
-	if (changed) {
-		updateControlsGeometry(_wrap->size());
-	}
-}
+// LoogriGram: updateFeatures() was here (see the header). It added or took
+// away the like and attach buttons and the autocomplete when the story
+// viewer moved between a story and a live video stream.
 
 void ComposeControls::setCurrentDialogsEntryState(
 		Dialogs::EntryState state) {
@@ -1523,81 +1488,10 @@ const HistoryItemsList &ComposeControls::forwardItems() const {
 	return _header->forwardItems();
 }
 
-void ComposeControls::setupCommentsShownNewDot() {
-	if (_commentsShownNewDot) {
-		return;
-	}
-	_commentsShownNewDot = Ui::CreateChild<Ui::RpWidget>(
-		_commentsShown);
-	_commentsShownNewDot->setAttribute(Qt::WA_TransparentForMouseEvents);
-
-	const auto size = _st.commentsUnreadSize;
-	const auto add = _st.commentsUnreadMargin;
-	const auto full = size + 2 * add;
-	_commentsShownNewDot->setGeometry(
-		QRect(_st.commentsUnreadPosition, QSize(full, full)));
-	_commentsShownNewDot->show();
-	_commentsShownNewDot->paintRequest() | rpl::on_next([=] {
-		auto p = QPainter(_commentsShownNewDot);
-		auto hq = PainterHighQualityEnabler(p);
-
-		p.setPen(Qt::NoPen);
-		p.setBrush(st::groupCallMembersBg);
-		p.drawEllipse(_commentsShownNewDot->rect());
-		p.setBrush(st::attentionButtonFg);
-		p.drawEllipse(add, add, size, size);
-	}, _commentsShownNewDot->lifetime());
-}
-
-void ComposeControls::setToggleCommentsButton(
-		rpl::producer<ToggleCommentsState> state) {
-	if (!state) {
-		delete base::take(_commentsShown);
-	} else {
-		_commentsShown = Ui::CreateChild<Ui::IconButton>(
-			_wrap.get(),
-			_st.commentsShow);
-		_commentsShown->setClickedCallback([=] {
-			_commentsShownToggles.fire({});
-		});
-		updateControlsParents();
-		_commentsShownHidden.value(
-		) | rpl::on_next([=](bool hidden) {
-			if (_commentsShown->isHidden() != hidden) {
-				if (hidden) {
-					_commentsShown->hide();
-				} else {
-					_commentsShown->show();
-					updateControlsGeometry(_wrap->size());
-				}
-			}
-		}, _commentsShown->lifetime());
-		std::move(
-			state
-		) | rpl::on_next([=](ToggleCommentsState value) {
-			if (value == ToggleCommentsState::Empty) {
-				_commentsShownHidden = true;
-				return;
-			}
-			_commentsShownHidden = false;
-			const auto icon = (value == ToggleCommentsState::Shown)
-				? &_st.commentsShown
-				: nullptr;
-			_commentsShown->setIconOverride(icon, icon);
-			if (value == ToggleCommentsState::WithNew) {
-				setupCommentsShownNewDot();
-			} else {
-				delete base::take(_commentsShownNewDot);
-			}
-		}, _commentsShown->lifetime());
-	}
-	updateControlsVisibility();
-	updateControlsGeometry(_wrap->size());
-}
-
-rpl::producer<> ComposeControls::commentsShownToggles() const {
-	return _commentsShownToggles.events();
-}
+// LoogriGram: setupCommentsShownNewDot(), setToggleCommentsButton() and
+// commentsShownToggles() were here (see the header): a button at the
+// field's left that showed or hid the live video stream's comments, with
+// a red dot while new ones were hidden.
 
 // LoogriGram: a star counter button sent paid reactions during a live
 // stream, with a flying badge for each one and a box for buying more.
@@ -2029,7 +1923,7 @@ void ComposeControls::init() {
 	) | rpl::on_next([=](const auto &id) {
 		unregisterDraftSources();
 		updateSendButtonType();
-		if (_history && updateSendAsButton(nullptr)) {
+		if (_history && updateSendAsButton()) {
 			updateControlsVisibility();
 			updateControlsGeometry(_wrap->size());
 			orderControls();
@@ -2367,7 +2261,8 @@ void ComposeControls::updateSubmitSettings() {
 
 void ComposeControls::initFieldAutocomplete() {
 	_autocomplete = nullptr;
-	if (!_history || _features.emojiOnlyPanel) {
+	// LoogriGram: no emojiOnlyPanel to go without it (compose_features.h).
+	if (!_history) {
 		return;
 	}
 	ChatHelpers::InitFieldAutocomplete(_autocomplete, {
@@ -3053,33 +2948,26 @@ void ComposeControls::setupSendMenu(
 		&_st.tabbed.icons);
 }
 
-void ComposeControls::initSendAsButton(
-		not_null<PeerData*> peer,
-		std::shared_ptr<Data::GroupCall> videoStream) {
+void ComposeControls::initSendAsButton(not_null<PeerData*> peer) {
 	using namespace rpl::mappers;
-	using namespace Main;
 
 	// SendAsPeers::shouldChoose checks Data::CanSendAnything(PeerData*).
-	const auto key = SendAsKey{
-		peer,
-		videoStream ? SendAsType::VideoStream : SendAsType::Message,
-	};
+	// LoogriGram: the lists are keyed by the chat alone, and a live video
+	// stream no longer counts as always able to send (send_as_peers.h).
 	rpl::combine(
-		rpl::single(key) | rpl::then(
-			session().sendAsPeers().updated() | rpl::filter(_1 == key)
+		rpl::single(peer) | rpl::then(
+			session().sendAsPeers().updated() | rpl::filter(_1 == peer)
 		),
-		(videoStream
-			? rpl::single(true)
-			: Data::CanSendAnythingValue(key.peer, false))
+		Data::CanSendAnythingValue(peer, false)
 	) | rpl::skip(1) | rpl::on_next([=] {
-		if (updateSendAsButton(videoStream)) {
+		if (updateSendAsButton()) {
 			updateControlsVisibility();
 			updateControlsGeometry(_wrap->size());
 			orderControls();
 		}
 	}, _historyLifetime);
 
-	updateSendAsButton(videoStream);
+	updateSendAsButton();
 }
 
 void ComposeControls::cancelInlineBot() {
@@ -3281,7 +3169,7 @@ void ComposeControls::initWriteRestriction() {
 		}
 	};
 	rescue(_like);
-	rescue(_commentsShown);
+	// LoogriGram: no comments button to rescue (see the header).
 	if (!_history) {
 		const auto was = base::take(_writeRestricted);
 		updateWrappingVisibility();
@@ -3672,16 +3560,13 @@ void ComposeControls::finishAnimating() {
 }
 
 void ComposeControls::updateControlsGeometry(QSize size) {
-	// (_commentsShown) (_attachToggle|_replaceMedia) (_sendAs) -- _inlineResults ------ _tabbedPanel -- _fieldBarCancel
+	// (_attachToggle|_replaceMedia) (_sendAs) -- _inlineResults ------ _tabbedPanel -- _fieldBarCancel
 	// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_silent|_botCommandStart) _tabbedSelectorToggle _send
 
+	// LoogriGram: no comments button at the left to make room for (see
+	// the header).
 	const auto oldComposeHeight = composeFieldHeight();
-	const auto commentsShown = _commentsShown
-		&& !_commentsShown->isHidden();
 	const auto fieldWidth = size.width()
-		- (commentsShown
-			? (_commentsShown->width() + _st.commentsSkip)
-			: 0)
 		- ((_attachToggle || _sendAs) ? _st.padding.left() : _st.fieldLeft)
 		- (_botMenu.button
 			? (st::historyBotMenuSkip + _botMenu.button->width())
@@ -3716,12 +3601,9 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 
 	const auto buttonsTop = size.height() - _st.attach.height;
 
-	auto left = 0;
-	if (commentsShown) {
-		_commentsShown->moveToLeft(left, buttonsTop);
-		left += _commentsShown->width() + _st.commentsSkip;
-	}
-	left += (_attachToggle || _sendAs) ? _st.padding.left() : _st.fieldLeft;
+	auto left = (_attachToggle || _sendAs)
+		? _st.padding.left()
+		: _st.fieldLeft;
 	if (_botMenu.button) {
 		const auto skip = st::historyBotMenuSkip;
 		_botMenu.button->moveToLeft(left + skip, buttonsTop + skip);
@@ -3849,9 +3731,7 @@ void ComposeControls::updateControlsVisibility() {
 		_toggleSuggestPost->setVisible(
 			!_suggestPostActive && !isEditingMessage());
 	}
-	if (_commentsShown) {
-		_commentsShown->setVisible(!_commentsShownHidden.current());
-	}
+	// LoogriGram: no comments button to show or hide (see the header).
 	updateSendAsFileVisibility();
 }
 
@@ -4061,20 +3941,17 @@ void ComposeControls::updateMessagesTTLShown() {
 // contact's birthday, or when they had asked to be sent gifts. Gifts
 // are not sent from this client.
 
-bool ComposeControls::updateSendAsButton(
-		std::shared_ptr<Data::GroupCall> videoStream) {
+bool ComposeControls::updateSendAsButton() {
 	const auto peer = _history ? _history->peer.get() : nullptr;
-	const auto type = videoStream
-		? Main::SendAsType::VideoStream
-		: Main::SendAsType::Message;
+	// LoogriGram: only a chat's own list; a live video stream's list, with
+	// its own button setup, went with the stream (see the header).
 	if (!_features.sendAs
 		|| !peer
 		|| isEditingMessage()
-		|| !session().sendAsPeers().shouldChoose({ peer, type })) {
+		|| !session().sendAsPeers().shouldChoose(peer)) {
 		if (!_sendAs) {
 			return false;
 		}
-		_videoStreamAdmin = false;
 		_sendAs = nullptr;
 		return true;
 	} else if (_sendAs) {
@@ -4082,13 +3959,7 @@ bool ComposeControls::updateSendAsButton(
 	}
 	const auto &st = _st.chooseSendAs;
 	_sendAs = std::make_unique<Ui::SendAsButton>(_wrap.get(), st.button);
-	if (videoStream) {
-		Ui::SetupSendAsButton(_sendAs.get(), st, videoStream, _show);
-		_videoStreamAdmin = videoStream->creator();
-	} else {
-		Ui::SetupSendAsButton(_sendAs.get(), st, rpl::single(peer), _show);
-		_videoStreamAdmin = false;
-	}
+	Ui::SetupSendAsButton(_sendAs.get(), st, rpl::single(peer), _show);
 	return true;
 }
 
@@ -4131,13 +4002,8 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 		auto hq = PainterHighQualityEnabler(p);
 		p.setBrush(_st.bg);
 		p.setPen(Qt::NoPen);
-		const auto r = _st.radius;
-		if (_commentsShown && !_commentsShown->isHidden()) {
-			p.drawRoundedRect(_commentsShown->geometry(), r, r);
-			full.setLeft(full.left()
-				+ _commentsShown->width()
-				+ _st.commentsSkip);
-		}
+		// LoogriGram: no comments button with a background of its own
+		// to draw left of the field's (see the header).
 		p.drawRoundedRect(full, _st.radius, _st.radius);
 	} else {
 		p.fillRect(clip, _st.bg);

@@ -119,7 +119,7 @@ WelcomeMessagesWidget::WelcomeMessagesWidget(
 			.megagroupSet = false,
 			.commonTabbedPanel = false,
 			.recordMediaMessage = false,
-			.emojiOnlyPanel = false,
+			// LoogriGram: no emojiOnlyPanel to turn off (compose_features.h).
 		},
 	}))
 , _cornerButtons(

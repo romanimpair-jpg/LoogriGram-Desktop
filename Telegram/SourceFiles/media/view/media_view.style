@@ -681,17 +681,9 @@ storiesBoxInputField: InputField(defaultComposeFilesField) {
 	borderFgActive: storiesComposeBlue;
 	menu: storiesPopupMenu;
 }
-storiesChooseSendAs: ChooseSendAs(defaultChooseSendAs) {
-	button: SendAsButton(defaultSendAsButton) {
-		width: 42px;
-		height: 42px;
-	}
-	label: FlatLabel(defaultFlatLabel) {
-		minWidth: 272px;
-		textFg: storiesComposeWhiteText;
-	}
-	list: groupCallJoinAsList;
-}
+// LoogriGram: storiesChooseSendAs was here - the send-as button and box of
+// the story viewer's comment field, which offered send-as only on a live
+// video stream.
 // LoogriGram: storiesCommentSentAt was here - the date row of the group
 // call messages panel's context menu, in its deleted VideoStream mode.
 storiesComposeRadius: 21px;
@@ -727,15 +719,8 @@ storiesComposeControls: ComposeControls(defaultComposeControls) {
 	emoji: storiesAttachEmoji;
 	like: storiesLike;
 	liked: icon{};
-	commentsShow: IconButton(storiesAttach) {
-		icon: icon {{ "chat/input_comments_expand", storiesComposeGrayIcon }};
-		iconOver: icon {{ "chat/input_comments_expand", storiesComposeGrayIcon }};
-	}
-	commentsShown: icon {{ "chat/input_comments_hide", storiesComposeGrayIcon }};
-	commentsSkip: 8px;
-	commentsUnreadSize: 6px;
-	commentsUnreadMargin: 2px;
-	commentsUnreadPosition: point(24px, 8px);
+	// LoogriGram: no comments button (chat_helpers.style), and so no
+	// chat/input_comments_expand or chat/input_comments_hide icons.
 	tabbed: storiesEmojiPan;
 	tabbedHeightMin: 220px;
 	tabbedHeightMax: 480px;
@@ -841,7 +826,7 @@ storiesComposeControls: ComposeControls(defaultComposeControls) {
 		position: point(37px, 14px);
 		icon: icon{{ "emoji/premium_lock", storiesComposeGrayIcon, point(13px, 14px) }};
 	}
-	chooseSendAs: storiesChooseSendAs;
+	// LoogriGram: no chooseSendAs of its own (storiesChooseSendAs, above).
 }
 mediaviewEmojiPan: EmojiPan(storiesEmojiPan) {
 	showAnimation: PanelAnimation(emojiPanAnimation) {
