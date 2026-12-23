@@ -604,7 +604,9 @@ All deleted, not gated. Roughly in the order they were done.
   which had never been gated at all.
 - **AI compose** (~8,000 lines): rewrite, translate, tone presets, the
   article-editor pill, the caption button, the shortcut, the experimental
-  toggle, the `addstyle/` deep link, and later the article editor itself.
+  toggle, the `addstyle/` deep link's handler (the link says LoogriGram
+  can't open it since `70d01869e6`, see "Links into removed features"),
+  and later the article editor itself.
   Extracted rather than deleted, because they were not AI: the paste-as-file
   helpers (`ui/controls/compose_text_helpers.cpp`), `ComposeTooltipManager`
   (`history_view_compose_tooltip.cpp`, used by the send-as-file tooltip) and
@@ -740,7 +742,8 @@ All deleted, not gated. Roughly in the order they were done.
   number?" prompt - and since 2026-10-04 (`d062a5d77c`, `c3041e5e96`) the
   rest of Telegram's help: the pre-login settings' FAQ row and the
   `tg://settings/faq`, `/ask-question` and `/features` links, now
-  unsupported. FAQ articles in settings search stay, as on Android. The 2FA
+  unsupported (they say LoogriGram can't open them since `0fe6a8d038`).
+  FAQ articles in settings search stay, as on Android. The 2FA
   password reminder is kept — losing that password locks you out — and no
   longer waits on the phone-number prompt it used to queue behind. The
   "Add your birthday" and "Add your photo" top bar suggestions
@@ -893,6 +896,43 @@ control atlas's last slot, so `kControlsCount` is 6 in both renderers.
 Nothing visible changed: Ctrl+C and the menu's Copy copy the image as
 before. The rescaling half of the `261b57a8d1` port has nothing to act
 on. Android has no counterpart (its ML Kit went in September).
+
+**Links into removed features** (2026-12-23, the user's request, for both
+clients; Android's are in its `LinkManager`). What a link to a removed
+non-money feature can still reach, it opens; where nothing is left it
+says "LoogriGram can't open this link." (`lng_open_link_unsupported`,
+kept compiled for this). Money links keep the paid-features message
+(above).
+- Settings links to removed switches open the page they were on, through
+  the router's prefix match (first registered prefix wins): Chat
+  Settings for `appearance/stickers-and-emoji/emoji/suggest`,
+  `/suggest-by-emoji` and `/emoji/large`, Notifications for
+  `notifications/new-contacts`, your profile for `my-profile/posts` and
+  `/posts/add-album` (`b3c4aefa48`), as `.../trending` and
+  `my-profile/archived-posts` already did. Their highlight ids pointed at
+  nothing.
+- A path the router doesn't know in a section it does
+  (`Result::Unsupported`) says LoogriGram can't open it instead of
+  upstream's "This link is not supported on Desktop.": `settings/faq`,
+  `/ask-question`, `/features`, `new/contact`, and the few paths upstream
+  never opened here (`0fe6a8d038`).
+- `tg://addstyle` (AI compose styles, from `t.me/addstyle/` too),
+  `tg://contacts` with any path, and the Android app's `tg://post` (story
+  camera) and `tg://addcontact` fell to `HandleUnknown`, which asks the
+  server (`help.getDeepLinkInfo`); `ShowLinkUnsupported` answers them
+  (`70d01869e6`, `261405a1a2`). The `t.me/addstyle/` conversion stays: as
+  a username the link would resolve "addstyle".
+- An AI style link previews as the plain article the server describes,
+  without its emoji or "View style" button, as story and boost links do
+  (`0c4bcfc9f2`; `WebPageType::ComposeAiTone` and `composeToneEmojiId`
+  are gone).
+
+Left: story links (`/s/`, `/a/`, `?story=`, `?album=`) open the peer;
+`data/storage/clear-cache` still has its button; `internal:common_groups/`
+lost its only generator with the new-user card but still opens a list that
+exists, and server text links can carry it; a Mini App's
+`web_app_share_to_story` keeps upstream's popup, which suggests Telegram's
+mobile apps.
 
 ### Paid messages
 
