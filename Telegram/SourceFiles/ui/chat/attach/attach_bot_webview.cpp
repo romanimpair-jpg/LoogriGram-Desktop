@@ -2190,9 +2190,11 @@ void Panel::openPopup(const QJsonObject &args) {
 }
 
 void Panel::openScanQrPopup(const QJsonObject &args) {
+	// LoogriGram: upstream's text sent people to Telegram's mobile apps;
+	// ours points at LoogriGram on the phone (2026-12-23).
 	showPopup({
 		.parent = webviewWindowForPopup(),
-		.text = tr::lng_bot_no_scan_qr(tr::now),
+		.text = LoogriGram::Lang::ScanQrUnsupported(),
 		.buttons = { {
 			.id = "ok",
 			.text = tr::lng_box_ok(tr::now),

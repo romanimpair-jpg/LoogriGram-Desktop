@@ -67,6 +67,10 @@ constexpr auto kMapLocationNotFound = Entry{
 constexpr auto kPaidFeatureUnsupported = Entry{
 	.en = "LoogriGram doesn't support Telegram's paid features.",
 };
+constexpr auto kScanQrUnsupported = Entry{
+	.en = "LoogriGram can't scan QR codes for bots on desktop. Use LoogriGram "
+		"on your phone instead.",
+};
 constexpr auto kStoriesUnsupported = Entry{
 	.en = "LoogriGram doesn't support stories.",
 };
@@ -218,6 +222,10 @@ QString PaidFeatureUnsupported() {
 
 QString StoriesUnsupported() {
 	return Pick(kStoriesUnsupported, ::Lang::GetInstance().id());
+}
+
+QString ScanQrUnsupported() {
+	return Pick(kScanQrUnsupported, ::Lang::GetInstance().id());
 }
 
 QString LoginCodeFee() {

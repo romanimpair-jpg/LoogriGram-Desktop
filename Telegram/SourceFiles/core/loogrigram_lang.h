@@ -88,6 +88,9 @@ namespace LoogriGram::Lang {
 [[nodiscard]] QString PaidFeatureUnsupported();
 // What a Mini App's "share to story" answers, stories being gone here.
 [[nodiscard]] QString StoriesUnsupported();
+// What a Mini App's QR code scan answers: upstream's text sent people to
+// Telegram's mobile apps; LoogriGram's Android app scans them.
+[[nodiscard]] QString ScanQrUnsupported();
 // What the login pages say when Telegram sends this number a login code
 // only for a fee (auth.sentCodePaymentRequired), as Android says it.
 [[nodiscard]] QString LoginCodeFee();
