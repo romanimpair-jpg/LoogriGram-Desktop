@@ -434,9 +434,10 @@ void CheckForUpdatesNow() {
 		Ui::Toast::Show({ .text = { u"Already looking for an update."_q } });
 		return;
 	case UpdateState::Ready:
-		Ui::Toast::Show({
-			.text = { u"An update is installed and waiting for a restart."_q },
-		});
+		// The new build is already in place, so all that is left of updating
+		// is the restart. The row restarted on its own click and every other
+		// "Update" button comes here now, so this is where it happens.
+		Core::RestartAfterUpdate();
 		return;
 	case UpdateState::None:
 		break;

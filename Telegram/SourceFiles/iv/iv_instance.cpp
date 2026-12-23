@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
 #include "core/shortcuts.h"
+#include "core/update_checker.h"
 #include "core/click_handler_types.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
@@ -274,6 +275,13 @@ void JoinRichMessageChannel(
 			return false;
 		}
 		activation.channel->join(button);
+		return true;
+	case Markdown::MediaActivationKind::UnsupportedBlock:
+		// LoogriGram: the Update button on a part of a message this version
+		// can't show starts our updater here too, as it does in the chat
+		// (the user, 2026-12-23). Upstream had no case for it in this
+		// window, so the button did nothing.
+		Core::UpdateApplication();
 		return true;
 	}
 	return false;
@@ -576,6 +584,13 @@ bool Shown::activateMarkdownMedia(
 			return false;
 		}
 		activation.channel->join(button);
+		return true;
+	case Markdown::MediaActivationKind::UnsupportedBlock:
+		// LoogriGram: the Update button on a part of a page this version
+		// can't show starts our updater, as it does in the chat (the user,
+		// 2026-12-23). Upstream had no case for it in Instant View, so the
+		// button did nothing.
+		Core::UpdateApplication();
 		return true;
 	}
 	return false;

@@ -38,12 +38,15 @@ struct UpdateProgress final {
 // the account. Called once per launch; further calls are ignored.
 void StartUpdateCheck();
 
-// Same check, on demand, from the main menu. Ignores the once-per-launch
-// guard and the start delay, and reports the outcome even when it is "nothing
-// to do" - a button that answers nothing looks broken.
+// Same check, on demand: the main menu row, and through
+// Core::UpdateApplication every other "Update" button in the app. Ignores the
+// once-per-launch guard and the start delay, and reports the outcome even when
+// it is "nothing to do" - a button that answers nothing looks broken.
 //
 // Ignored while a check or a download is already running, so leaning on the
 // button cannot start a second 220MB download over the top of the first.
+// Once a build is Ready there is nothing left to look for, and this restarts
+// into it, as the row - which then reads "Restart to Update" - offers.
 void CheckForUpdatesNow();
 
 // Both start with the current value, so a main menu built midway through a

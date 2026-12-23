@@ -16,24 +16,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/localstorage.h"
 #include "core/application.h"
 #include "core/changelogs.h"
-#include "core/click_handler_types.h"
+#include "core/loogrigram_update.h"
 #include "core/update_channel.h"
 #include "core/update_keys.h"
 #include "core/update_verify.h"
 #include "core/version.h"
 #include "data/data_channel.h"
 #include "data/data_session.h"
-#include "mainwindow.h"
 #include "main/main_account.h"
 #include "main/main_session.h"
 #include "main/main_domain.h"
-#include "info/info_memento.h"
-#include "info/info_controller.h"
-#include "window/window_controller.h"
-#include "window/window_session_controller.h"
-#include "settings/sections/settings_advanced.h"
-#include "settings/settings_intro.h"
-#include "ui/layers/box_content.h"
 
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
@@ -2087,39 +2079,16 @@ bool checkReadyUpdate() {
 	return true;
 }
 
+// LoogriGram: every "Update" button in the app comes here - on a message or a
+// part of one this version can't show, in the box for a link the server says
+// needs a newer app, and in the login, Passport and cloud password boxes for
+// an app that is out of date - and does what the main menu's Check for
+// Updates row does: our updater looks for a newer build in our own releases
+// and says what it found, or restarts into one it has already installed.
+// Telegram's updater isn't built here, so this opened desktop.telegram.org,
+// Telegram's download page (the user, 2026-12-23).
 void UpdateApplication() {
-	if (UpdaterDisabled()) {
-		const auto url = [&] {
-			if (KSandbox::isFlatpak()) {
-				return "https://flathub.org/apps/details/org.telegram.desktop";
-			} else if (KSandbox::isSnap()) {
-				return "https://snapcraft.io/telegram-desktop";
-			}
-			return "https://desktop.telegram.org";
-		}();
-		UrlClickHandler::Open(url);
-	} else {
-		cSetAutoUpdate(true);
-		const auto window = Core::IsAppLaunched()
-			? Core::App().activePrimaryWindow()
-			: nullptr;
-		if (window) {
-			if (const auto controller = window->sessionController()) {
-				controller->showSection(
-					std::make_shared<Info::Memento>(
-						Info::Settings::Tag{ controller->session().user() },
-						::Settings::AdvancedId()),
-					Window::SectionShow());
-			} else {
-				window->widget()->showSpecialLayer(
-					Box<::Settings::LayerWidget>(window),
-					anim::type::normal);
-			}
-			window->widget()->showFromTray();
-		}
-		cSetLastUpdateCheck(0);
-		Core::UpdateChecker().start();
-	}
+	Core::LoogriGram::CheckForUpdatesNow();
 }
 
 QString countAlphaVersionSignature(uint64 version) { // duplicated in packer.cpp

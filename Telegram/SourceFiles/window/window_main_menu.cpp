@@ -808,19 +808,11 @@ void MainMenu::setupMenu() {
 	SetupUpdateRing(updates);
 
 	// Once a build is downloaded and swapped in there is nothing left to
-	// check for, so the row offers the restart instead.
-	const auto updateState = updates->lifetime().make_state<
-		Core::LoogriGram::UpdateState>();
-	Core::LoogriGram::UpdateStateValue(
-	) | rpl::on_next([=](Core::LoogriGram::UpdateState state) {
-		*updateState = state;
-	}, updates->lifetime());
-	updates->setClickedCallback([=] {
-		if (*updateState == Core::LoogriGram::UpdateState::Ready) {
-			Core::RestartAfterUpdate();
-		} else {
-			Core::LoogriGram::CheckForUpdatesNow();
-		}
+	// check for, so the row offers the restart instead. CheckForUpdatesNow
+	// does that itself, for every other "Update" button in the app as well
+	// as this row.
+	updates->setClickedCallback([] {
+		Core::LoogriGram::CheckForUpdatesNow();
 	});
 
 	_nightThemeToggle = addAction(
