@@ -94,6 +94,26 @@ bool ShowPaidFeatureUnsupported(
 	return true;
 }
 
+// LoogriGram: a link to a removed feature with nothing left to open - an AI
+// compose style (tg://addstyle, from t.me/addstyle/...) or the contact list
+// (tg://contacts, with /search, /sort and /new) - says "LoogriGram can't
+// open this link." in a toast. Their handlers went with AI compose and with
+// contacts, so they asked the server about an unknown link
+// (help.getDeepLinkInfo) and showed whatever it answered (the user,
+// 2026-12-23).
+bool ShowLinkUnsupported(
+		Window::SessionController *controller,
+		const Match &,
+		const QVariant &) {
+	const auto text = tr::lng_open_link_unsupported(tr::now);
+	if (controller) {
+		controller->showToast(text);
+	} else {
+		Ui::Toast::Show(text);
+	}
+	return true;
+}
+
 class PersonalChannelController final : public PeerListController {
 public:
 	explicit PersonalChannelController(
@@ -1504,6 +1524,12 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 			"/?(\\?.*)?(#|$)"_q,
 			ShowPaidFeatureUnsupported,
 		},
+		// LoogriGram: an AI compose style's link and the contact list's,
+		// with any path, query or none (the user, 2026-12-23).
+		{
+			u"^(addstyle|contacts)([/\\?#].*)?$"_q,
+			ShowLinkUnsupported,
+		},
 		{
 			u"^test_chat_theme/?\\?(.+)(#|$)"_q,
 			ResolveTestChatTheme,
@@ -1626,6 +1652,9 @@ QString TryConvertUrlToLocal(QString url) {
 			return u"tg://"_q + stickerSetMatch->captured(1) + "?set=" + url_encode(stickerSetMatch->captured(2));
 		} else if (const auto themeMatch = regex_match(u"^addtheme/([a-zA-Z0-9\\.\\_]+)(\\?|$)"_q, query, matchOptions)) {
 			return u"tg://addtheme?slug="_q + url_encode(themeMatch->captured(1));
+		// LoogriGram: an AI compose style's link stays a tg://addstyle one,
+		// which says LoogriGram can't open it; as a username it would resolve
+		// "addstyle" (the user, 2026-12-23).
 		} else if (const auto addStyleMatch = regex_match(u"^addstyle/([a-zA-Z0-9\\.\\_]+)(\\?|$)"_q, query, matchOptions)) {
 			return u"tg://addstyle?slug="_q + url_encode(addStyleMatch->captured(1));
 		} else if (const auto languageMatch = regex_match(u"^setlanguage/([a-zA-Z0-9\\.\\_\\-]+)(\\?|$)"_q, query, matchOptions)) {
