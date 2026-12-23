@@ -78,7 +78,9 @@ the rest of that live video stream, to the end of its chain: the
 compose controls' stream support (`4fb98f029c`, lib_ui `25dbe89d`), the
 `VideoStream` group call origin (`2da0c3b0d0`), lib_ui's
 `CustomEmojiTextBadge` (`5d044fb8ba`, lib_ui `63f691b6`) and a stale
-style include (`39e58b3155`) - see "Removed": Stories.
+style include (`39e58b3155`), and after it the story viewer's like
+button beside the field (`5c2e4c5a9b`, 2026-12-24) - see "Removed":
+Stories.
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -808,10 +810,25 @@ All deleted, not gated. Roughly in the order they were done.
   (conferences), RTMP's single-source volume, the chat send-as button,
   `storiesComposeControls` (the group call message field draws with
   it) and the schema's stream types (`messageMediaVideoStream` parses
-  to nothing). Dead too but the story viewer's, not the stream's, and
-  not taken: the compose controls' likes button
-  (`ComposeFeatures::likes`, which nothing sets, `likeToggled()`,
-  `likeAnimationTarget()`, `SetHistoryArgs::liked`).
+  to nothing). The story viewer's like button beside the field, which
+  that pass found dead, followed on 2026-12-24 (`5c2e4c5a9b`), to the
+  end of its chain: `ComposeFeatures::likes` (nothing set it),
+  `SetHistoryArgs::liked`, `likeToggled()`, `likeAnimationTarget()`,
+  `initLikeButton()`, `updateLikeShown()`, `updateControlsParents()`
+  (it moved the button into the write restriction's bar where only
+  Premium users may reply) with that bar's rescue and resize handler
+  for it, its room beside the Premium-required notice (0 wide in the
+  only style in use), the style's `like` and `liked`, `storiesLike` and
+  the `chat/input_like` icons. **Nothing serving the story like is
+  left.** What stays is live: `hasSendableContent()` (the record and
+  bot command buttons read it), lib_ui's `IconButton::setIconOverride()`
+  and the Premium-required notice. Dead too, the viewer's reply area's,
+  and not taken: the compose controls' `focusedValue()`,
+  `tabbedPanelShownValue()`, `recordingActiveValue()`,
+  `fieldMenuShownValue()` and `isRecordingPressed()`, which nothing
+  outside them calls, and the descriptor's `panelsParent`,
+  `panelsLevel`, `voiceCustomCancelText` and `voiceLockFromBottom`,
+  which no caller sets.
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
