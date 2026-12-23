@@ -19,7 +19,9 @@ enum Flag : uint32 {
 	kChatBackground = (1U << 6),
 	kChatSpoiler = (1U << 7),
 	kCalls = (1U << 8),
-	kEmojiStatus = (1U << 9),
+	// LoogriGram: (1U << 9) was kEmojiStatus, the animated emoji statuses,
+	// which nothing draws here (the user's clean-up, 2026-12-23). The bit
+	// stays unused, so settings saved with it read as before.
 	kChatEffects = (1U << 10),
 
 	kAll = (1U << 11) - 1,
