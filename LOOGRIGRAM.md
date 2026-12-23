@@ -714,7 +714,9 @@ All deleted, not gated. Roughly in the order they were done.
   previews are plain articles. The story message-id range in `data_msg_id.h`
   is kept as a gap so the special ids after it keep their values. Saved export
   settings drop the old Stories bit (0x800) on read, or `validate()` would
-  reset them.
+  reset them. A Mini App's share to story says "LoogriGram doesn't support
+  stories." (`StoriesUnsupported`) in a toast over the app, not upstream's
+  popup pointing to Telegram's mobile apps (`eeddd295cf`, 2026-12-23).
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
@@ -930,9 +932,7 @@ kept compiled for this). Money links keep the paid-features message
 Left: story links (`/s/`, `/a/`, `?story=`, `?album=`) open the peer;
 `data/storage/clear-cache` still has its button; `internal:common_groups/`
 lost its only generator with the new-user card but still opens a list that
-exists, and server text links can carry it; a Mini App's
-`web_app_share_to_story` keeps upstream's popup, which suggests Telegram's
-mobile apps.
+exists, and server text links can carry it.
 
 ### Paid messages
 
@@ -1101,6 +1101,19 @@ size can be unknown until the redirect resolves, so the label drops the
 percentage rather than claiming 0%. It reads **our** GitHub releases, never
 Telegram, with an anonymous GET that carries nothing about the account.
 
+- **Every "Update" button runs it** (the user's decision for both clients,
+  2026-12-23; `2ba51e794e`). `Core::UpdateApplication()`, behind the Update
+  buttons of messages and parts of messages this version can't show, the
+  box for a link the server marks `update_app`, and the login, Passport and
+  cloud password "out of date" boxes, opened desktop.telegram.org. It now
+  calls `CheckForUpdatesNow()`, which took over the row's Ready branch, so
+  any of them restarts into a build already installed. Instant View's
+  unsupported-part button, which upstream never handled, goes there too;
+  its toasts land in the main window, not over Instant View. Telegram's own
+  update UI (the chat list's and intro's Update bars, the Advanced section)
+  sits behind `!UpdaterDisabled()` and never shows, nor does the crash
+  window's "get the latest official version", crash reports being compiled
+  out.
 - **Releases, not artifacts.** Downloading an Actions artifact needs an
   authenticated token even on a public repo. Release assets are a plain
   anonymous HTTPS GET. CI publishes one on every `mode=build` +
