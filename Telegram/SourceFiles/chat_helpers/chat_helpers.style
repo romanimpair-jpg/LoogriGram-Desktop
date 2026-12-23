@@ -255,8 +255,9 @@ ComposeControls {
 	send: SendButton;
 	attach: IconButton;
 	emoji: EmojiButton;
-	like: IconButton;
-	liked: icon;
+	// LoogriGram: no like or liked - the story viewer's like button beside
+	// the field is deleted, and with it media_view.style's storiesLike and
+	// the chat/input_like icon.
 	// LoogriGram: no commentsShow, commentsShown, commentsSkip or
 	// commentsUnread* - the compose controls' comments button was the live
 	// video stream's and is deleted.

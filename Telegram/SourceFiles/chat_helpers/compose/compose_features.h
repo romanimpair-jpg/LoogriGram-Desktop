@@ -10,7 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace ChatHelpers {
 
 struct ComposeFeatures {
-	bool likes : 1 = false;
+	// LoogriGram: no likes. It made the story viewer's like button beside
+	// the field, and nothing has set it since the viewer went.
 	bool sendAs : 1 = true;
 	bool ttlInfo : 1 = true;
 	bool attachments : 1 = true;

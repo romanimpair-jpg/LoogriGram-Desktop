@@ -478,10 +478,8 @@ storiesAttach: IconButton(historyAttach) {
 	rippleAreaPosition: point(1px, 1px);
 	ripple: storiesComposeRippleLight;
 }
-storiesLike: IconButton(storiesAttach) {
-	icon: icon {{ "chat/input_like", storiesComposeGrayIcon }};
-	iconOver: icon {{ "chat/input_like", storiesComposeGrayIcon }};
-}
+// LoogriGram: storiesLike was here - the story viewer's like button beside
+// the field (chat_helpers.style), the last user of chat/input_like.
 storiesRemoveSet: IconButton(stickerPanRemoveSet) {
 	icon: icon {{ "simple_close", storiesComposeGrayIcon }};
 	iconOver: icon {{ "simple_close", storiesComposeGrayIcon }};
@@ -717,8 +715,8 @@ storiesComposeControls: ComposeControls(defaultComposeControls) {
 	}
 	attach: storiesAttach;
 	emoji: storiesAttachEmoji;
-	like: storiesLike;
-	liked: icon{};
+	// LoogriGram: no like button (chat_helpers.style), and so no like or
+	// liked here.
 	// LoogriGram: no comments button (chat_helpers.style), and so no
 	// chat/input_comments_expand or chat/input_comments_hide icons.
 	tabbed: storiesEmojiPan;

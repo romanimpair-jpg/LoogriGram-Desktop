@@ -87,7 +87,8 @@ struct SetHistoryArgs {
 	Fn<Api::SendAction()> sendActionFactory;
 	rpl::producer<int> slowmodeSecondsLeft;
 	rpl::producer<bool> sendDisabledBySlowmode;
-	rpl::producer<bool> liked;
+	// LoogriGram: no liked. It said whether the story on screen was liked,
+	// for the story viewer's like button beside the field (deleted).
 	rpl::producer<WriteRestriction> writeRestriction;
 	rpl::producer<bool> canSendTexts;
 };

@@ -205,7 +205,10 @@ public:
 	[[nodiscard]] rpl::producer<InlineChosen> inlineResultChosen() const;
 	[[nodiscard]] rpl::producer<SendActionUpdate> sendActionUpdates() const;
 	[[nodiscard]] rpl::producer<not_null<QEvent*>> viewportEvents() const;
-	[[nodiscard]] rpl::producer<> likeToggled() const;
+	// LoogriGram: likeToggled() and likeAnimationTarget() are deleted, with
+	// the like button beside the field that they served. It was the story
+	// viewer's (ComposeFeatures::likes, which nothing set since the viewer
+	// went): a press liked the story, and a reaction flew to it.
 	[[nodiscard]] auto scrollKeyEvents() const
 	-> rpl::producer<not_null<QKeyEvent*>>;
 	[[nodiscard]] auto editLastMessageRequests() const
@@ -282,7 +285,7 @@ public:
 	[[nodiscard]] rpl::producer<bool> recordingActiveValue() const;
 	[[nodiscard]] rpl::producer<bool> hasSendTextValue() const;
 	[[nodiscard]] rpl::producer<bool> fieldMenuShownValue() const;
-	[[nodiscard]] Ui::RpWidget *likeAnimationTarget() const;
+	// LoogriGram: no likeAnimationTarget() (see likeToggled() above).
 	[[nodiscard]] int fieldCharacterCount() const;
 
 	[[nodiscard]] TextWithEntities prepareTextForEditMsg() const;
@@ -331,8 +334,11 @@ private:
 	void initWriteRestriction();
 	void initVoiceRecordBar();
 	void initKeyHandler();
-	void initLikeButton();
-	void updateControlsParents();
+	// LoogriGram: initLikeButton() went with the like button (see
+	// likeToggled() above), and updateControlsParents() with it. It moved
+	// that button into the write restriction's bar, so a story could be
+	// liked where only Premium users may reply (once also the live stream's
+	// comments and stars buttons, deleted before). Nothing else went there.
 	void updateSubmitSettings();
 	void updateSendButtonType();
 	void updateMessagesTTLShown();
@@ -387,7 +393,7 @@ private:
 	[[nodiscard]] bool showStopButton() const;
 	bool updateBotCommandShown();
 	bool refreshBotMenuButton();
-	bool updateLikeShown();
+	// LoogriGram: no updateLikeShown() (see likeToggled() above).
 	[[nodiscard]] bool hasVisibleSendText() const;
 	[[nodiscard]] bool hasSendableContent() const;
 	[[nodiscard]] bool hideExtraButtons() const;
@@ -458,7 +464,7 @@ private:
 	Fn<Api::SendAction()> _sendActionFactory;
 	rpl::variable<int> _slowmodeSecondsLeft;
 	rpl::variable<bool> _sendDisabledBySlowmode;
-	rpl::variable<bool> _liked;
+	// LoogriGram: no _liked (SetHistoryArgs::liked, deleted).
 	rpl::variable<Controls::WriteRestriction> _writeRestriction;
 	rpl::variable<bool> _canSendTexts = true;
 	rpl::variable<bool> _hidden;
@@ -472,7 +478,7 @@ private:
 
 	const std::shared_ptr<Ui::SendButton> _send;
 	Ui::IconButton * const _sendAsFile = nullptr;
-	Ui::IconButton *_like = nullptr;
+	// LoogriGram: no _like (see likeToggled() above).
 	// LoogriGram: _commentsShown, _commentsShownHidden and
 	// _commentsShownNewDot went with setToggleCommentsButton().
 	Ui::IconButton *_attachToggle = nullptr;
@@ -532,7 +538,7 @@ private:
 	rpl::event_stream<std::optional<bool>> _attachRequests;
 	Fn<void(std::shared_ptr<Ui::PreparedBundle>, Api::SendOptions)> _sendAsFileConfirmed;
 	Fn<SendFilesComposerReply()> _sendAsFileReplyTo;
-	rpl::event_stream<> _likeToggled;
+	// LoogriGram: no _likeToggled (see likeToggled() above).
 	rpl::event_stream<ReplyNextRequest> _replyNextRequests;
 	rpl::event_stream<> _replyCancelled;
 	rpl::event_stream<> _focusRequests;
@@ -559,7 +565,7 @@ private:
 	mtpRequestId _inlineBotResolveRequestId = 0;
 	bool _isInlineBot = false;
 	bool _botCommandShown = false;
-	bool _likeShown = false;
+	// LoogriGram: no _likeShown (see likeToggled() above).
 	Webrtc::RecordAvailability _recordAvailability = {};
 
 	FullMsgId _editingId;

@@ -1093,9 +1093,7 @@ ComposeControls::ComposeControls(
 		_wrap.get(),
 		st::historySendAsFileButton)
 	: nullptr)
-, _like(_features.likes
-	? Ui::CreateChild<Ui::IconButton>(_wrap.get(), _st.like)
-	: nullptr)
+// LoogriGram: no _like, the story viewer's like button (see the header).
 , _attachToggle(_features.attachments
 	? Ui::CreateChild<Ui::IconButton>(_wrap.get(), _st.attach)
 	: nullptr)
@@ -1320,7 +1318,7 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 		| rpl::then(std::move(args.slowmodeSecondsLeft));
 	_sendDisabledBySlowmode = rpl::single(false)
 		| rpl::then(std::move(args.sendDisabledBySlowmode));
-	_liked = args.liked ? std::move(args.liked) : rpl::single(false);
+	// LoogriGram: no args.liked to take (see the header).
 	_writeRestriction = rpl::single(Controls::WriteRestriction())
 		| rpl::then(std::move(args.writeRestriction));
 	_canSendTexts = args.canSendTexts
@@ -1345,7 +1343,7 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 	initForwardProcess();
 	updateBotCommandShown();
 	refreshBotMenuButton();
-	updateLikeShown();
+	// LoogriGram: no like button to show or hide (see the header).
 	updateMessagesTTLShown();
 	updateControlsGeometry(_wrap->size());
 	updateControlsVisibility();
@@ -1377,41 +1375,12 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 	// a live video stream's comment field was switched to NoNewlines here.
 }
 
-void ComposeControls::initLikeButton() {
-	if (_like) {
-		_like->setClickedCallback([=] { _likeToggled.fire({}); });
-		_liked.value(
-		) | rpl::on_next([=](bool liked) {
-			const auto icon = liked ? &_st.liked : nullptr;
-			_like->setIconOverride(icon, icon);
-		}, _like->lifetime());
-	}
-}
+// LoogriGram: initLikeButton() was here (see the header).
 
 // LoogriGram: a button beside the field set a price in stars for your
 // live stream comment. Deleted with the rest of paying to be seen.
 
-void ComposeControls::updateControlsParents() {
-	const auto toggle = [&](auto &&control, bool inRestriction) {
-		if (!control) {
-			return;
-		}
-		const auto hidden = control->isHidden();
-		if (_writeRestricted && inRestriction) {
-			control->setParent(_writeRestricted.get());
-		} else {
-			control->setParent(_wrap.get());
-		}
-		if (!hidden) {
-			control->show();
-			updateControlsGeometry(_wrap->size());
-		}
-	};
-	using Type = Controls::WriteRestrictionType;
-	const auto &restriction = _writeRestriction.current();
-	toggle(_like, restriction.type == Type::PremiumRequired);
-	// LoogriGram: no comments button to move (see the header).
-}
+// LoogriGram: updateControlsParents() was here (see the header).
 
 // LoogriGram: updateFeatures() was here (see the header). It added or took
 // away the like and attach buttons and the autocomplete when the story
@@ -1903,7 +1872,7 @@ void ComposeControls::init() {
 		_botCommandStart->setClickedCallback([=] { setText({ "/" }); });
 	}
 
-	initLikeButton();
+	// LoogriGram: no like button to set up (see the header).
 
 	_wrap->sizeValue(
 	) | rpl::on_next([=](QSize size) {
@@ -2407,7 +2376,7 @@ void ComposeControls::fieldChanged() {
 	_hasSendText = _field->isVisible() && HasSendText(_field);
 	const auto commandShown = updateBotCommandShown();
 	const auto menuRefreshed = refreshBotMenuButton();
-	const auto likeShown = updateLikeShown();
+	// LoogriGram: no like button to show or hide (see the header).
 	_fieldCharsCountManager.setCount(Ui::ComputeFieldCharacterCount(_field));
 	// Must repeat the rule from updateControlsVisibility().
 	const auto hideExtra = hideExtraButtons()
@@ -2415,7 +2384,6 @@ void ComposeControls::fieldChanged() {
 		|| textExceedsMaxSize();
 	const auto refreshControls = commandShown
 		|| menuRefreshed
-		|| likeShown
 		|| (silentVisible != (_silent && !hideExtra))
 		|| (scheduledVisible != (_scheduled && !hideExtra))
 		|| (ttlVisible != (_ttlInfo && !hideExtra));
@@ -2600,7 +2568,7 @@ void ComposeControls::updateFieldVisibility() {
 	_field->setVisible(!disabled && !_recording.current());
 	_hasSendText = hasVisibleSendText();
 	updateBotCommandShown();
-	updateLikeShown();
+	// LoogriGram: no like button to show or hide (see the header).
 }
 
 void ComposeControls::writeDrafts() {
@@ -3046,8 +3014,10 @@ void SetupRestrictionView(
 		} else if (!state->label) {
 			return;
 		} else if (state->button) {
+			// LoogriGram: no room kept at the right for the story viewer's
+			// like button (see the header). It was 0 wide in
+			// defaultComposeControls, which every ComposeControls now uses.
 			const auto available = widget->width()
-				- st->like.width
 				- st::historySendRight
 				- state->unlock->width()
 				- st->premiumRequired.buttonSkip
@@ -3165,14 +3135,9 @@ void SetupRestrictionView(
 }
 
 void ComposeControls::initWriteRestriction() {
-	const auto rescue = [&](QWidget *control) {
-		// Fix a crash because of control destruction with its parent.
-		if (control && control->parentWidget() == _writeRestricted.get()) {
-			control->setParent(_wrap.get());
-		}
-	};
-	rescue(_like);
-	// LoogriGram: no comments button to rescue (see the header).
+	// LoogriGram: no controls to rescue from the old bar before it goes, and
+	// none to lay out again when it resizes: nothing is moved into it since
+	// updateControlsParents() went (see the header).
 	if (!_history) {
 		const auto was = base::take(_writeRestricted);
 		updateWrappingVisibility();
@@ -3181,11 +3146,6 @@ void ComposeControls::initWriteRestriction() {
 	_writeRestricted = std::make_unique<Ui::RpWidget>(_parent);
 	_writeRestricted->move(_wrap->pos());
 	_writeRestricted->resizeToWidth(_wrap->widthNoMargins());
-	_writeRestricted->sizeValue() | rpl::on_next([=] {
-		if (_like && _like->parentWidget() == _writeRestricted.get()) {
-			updateControlsGeometry(_wrap->size());
-		}
-	}, _writeRestricted->lifetime());
 	_writeRestricted->resize(
 		_writeRestricted->width(),
 		_st.send.inner.height);
@@ -3446,7 +3406,7 @@ void ComposeControls::updateWrappingVisibility() {
 		_writeRestricted->setVisible(!hidden && restricted);
 	}
 	_wrap->setVisible(!hidden && !restricted);
-	updateControlsParents();
+	// LoogriGram: no updateControlsParents() (see the header).
 	updateSendAsFileVisibility();
 	if (!hidden && !restricted) {
 		updateControlsGeometry(_wrap->size());
@@ -3581,7 +3541,7 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 		- (_tabbedSelectorToggle->isHidden()
 			? 0
 			: _tabbedSelectorToggle->width())
-		- (_likeShown ? _like->width() : 0)
+		// LoogriGram: no like button to make room for (see the header).
 		- (_botCommandShown ? _botCommandStart->width() : 0)
 		- ((_silent && !_silent->isHidden()) ? _silent->width() : 0)
 		- ((_toggleSuggestPost && !_toggleSuggestPost->isHidden())
@@ -3643,17 +3603,7 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 	if (!_tabbedSelectorToggle->isHidden()) {
 		right += _tabbedSelectorToggle->width();
 	}
-	if (_like) {
-		using Type = Controls::WriteRestrictionType;
-		if (_writeRestriction.current().type == Type::PremiumRequired) {
-			_like->moveToRight(st::historySendRight, 0);
-		} else {
-			_like->moveToRight(right, buttonsTop);
-			if (_likeShown) {
-				right += _like->width();
-			}
-		}
-	}
+	// LoogriGram: no like button to place (see the header).
 	if (_botCommandStart) {
 		_botCommandStart->moveToRight(right, buttonsTop);
 		if (_botCommandShown) {
@@ -3707,9 +3657,7 @@ void ComposeControls::updateControlsVisibility() {
 	if (_silent) {
 		_silent->setVisible(!hide);
 	}
-	if (_like) {
-		_like->setVisible(_likeShown);
-	}
+	// LoogriGram: no like button to show or hide (see the header).
 	if (_ttlInfo) {
 		_ttlInfo->setVisible(!hide);
 	}
@@ -3772,14 +3720,7 @@ void ComposeControls::updateSendAsFileGeometry() {
 	}
 }
 
-bool ComposeControls::updateLikeShown() {
-	auto shown = _like && !hasSendableContent();
-	if (_likeShown != shown) {
-		_likeShown = shown;
-		return true;
-	}
-	return false;
-}
+// LoogriGram: updateLikeShown() was here (see the header).
 
 bool ComposeControls::textExceedsMaxSize() const {
 	return _history
@@ -4561,9 +4502,7 @@ rpl::producer<not_null<QEvent*>> ComposeControls::viewportEvents() const {
 	return _voiceRecordBar->lockViewportEvents();
 }
 
-rpl::producer<> ComposeControls::likeToggled() const {
-	return _likeToggled.events();
-}
+// LoogriGram: likeToggled() was here (see the header).
 
 bool ComposeControls::isRecording() const {
 	return _voiceRecordBar->isRecording();
@@ -4589,9 +4528,7 @@ rpl::producer<bool> ComposeControls::fieldMenuShownValue() const {
 	return _field->menuShownValue();
 }
 
-Ui::RpWidget *ComposeControls::likeAnimationTarget() const {
-	return _like;
-}
+// LoogriGram: likeAnimationTarget() was here (see the header).
 
 int ComposeControls::fieldCharacterCount() const {
 	return Ui::ComputeFieldCharacterCount(_field);
