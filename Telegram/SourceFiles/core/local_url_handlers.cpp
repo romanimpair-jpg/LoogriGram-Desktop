@@ -100,7 +100,10 @@ bool ShowPaidFeatureUnsupported(
 // open this link." in a toast. Their handlers went with AI compose and with
 // contacts, so they asked the server about an unknown link
 // (help.getDeepLinkInfo) and showed whatever it answered (the user,
-// 2026-12-23).
+// 2026-12-23). So do two that only Telegram's Android app opens, as
+// LoogriGram's Android app answers them: tg://post (with /video or /live),
+// its story camera, and tg://addcontact, its New Contact with a name and
+// number; here they asked the server too.
 bool ShowLinkUnsupported(
 		Window::SessionController *controller,
 		const Match &,
@@ -1524,10 +1527,11 @@ const std::vector<LocalUrlHandler> &LocalUrlHandlers() {
 			"/?(\\?.*)?(#|$)"_q,
 			ShowPaidFeatureUnsupported,
 		},
-		// LoogriGram: an AI compose style's link and the contact list's,
-		// with any path, query or none (the user, 2026-12-23).
+		// LoogriGram: an AI compose style's link, the contact list's, and
+		// the Android app's story camera and New Contact links, with any
+		// path, query or none (the user, 2026-12-23).
 		{
-			u"^(addstyle|contacts)([/\\?#].*)?$"_q,
+			u"^(addstyle|contacts|addcontact|post)([/\\?#].*)?$"_q,
 			ShowLinkUnsupported,
 		},
 		{
