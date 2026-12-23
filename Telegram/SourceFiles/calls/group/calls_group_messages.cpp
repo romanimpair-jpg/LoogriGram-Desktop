@@ -28,10 +28,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/ui_utility.h"
 
 namespace Calls::Group {
-namespace {
 
-constexpr auto kMaxShownVideoStreamMessages = 100;
-} // namespace
+// LoogriGram: kMaxShownVideoStreamMessages was here (see checkDestroying()).
 
 Messages::Messages(not_null<GroupCall*> call, not_null<MTP::Sender*> api)
 : _call(call)
@@ -81,7 +79,9 @@ void Messages::send(TextWithTags text) {
 	const auto randomId = base::RandomValue<uint64>();
 	_sendingIdByRandomId.emplace(randomId, localId);
 
-	const auto from = _call->messagesFrom();
+	// LoogriGram: sent as the join-as peer - messagesFrom() went (see
+	// calls_group_call.h).
+	const auto from = _call->joinAs();
 	const auto skip = skipMessage(prepared);
 	if (skip) {
 		_skippedIds.emplace(localId);
@@ -134,9 +134,7 @@ void Messages::send(TextWithTags text) {
 	}
 }
 
-void Messages::setApplyingInitial(bool value) {
-	_applyingInitial = value;
-}
+// LoogriGram: setApplyingInitial() was here (see the header).
 
 void Messages::received(const MTPDupdateGroupCallMessage &data) {
 	if (!ready()) {
@@ -252,7 +250,7 @@ void Messages::received(
 	if (i != end(_messages)) {
 		const auto fromId = peerFromMTP(from);
 		const auto me1 = peer->session().userPeerId();
-		const auto me2 = _call->messagesFrom()->id;
+		const auto me2 = _call->joinAs()->id; // LoogriGram: see send().
 		if (((fromId == me1) || (fromId == me2)) && !i->date) {
 			i->date = date;
 			checkDestroying(true);
@@ -310,22 +308,11 @@ void Messages::checkDestroying(bool afterChanges) {
 	auto next = TimeId();
 	const auto now = base::unixtime::now();
 	const auto initial = int(_messages.size());
-	if (_call->videoStream()) {
-		if (initial > kMaxShownVideoStreamMessages) {
-			// LoogriGram: a paid comment was held past this trim until its
-			// pin expired. Nothing is pinned, so the oldest sent messages
-			// go and the ones still sending stay.
-			const auto remove = initial - kMaxShownVideoStreamMessages;
-			auto i = begin(_messages);
-			for (auto k = 0; k != remove; ++k) {
-				if (i->date) {
-					i = _messages.erase(i);
-				} else {
-					++i;
-				}
-			}
-		}
-	} else for (auto i = begin(_messages); i != end(_messages);) {
+	// LoogriGram: every message lives for the call's TTL. A live video
+	// stream's stayed instead until more than kMaxShownVideoStreamMessages
+	// (100) were shown, the oldest sent ones going first; the stream went
+	// with the story viewer.
+	for (auto i = begin(_messages); i != end(_messages);) {
 		const auto date = i->date;
 		const auto ttl = _ttl;
 		if (!date) {

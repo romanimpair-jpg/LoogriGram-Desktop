@@ -1338,7 +1338,9 @@ base::unique_qptr<Ui::PopupMenu> Members::Controller::createRowContextMenu(
 	}
 	const auto muted = (muteState == Row::State::Muted)
 		|| (muteState == Row::State::RaisedHand);
-	const auto addCover = !_call->rtmp() && !_call->videoStream();
+	// LoogriGram: here and below, only an RTMP call is one source with no
+	// per-participant mute; a live video stream was one too.
+	const auto addCover = !_call->rtmp();
 	const auto addVolumeItem = (!muted || isMe(participantPeer));
 	const auto admin = IsGroupCallAdmin(_peer, participantPeer);
 	const auto session = &_peer->session();
@@ -1457,7 +1459,7 @@ base::unique_qptr<Ui::PopupMenu> Members::Controller::createRowContextMenu(
 			}
 		}
 
-		if (_call->rtmp() || _call->videoStream()) {
+		if (_call->rtmp()) {
 			addMuteActionsToContextMenu(
 				result,
 				row->peer(),
@@ -1652,7 +1654,6 @@ void Members::Controller::addMuteActionsToContextMenu(
 		menu->addAction(std::move(volumeItem));
 
 		if (!_call->rtmp()
-			&& !_call->videoStream()
 			&& !isMe(participantPeer)) {
 			menu->addSeparator();
 		}
@@ -1663,7 +1664,6 @@ void Members::Controller::addMuteActionsToContextMenu(
 			|| muteState == Row::State::Calling
 			|| muteState == Row::State::WithAccess
 			|| _call->rtmp()
-			|| _call->videoStream()
 			|| isMe(participantPeer)
 			|| (muteState == Row::State::Inactive
 				&& participantIsCallAdmin

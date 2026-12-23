@@ -58,7 +58,9 @@ public:
 
 	void send(TextWithTags text);
 
-	void setApplyingInitial(bool value);
+	// LoogriGram: no setApplyingInitial() or _applyingInitial. They kept the
+	// messages already in the call when we joined from adding to the live
+	// video stream's paid comment totals, gone with paid comments.
 	void received(const MTPDupdateGroupCallMessage &data);
 	void received(const MTPDupdateGroupCallEncryptedMessage &data);
 	void deleted(const MTPDupdateDeleteGroupCallMessages &data);
@@ -115,7 +117,6 @@ private:
 	base::flat_set<MsgId> _skippedIds;
 	rpl::event_stream<std::vector<Message>> _changes;
 	rpl::event_stream<MessageIdUpdate> _idUpdates;
-	bool _applyingInitial = false;
 
 	TimeId _ttl = 0;
 	bool _changesScheduled = false;

@@ -41,7 +41,7 @@ namespace Data {
 struct LastSpokeTimes;
 struct GroupCallParticipant;
 class GroupCall;
-enum class GroupCallOrigin : uchar;
+// LoogriGram: GroupCallOrigin was declared here only for origin() (below).
 } // namespace Data
 
 namespace TdE2E {
@@ -249,7 +249,8 @@ public:
 	[[nodiscard]] not_null<Group::Messages*> messages() const {
 		return _messages.get();
 	}
-	[[nodiscard]] not_null<PeerData*> messagesFrom() const;
+	// LoogriGram: no messagesFrom(). It was joinAs() except in a live video
+	// stream, where comments went as the stream's own saved send-as.
 	[[nodiscard]] bool showChooseJoinAs() const;
 	[[nodiscard]] TimeId scheduleDate() const {
 		return _scheduleDate;
@@ -257,8 +258,9 @@ public:
 	[[nodiscard]] bool scheduleStartSubscribed() const;
 	[[nodiscard]] bool rtmp() const;
 	[[nodiscard]] bool conference() const;
-	[[nodiscard]] bool videoStream() const;
-	[[nodiscard]] Data::GroupCallOrigin origin() const;
+	// LoogriGram: no videoStream() - nothing makes a call of the live video
+	// stream's origin since the story viewer went - and no origin(), never
+	// called, which conference() covers now that only two origins are left.
 	[[nodiscard]] bool listenersHidden() const;
 	[[nodiscard]] bool emptyRtmp() const;
 	[[nodiscard]] rpl::producer<bool> emptyRtmpValue() const;

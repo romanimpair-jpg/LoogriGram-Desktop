@@ -71,10 +71,8 @@ GroupCall::GroupCall(
 , _reloadByQueuedUpdatesTimer([=] { reload(); })
 , _speakingByActiveFinishTimer([=] { checkFinishSpeakingByActive(); })
 , _scheduleDate(scheduleDate)
-, _savedSendAs(peer->session().user())
 , _rtmp(rtmp)
 , _conference(origin == GroupCallOrigin::Conference)
-, _videoStream(origin == GroupCallOrigin::VideoStream)
 , _listenersHidden(rtmp) {
 	if (_conference) {
 		session().data().registerGroupCall(this);
@@ -102,13 +100,13 @@ GroupCall::GroupCall(
 				requestParticipants();
 			}
 		}, _checkStaleLifetime);
-	} else if (_videoStream) {
-		session().data().registerGroupCall(this);
 	}
+	// LoogriGram: no live video stream call to register by id as well, here
+	// or in the destructor (see GroupCallOrigin).
 }
 
 GroupCall::~GroupCall() {
-	if (_conference || _videoStream) {
+	if (_conference) {
 		session().data().unregisterGroupCall(this);
 	}
 	api().request(_unknownParticipantPeersRequestId).cancel();
@@ -140,16 +138,13 @@ bool GroupCall::rtmp() const {
 }
 
 GroupCallOrigin GroupCall::origin() const {
+	// LoogriGram: no VideoStream origin to return (see the header).
 	return _conference
 		? GroupCallOrigin::Conference
-		: _videoStream
-		? GroupCallOrigin::VideoStream
 		: GroupCallOrigin::Group;
 }
 
-bool GroupCall::creator() const {
-	return _creator;
-}
+// LoogriGram: creator() was here (see the header).
 
 bool GroupCall::canManage() const {
 	return _conference ? _creator : _peer->canManageGroupCall();
@@ -560,9 +555,8 @@ void GroupCall::applyCallFields(const MTPDgroupCall &data) {
 	_allParticipantsLoaded
 		= (_serverParticipantsCount == _participants.size());
 	_conferenceInviteLink = qs(data.vinvite_link().value_or_empty());
-	if (const auto as = data.vdefault_send_as()) {
-		_savedSendAs = _peer->owner().peer(peerFromMTP(*as));
-	}
+	// LoogriGram: default_send_as is not read - it was the live video
+	// stream's saved send-as (see the header).
 	if (initial) {
 		_loadedChanges.fire(true);
 	}
@@ -1147,12 +1141,6 @@ ApiWrap &GroupCall::api() const {
 	return session().api();
 }
 
-void GroupCall::saveSendAs(not_null<PeerData*> peer) {
-	_savedSendAs = peer;
-	api().request(MTPphone_SaveDefaultSendAs(
-		input(),
-		peer->input()
-	)).send();
-}
+// LoogriGram: saveSendAs() was here (see the header).
 
 } // namespace Data

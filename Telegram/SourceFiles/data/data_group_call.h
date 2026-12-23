@@ -61,10 +61,11 @@ struct GroupCallParticipant {
 	[[nodiscard]] bool screenPaused() const;
 };
 
+// LoogriGram: no VideoStream origin. Only data_stories.cpp, gone with the
+// story viewer, made a call of it - a story's live video stream.
 enum class GroupCallOrigin : uchar {
 	Group,
 	Conference,
-	VideoStream,
 };
 
 class GroupCall final : public base::has_weak_ptr {
@@ -85,7 +86,8 @@ public:
 	[[nodiscard]] rpl::producer<bool> loadedValue() const;
 	[[nodiscard]] bool rtmp() const;
 	[[nodiscard]] GroupCallOrigin origin() const;
-	[[nodiscard]] bool creator() const;
+	// LoogriGram: no creator() - a live video stream's comment field and
+	// its admin name line read it; canManage() still reads _creator.
 	[[nodiscard]] bool canManage() const;
 	[[nodiscard]] bool listenersHidden() const;
 	[[nodiscard]] bool blockchainMayBeEmpty() const;
@@ -210,13 +212,10 @@ public:
 		return _messagesEnabled.value();
 	}
 
-	[[nodiscard]] not_null<PeerData*> resolveSendAs() const {
-		return _savedSendAs.current();
-	}
-	[[nodiscard]] rpl::producer<not_null<PeerData*>> sendAsValue() const {
-		return _savedSendAs.value();
-	}
-	void saveSendAs(not_null<PeerData*> peer);
+	// LoogriGram: no resolveSendAs(), sendAsValue() or saveSendAs(), and no
+	// _savedSendAs read from default_send_as: who a live video stream's
+	// comments were sent as, chosen in its comment field and saved with
+	// phone.saveDefaultSendAs. A call's messages go as its join-as peer.
 
 private:
 	enum class ApplySliceSource {
@@ -301,8 +300,6 @@ private:
 	rpl::event_stream<base::flat_set<UserId>> _staleParticipantIds;
 	rpl::lifetime _checkStaleLifetime;
 
-	rpl::variable<not_null<PeerData*>> _savedSendAs;
-
 	bool _creator : 1 = false;
 	bool _joinMuted : 1 = false;
 	bool _recordVideo : 1 = false;
@@ -313,7 +310,7 @@ private:
 	bool _applyingQueuedUpdates : 1 = false;
 	bool _rtmp : 1 = false;
 	bool _conference : 1 = false;
-	bool _videoStream : 1 = false;
+	// LoogriGram: _videoStream went with GroupCallOrigin::VideoStream.
 	bool _listenersHidden : 1 = false;
 
 };

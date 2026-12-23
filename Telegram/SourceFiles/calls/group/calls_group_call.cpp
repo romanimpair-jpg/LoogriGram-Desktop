@@ -959,7 +959,9 @@ void GroupCall::setScheduledDate(TimeId date) {
 }
 
 void GroupCall::setMessagesEnabled(bool enabled) {
-	_messagesEnabled = enabled && (!_rtmp || videoStream());
+	// LoogriGram: never in an RTMP call - only a live video stream could
+	// have them there, and the stream went with the story viewer.
+	_messagesEnabled = enabled && !_rtmp;
 }
 
 void GroupCall::subscribeToReal(not_null<Data::GroupCall*> real) {
@@ -1198,18 +1200,11 @@ void GroupCall::playConnectingSoundOnce() {
 	_delegate->groupCallPlaySound(Delegate::GroupCallSound::Connecting);
 }
 
-not_null<PeerData*> GroupCall::messagesFrom() const {
-	if (!videoStream()) {
-		return joinAs();
-	} else if (const auto real = lookupReal()) {
-		return real->resolveSendAs();
-	}
-	return _peer->session().user();
-}
+// LoogriGram: messagesFrom() was here (see the header).
 
 bool GroupCall::showChooseJoinAs() const {
+	// LoogriGram: no live video stream to hide the choice in.
 	return !_rtmp
-		&& !videoStream()
 		&& ((_possibleJoinAs.size() > 1)
 			|| (_possibleJoinAs.size() == 1
 				&& !_possibleJoinAs.front()->isSelf()));
@@ -1235,21 +1230,7 @@ bool GroupCall::conference() const {
 	return false;
 }
 
-bool GroupCall::videoStream() const {
-	if (const auto raw = _sharedCall.get()) {
-		return (raw->origin() == Data::GroupCallOrigin::VideoStream);
-	}
-	return false;
-}
-
-Data::GroupCallOrigin GroupCall::origin() const {
-	if (const auto raw = _sharedCall.get()) {
-		return raw->origin();
-	} else if (_startConferenceInfo.get()) {
-		return Data::GroupCallOrigin::Conference;
-	}
-	return Data::GroupCallOrigin::Group;
-}
+// LoogriGram: videoStream() and origin() were here (see the header).
 
 bool GroupCall::listenersHidden() const {
 	return _listenersHidden;
@@ -1355,10 +1336,9 @@ void GroupCall::initialJoinRequested() {
 				update.was->ssrc,
 				GetAdditionalAudioSsrc(update.was->videoParams),
 			});
-		} else if (videoStream()) {
-			const auto value = singleSourceVolumeValue();
-			_instance->setVolume(update.now->ssrc, value);
 		} else if (!_rtmp) {
+			// LoogriGram: a live video stream's participant got the stream's
+			// one volume instead, before this; the stream is gone.
 			updateInstanceVolume(update.was, *update.now);
 		}
 	}, _lifetime);
@@ -1807,9 +1787,9 @@ void GroupCall::joinDone(
 		_api.request(base::take(state.requestId)).cancel();
 		state.inShortPoll = true;
 	}
-	_messages->setApplyingInitial(true);
+	// LoogriGram: no Messages::setApplyingInitial() around this (see
+	// calls_group_messages.h).
 	_peer->session().api().applyUpdates(result);
-	_messages->setApplyingInitial(false);
 	for (auto &state : _subchains) {
 		state.inShortPoll = false;
 	}
@@ -3589,13 +3569,10 @@ void GroupCall::updateInstanceVolumes() {
 		return;
 	}
 
+	// LoogriGram: no live video stream, which set the one volume for every
+	// participant's source.
 	if (_rtmp) {
 		_instance->setVolume(1, singleSourceVolumeValue());
-	} else if (videoStream()) {
-		const auto value = singleSourceVolumeValue();
-		for (const auto &participant : real->participants()) {
-			_instance->setVolume(participant.ssrc, value);
-		}
 	} else {
 		const auto &participants = real->participants();
 		for (const auto &participant : participants) {
@@ -3988,7 +3965,9 @@ void GroupCall::requestVideoQuality(
 }
 
 void GroupCall::toggleMute(const Group::MuteRequest &data) {
-	if (_rtmp || videoStream()) {
+	// LoogriGram: only RTMP is one source here and in changeVolume(); a live
+	// video stream was too.
+	if (_rtmp) {
 		_singleSourceVolume = data.mute ? 0 : Group::kDefaultVolume;
 		updateInstanceVolumes();
 	} else if (data.locallyOnly) {
@@ -3999,7 +3978,7 @@ void GroupCall::toggleMute(const Group::MuteRequest &data) {
 }
 
 void GroupCall::changeVolume(const Group::VolumeRequest &data) {
-	if (_rtmp || videoStream()) {
+	if (_rtmp) {
 		_singleSourceVolume = data.volume;
 		updateInstanceVolumes();
 	} else if (data.locallyOnly) {
