@@ -120,7 +120,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 #include "mainwindow.h"
-#include "styles/style_calls.h"
+// LoogriGram: styles/style_calls.h only gave st::groupCallEffectPadding and
+// st::groupCallEffectUserpicPadding, for the badge that flew up for each
+// paid reaction in a live video stream (StarEffect, gone in c25158eefc);
+// every st:: name left here is still reached through the headers below.
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_credits.h"
