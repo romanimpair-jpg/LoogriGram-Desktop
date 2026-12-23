@@ -48,7 +48,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/ripple_animation.h"
 #include "ui/toast/toast.h"
 #include "ui/text/custom_emoji_helper.h"
-#include "ui/text/custom_emoji_text_badge.h"
+// LoogriGram: ui/text/custom_emoji_text_badge.h is gone from our lib_ui
+// (its last user, the live video stream's LIVE badge, went); nothing here
+// used it.
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/buttons.h"

@@ -13,7 +13,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/ttl_icon.h"
 #include "ui/effects/round_checkbox.h"
 #include "ui/image/image_prepare.h"
-#include "ui/text/custom_emoji_text_badge.h"
+// LoogriGram: ui/text/custom_emoji_text_badge.h is gone from our lib_ui
+// (its last user, the live video stream's LIVE badge, went); nothing here
+// used it.
 #include "ui/text/format_values.h"
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h"
