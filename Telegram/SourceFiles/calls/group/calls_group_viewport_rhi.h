@@ -48,12 +48,8 @@ public:
 		QRhi *rhi,
 		QRhiRenderTarget *rt,
 		QRhiCommandBuffer *cb) override;
-	void renderOffscreen(
-		QRhi *rhi,
-		QRhiRenderTarget *rt,
-		QRhiCommandBuffer *cb) override;
 	// LoogriGram: renderOnscreen() went with the borrowed host that called
-	// it; render() still runs renderOffscreen() before its own pass.
+	// it; renderOffscreen() is private now, not an override (see below).
 	void releaseResources() override;
 
 	QColor rhiClearColor() override;
@@ -108,6 +104,14 @@ private:
 		QSize size;
 	};
 
+	// LoogriGram: render() runs this before its own pass. It overrode
+	// lib_ui's Rhi::Renderer::renderOffscreen(), whose only caller was a
+	// borrowed host; our lib_ui fork deletes that virtual and
+	// renderOnscreen() (90ac6d99).
+	void renderOffscreen(
+		QRhi *rhi,
+		QRhiRenderTarget *rt,
+		QRhiCommandBuffer *cb);
 	// LoogriGram: false when a resource fails (upstream db28630f6e).
 	[[nodiscard]] bool createPipelines();
 	void ensureNoiseTexture();
