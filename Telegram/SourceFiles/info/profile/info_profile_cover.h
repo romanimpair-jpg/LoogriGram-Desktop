@@ -23,7 +23,8 @@ class ForumTopic;
 
 namespace Info::Profile {
 
-[[nodiscard]] QMargins LargeCustomEmojiMargins();
+// LoogriGram: no LargeCustomEmojiMargins(), the bot verification icon's
+// (leftover sweep, 2026-12-24).
 
 class TopicIconView final {
 public:

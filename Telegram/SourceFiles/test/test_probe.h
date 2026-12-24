@@ -234,7 +234,8 @@ public:
 
 	void examined(int count = 1);
 	void matchedSubject(const QString &detail = QString());
-	void matchedControl(const QString &detail = QString());
+	// LoogriGram: no matchedControl(), the article editor probe's (leftover
+	// sweep, 2026-12-24).
 
 	// Logs the tallies, then PASSes when the walk discriminates and FAILs
 	// when it does not — naming it as unable to decide rather than letting

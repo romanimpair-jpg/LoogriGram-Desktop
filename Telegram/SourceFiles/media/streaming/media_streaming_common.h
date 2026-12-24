@@ -193,16 +193,12 @@ struct FrameYUV {
 	FrameChannel v;
 };
 
-struct NativeFrame {
-	void *pixelBuffer = nullptr;
-	QSize size;
-	QSize chromaSize;
-};
+// LoogriGram: no NativeFrame, macOS's hardware-decoded frames (leftover sweep,
+// 2026-12-24).
 
 struct FrameWithInfo {
 	QImage image;
 	FrameYUV *yuv = nullptr;
-	NativeFrame *nativeFrame = nullptr;
 	FrameFormat format = FrameFormat::None;
 	int index = -1;
 	bool alpha = false;

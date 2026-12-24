@@ -77,8 +77,8 @@ private:
 	rpl::event_stream<Ui::ScrollToRequest> _scrollToRequests;
 	rpl::event_stream<rpl::producer<SelectedItems>> _selectedLists;
 	rpl::event_stream<rpl::producer<int>> _listTops;
-	rpl::variable<int> _topHeight;
-	rpl::variable<bool> _albumEmpty;
+	// LoogriGram: no _topHeight or _albumEmpty, the stories section's (leftover
+	// sweep, 2026-12-24).
 
 };
 
@@ -162,8 +162,6 @@ void MusicInner::setupEmpty() {
 		_emptyLoading = false;
 		if (listHeight <= padding.bottom() + padding.top()) {
 			refreshEmpty();
-		} else {
-			_albumEmpty = false;
 		}
 		refreshHeight();
 	}, _list->lifetime());

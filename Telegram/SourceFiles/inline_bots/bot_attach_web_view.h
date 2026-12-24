@@ -327,8 +327,7 @@ private:
 		Ui::BotWebView::SetEmojiStatusRequest request) override;
 	void botDownloadFile(
 		Ui::BotWebView::DownloadFileRequest request) override;
-	void botResolveButtonEmoji(
-		Ui::BotWebView::ResolveButtonEmojiRequest request) override;
+	// LoogriGram: no botResolveButtonEmoji() (attach_bot_webview.h).
 	void botVerifyAge(int age) override;
 	void botOpenTermsOfService() override;
 	void botOpenPrivacyPolicy() override;

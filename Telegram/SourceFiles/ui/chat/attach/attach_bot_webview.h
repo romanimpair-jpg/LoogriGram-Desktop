@@ -81,12 +81,8 @@ struct DownloadFileRequest {
 	Fn<void(bool)> callback;
 };
 
-struct ResolveButtonEmojiRequest {
-	uint64 customEmojiId = 0;
-	QColor textColor;
-	int size = 0;
-	Fn<void(QImage)> callback;
-};
+// LoogriGram: no ResolveButtonEmojiRequest or botResolveButtonEmoji(): only
+// macOS's and Linux's native buttons asked (leftover sweep, 2026-12-24).
 
 struct SendPreparedMessageRequest {
 	QString id = 0;
@@ -138,7 +134,6 @@ public:
 	virtual void botInvokeCustomMethod(CustomMethodRequest request) = 0;
 	virtual void botSetEmojiStatus(SetEmojiStatusRequest request) = 0;
 	virtual void botDownloadFile(DownloadFileRequest request) = 0;
-	virtual void botResolveButtonEmoji(ResolveButtonEmojiRequest request) = 0;
 	virtual void botSendPreparedMessage(
 		SendPreparedMessageRequest request) = 0;
 	virtual void botRequestChat(RequestChatRequest request) = 0;

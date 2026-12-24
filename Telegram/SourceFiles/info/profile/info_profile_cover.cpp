@@ -23,15 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Info::Profile {
 
-QMargins LargeCustomEmojiMargins() {
-	const auto ratio = style::DevicePixelRatio();
-	const auto emoji = Ui::Emoji::GetSizeLarge() / ratio;
-	const auto size = Data::FrameSizeFromTag(Data::CustomEmojiSizeTag::Large)
-		/ ratio;
-	const auto left = (size - emoji) / 2;
-	const auto right = size - emoji - left;
-	return { left, left, right, right };
-}
+// LoogriGram: LargeCustomEmojiMargins() was here (see the header).
 
 TopicIconView::TopicIconView(
 	not_null<Data::ForumTopic*> topic,

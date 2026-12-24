@@ -113,7 +113,8 @@ public:
 
 	// Debug feature for now.
 	bool loadFromFile(const QString &path);
-	bool writeToFile(const QString &path) const;
+	// LoogriGram: no writeToFile(), macOS's and Linux's (leftover sweep,
+	// 2026-12-24).
 
 private:
 	bool applyOneGuarded(

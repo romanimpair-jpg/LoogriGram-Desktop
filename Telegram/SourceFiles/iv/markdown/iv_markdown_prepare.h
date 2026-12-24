@@ -910,11 +910,7 @@ struct NativeInstantViewPrepareResult {
 [[nodiscard]] MarkdownArticleContent PrepareSynchronously(PrepareRequest request);
 [[nodiscard]] NativeInstantViewPrepareResult TryPrepareNativeInstantView(
 	NativeInstantViewPrepareRequest request);
-[[nodiscard]] NativeInstantViewLeafUpdateResult UpdatePreparedNativeInstantViewLeaf(
-	MarkdownArticleContent *content,
-	const RichPage &page,
-	const PreparedEditLeafSource &source,
-	std::optional<MarkdownPrepareTableRenderLimits> tableRenderLimits
-		= std::nullopt);
+// LoogriGram: no UpdatePreparedNativeInstantViewLeaf(), the article editor's
+// (leftover sweep, 2026-12-24).
 
 } // namespace Iv::Markdown

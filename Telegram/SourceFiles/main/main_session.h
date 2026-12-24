@@ -255,8 +255,8 @@ public:
 	[[nodiscard]] TextWithEntities createInternalLinkFull(
 		TextWithEntities query) const;
 
-	void setTmpPassword(const QByteArray &password, TimeId validUntil);
-	[[nodiscard]] QByteArray validTmpPassword() const;
+	// LoogriGram: no setTmpPassword() or validTmpPassword(), the payment form's
+	// (leftover sweep, 2026-12-24).
 
 	// Can be called only right before ~Session.
 	void finishLogout();
@@ -339,8 +339,6 @@ private:
 
 	rpl::variable<FreezeInfo> _frozen;
 
-	QByteArray _tmpPassword;
-	TimeId _tmpPasswordValidUntil = 0;
 
 	rpl::lifetime _lifetime;
 

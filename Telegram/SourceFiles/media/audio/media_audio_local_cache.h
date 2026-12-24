@@ -30,17 +30,7 @@ private:
 
 };
 
-class LocalDiskCache final {
-public:
-    explicit LocalDiskCache(const QString &folder);
-
-    [[nodiscard]] QString name(const LocalSound &sound);
-    [[nodiscard]] QString path(const LocalSound &sound);
-
-private:
-    const QString _base;
-	base::flat_map<DocumentId, QString> _paths;
-
-};
+// LoogriGram: no LocalDiskCache, macOS's and Linux's notification sounds'
+// (leftover sweep, 2026-12-24).
 
 } // namespace Media::Audio

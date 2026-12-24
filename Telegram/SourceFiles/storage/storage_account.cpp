@@ -3290,20 +3290,7 @@ bool Account::isPeerTrustedOpenGame(PeerId peerId) {
 		&& ((i->second & PeerTrustFlag::NoOpenGame) == 0);
 }
 
-void Account::markPeerTrustedPayment(PeerId peerId) {
-	if (isPeerTrustedPayment(peerId)) {
-		return;
-	}
-	const auto i = _trustedPeers.find(peerId);
-	if (i == end(_trustedPeers)) {
-		_trustedPeers.emplace(
-			peerId,
-			PeerTrustFlag::NoOpenGame | PeerTrustFlag::Payment);
-	} else {
-		i->second |= PeerTrustFlag::Payment;
-	}
-	writeTrustedPeers();
-}
+// LoogriGram: markPeerTrustedPayment() was here (see the header).
 
 bool Account::isPeerTrustedPayment(PeerId peerId) {
 	readTrustedPeers();

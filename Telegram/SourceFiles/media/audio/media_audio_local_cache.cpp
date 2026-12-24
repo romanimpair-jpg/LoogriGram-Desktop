@@ -305,38 +305,6 @@ LocalSound LocalCache::sound(
 		: LocalSound();
 }
 
-LocalDiskCache::LocalDiskCache(const QString &folder)
-: _base(folder + '/') {
-	QDir().mkpath(_base);
-}
-
-QString LocalDiskCache::name(const LocalSound &sound) {
-	if (!sound) {
-		return {};
-	}
-	const auto i = _paths.find(sound.id);
-	if (i != end(_paths)) {
-		return i->second;
-	}
-
-	auto result = u"TD_%1"_q.arg(sound.id
-		? QString::number(sound.id, 16).toUpper()
-		: u"Default"_q);
-	const auto path = _base + u"%1.wav"_q.arg(result);
-
-	auto f = QFile(path);
-	if (f.open(QIODevice::WriteOnly)) {
-		f.write(sound.wav);
-		f.close();
-	}
-
-	_paths.emplace(sound.id, result);
-	return result;
-}
-
-QString LocalDiskCache::path(const LocalSound &sound) {
-	const auto part = name(sound);
-	return part.isEmpty() ? QString() : _base + part + u".wav"_q;
-}
+// LoogriGram: LocalDiskCache was here (see the header).
 
 } // namespace Media::Audio

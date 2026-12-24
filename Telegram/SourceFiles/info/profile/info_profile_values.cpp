@@ -706,15 +706,7 @@ rpl::producer<BadgeType> BadgeValue(not_null<PeerData*> peer) {
 	return rpl::single(BadgeType::None);
 }
 
-rpl::producer<EmojiStatusId> EmojiStatusIdValue(not_null<PeerData*> peer) {
-	if (peer->isChat()) {
-		return rpl::single(EmojiStatusId());
-	}
-	return peer->session().changes().peerFlagsValue(
-		peer,
-		Data::PeerUpdate::Flag::EmojiStatus
-	) | rpl::map([=] { return peer->emojiStatusId(); });
-}
+// LoogriGram: EmojiStatusIdValue() was here (see the header).
 
 rpl::producer<QString> BirthdayLabelText(
 		rpl::producer<Data::Birthday> birthday) {

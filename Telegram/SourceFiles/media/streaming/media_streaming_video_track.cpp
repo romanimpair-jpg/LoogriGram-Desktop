@@ -454,7 +454,6 @@ void VideoTrackObject::rasterizeFrame(not_null<Frame*> frame) {
 
 	fillRequests(frame);
 	frame->format = FrameFormat::None;
-	frame->nativeFrame = NativeFrame();
 	if (frame->decoded->hw_frames_ctx) {
 		if (!frame->transferred) {
 			frame->transferred = FFmpeg::MakeFramePointer();
@@ -1219,7 +1218,6 @@ FrameWithInfo VideoTrack::frameWithInfo(const Instance *instance) {
 	return {
 		.image = data.frame->original,
 		.yuv = &data.frame->yuv,
-		.nativeFrame = &data.frame->nativeFrame,
 		.format = data.frame->format,
 		.index = data.index,
 		.alpha = data.frame->alpha,

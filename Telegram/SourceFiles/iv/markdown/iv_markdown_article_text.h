@@ -96,10 +96,7 @@ void SetTextLeaf(
 [[nodiscard]] bool TextHasInlineButton(const TextWithEntities &text);
 [[nodiscard]] QString InlineButtonTooltip(QStringView data);
 
-[[nodiscard]] std::unique_ptr<Ui::Text::CustomEmoji> MakeInlineButtonObject(
-	QStringView data,
-	const style::TextStyle &textStyle,
-	const style::Markdown &st,
-	const Ui::Text::MarkedContext &context);
+// LoogriGram: no MakeInlineButtonObject(), the article editor's (leftover
+// sweep, 2026-12-24).
 
 } // namespace Iv::Markdown

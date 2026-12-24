@@ -125,8 +125,8 @@ public:
 	void showSearch();
 
 	void setRoundEdges(bool value);
-	void setColorProfileIndex(std::optional<uint8> index);
-	void setPatternEmojiId(std::optional<DocumentId> patternEmojiId);
+	// LoogriGram: no setColorProfileIndex() or setPatternEmojiId(), the
+	// level-locked appearance previews' (leftover sweep, 2026-12-24).
 
 	rpl::producer<std::optional<QColor>> edgeColor() const;
 
@@ -308,8 +308,6 @@ private:
 	base::unique_qptr<Ui::HorizontalFitContainer> _actions;
 	base::unique_qptr<Ui::RpWidget> _actionsShadow;
 
-	std::optional<uint8> _localColorProfileIndex;
-	std::optional<DocumentId> _localPatternEmojiId;
 
 };
 

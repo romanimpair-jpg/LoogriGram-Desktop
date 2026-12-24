@@ -148,13 +148,8 @@ void PaintButtonRow(
 	const style::Markdown &st,
 	const MarkdownArticlePaintContext &context,
 	int outerWidth);
-void PaintRichButtonPreview(
-	Painter &p,
-	const LaidOutButton &button,
-	const style::Markdown &st,
-	QRect clip,
-	crl::time now,
-	int outerWidth);
+// LoogriGram: no PaintRichButtonPreview(), the article editor's (leftover
+// sweep, 2026-12-24).
 void AddPillRipple(
 	not_null<std::unique_ptr<Ui::RippleAnimation>*> ripple,
 	not_null<QSize*> rippleSize,

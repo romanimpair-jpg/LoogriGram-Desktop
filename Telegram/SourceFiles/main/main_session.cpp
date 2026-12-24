@@ -66,7 +66,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Main {
 namespace {
 
-constexpr auto kTmpPasswordReserveTime = TimeId(10);
+// LoogriGram: no kTmpPasswordReserveTime, setTmpPassword()'s (see the
+// header).
 
 [[nodiscard]] QString ValidatedInternalLinksDomain(
 		not_null<const Session*> session) {
@@ -283,19 +284,8 @@ void Session::appConfigRefreshed() {
 		false);
 }
 
-void Session::setTmpPassword(const QByteArray &password, TimeId validUntil) {
-	if (_tmpPassword.isEmpty() || validUntil > _tmpPasswordValidUntil) {
-		_tmpPassword = password;
-		_tmpPasswordValidUntil = validUntil;
-	}
-}
-
-QByteArray Session::validTmpPassword() const {
-	return (_tmpPasswordValidUntil
-		>= base::unixtime::now() + kTmpPasswordReserveTime)
-		? _tmpPassword
-		: QByteArray();
-}
+// LoogriGram: setTmpPassword() and validTmpPassword() were here (see the
+// header).
 
 // Can be called only right before ~Session.
 void Session::finishLogout() {

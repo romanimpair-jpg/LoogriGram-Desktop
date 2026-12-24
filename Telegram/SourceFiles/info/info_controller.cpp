@@ -300,9 +300,7 @@ Controller::Controller(
 	setupTopicViewer();
 }
 
-void Controller::replaceKey(Key key) {
-	_key = key;
-}
+// LoogriGram: replaceKey() was here (see the header).
 
 void Controller::setupMigrationViewer() {
 	const auto peer = _key.peer();

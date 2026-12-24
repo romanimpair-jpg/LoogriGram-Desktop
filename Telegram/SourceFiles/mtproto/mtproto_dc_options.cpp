@@ -812,34 +812,6 @@ bool DcOptions::loadFromFile(const QString &path) {
 	return true;
 }
 
-bool DcOptions::writeToFile(const QString &path) const {
-	QFile f(path);
-	if (!f.open(QIODevice::WriteOnly)) {
-		return false;
-	}
-	QTextStream stream(&f);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	stream.setCodec("UTF-8");
-#endif // Qt < 6.0.0
-
-	ReadLocker lock(this);
-	for (const auto &item : _data) {
-		for (const auto &option : item.second) {
-			stream
-				<< option.id
-				<< ' '
-				<< QString::fromStdString(option.ip)
-				<< ' ' << option.port;
-			if (option.flags & Flag::f_tcpo_only) {
-				stream << " tcpo_only";
-			}
-			if (option.flags & Flag::f_media_only) {
-				stream << " media_only";
-			}
-			stream << '\n';
-		}
-	}
-	return true;
-}
+// LoogriGram: writeToFile() was here (see the header).
 
 } // namespace MTP

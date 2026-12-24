@@ -899,26 +899,7 @@ void PaintButtonRow(
 	}
 }
 
-void PaintRichButtonPreview(
-		Painter &p,
-		const LaidOutButton &button,
-		const style::Markdown &st,
-		QRect clip,
-		crl::time now,
-		int outerWidth) {
-	const auto colors = ResolveButtonColors(button.color, st);
-	PaintOneButton(
-		p,
-		button,
-		colors,
-		nullptr,
-		st.buttonRow,
-		clip,
-		now,
-		outerWidth,
-		false,
-		nullptr);
-}
+// LoogriGram: PaintRichButtonPreview() was here (see the header).
 
 void AddPillRipple(
 		not_null<std::unique_ptr<Ui::RippleAnimation>*> ripple,

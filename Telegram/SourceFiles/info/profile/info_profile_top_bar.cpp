@@ -1436,21 +1436,12 @@ void TopBar::setRoundEdges(bool value) {
 	update();
 }
 
-void TopBar::setColorProfileIndex(std::optional<uint8> index) {
-	_localColorProfileIndex = index;
-	updateCollectibleStatus();
-}
-
-void TopBar::setPatternEmojiId(std::optional<DocumentId> patternEmojiId) {
-	_localPatternEmojiId = patternEmojiId;
-	updateCollectibleStatus();
-}
+// LoogriGram: setColorProfileIndex() and setPatternEmojiId() were here
+// (see the header).
 
 std::optional<Data::ColorProfileSet> TopBar::effectiveColorProfile() const {
-	return _localColorProfileIndex
-		? _peer->session().api().peerColors().colorProfileFor(
-			*_localColorProfileIndex)
-		: _source == Source::Preview
+	// LoogriGram: no local preview index (see the header).
+	return (_source == Source::Preview)
 		? std::nullopt
 		: _peer->session().api().peerColors().colorProfileFor(_peer);
 }

@@ -274,7 +274,8 @@ public:
 		return _section;
 	}
 
-	void replaceKey(Key key);
+	// LoogriGram: no replaceKey(), the stories section's (leftover sweep,
+	// 2026-12-24).
 	[[nodiscard]] bool validateMementoPeer(
 		not_null<ContentMemento*> memento) const;
 

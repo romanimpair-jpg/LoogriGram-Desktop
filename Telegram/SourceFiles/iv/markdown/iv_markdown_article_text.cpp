@@ -2468,22 +2468,6 @@ void SetTextLeaf(
 	}
 }
 
-std::unique_ptr<Ui::Text::CustomEmoji> MakeInlineButtonObject(
-		QStringView data,
-		const style::TextStyle &textStyle,
-		const style::Markdown &st,
-		const Ui::Text::MarkedContext &context) {
-	const auto button = InlineButtonDataFor(data);
-	if (!button) {
-		return nullptr;
-	}
-	return std::make_unique<InlineButtonObject>(
-		*button,
-		textStyle,
-		st,
-		context,
-		nullptr,
-		0);
-}
+// LoogriGram: MakeInlineButtonObject() was here (see the header).
 
 } // namespace Iv::Markdown

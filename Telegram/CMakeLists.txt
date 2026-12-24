@@ -1361,8 +1361,6 @@ PRIVATE
     media/system_media_controls_manager.cpp
     menu/menu_antispam_validator.cpp
     menu/menu_antispam_validator.h
-    menu/menu_dock.cpp
-    menu/menu_dock.h
     menu/menu_item_download_files.cpp
     menu/menu_item_download_files.h
     menu/menu_item_rate_transcribe_session.cpp
@@ -1462,8 +1460,6 @@ PRIVATE
     platform/win/windows_app_user_model_id.h
     platform/win/windows_dlls.cpp
     platform/win/windows_dlls.h
-    platform/win/windows_autostart_task.cpp
-    platform/win/windows_autostart_task.h
     platform/win/windows_taskbar_buttons.cpp
     platform/win/windows_taskbar_buttons.h
     platform/win/windows_toast_activator.cpp

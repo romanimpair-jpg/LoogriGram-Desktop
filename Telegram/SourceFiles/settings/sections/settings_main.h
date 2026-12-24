@@ -31,10 +31,8 @@ void SetupInterfaceScale(
 	not_null<Ui::VerticalLayout*> container,
 	bool icon = true);
 
-void SetupValidatePhoneNumberSuggestion(
-	not_null<Window::SessionController*> controller,
-	not_null<Ui::VerticalLayout*> container,
-	Fn<void(Type)> showOther);
+// LoogriGram: no SetupValidatePhoneNumberSuggestion(), whose definition went
+// earlier (leftover sweep, 2026-12-24).
 void SetupValidatePasswordSuggestion(
 	not_null<Window::SessionController*> controller,
 	not_null<Ui::VerticalLayout*> container,

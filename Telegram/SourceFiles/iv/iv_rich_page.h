@@ -285,14 +285,9 @@ struct RichMessageLimits {
 	int maxButtons = 8;
 };
 
-enum class RichMessageLimitError : unsigned char {
-	Length,
-	Blocks,
-	Depth,
-	Media,
-	TableColumns,
-	Buttons,
-};
+// LoogriGram: no RichMessageLimitError, ValidateRichMessage(),
+// CountRichPageBlocks(), DetermineRichPageRtl() or RichBlockIsDocumentRow(),
+// the article editor's (leftover sweep, 2026-12-24).
 
 struct RichPageLinkUrl {
 	QString url;
@@ -317,10 +312,6 @@ inline constexpr auto kTextDiffDeletedColorIndex = 11;
 	not_null<Main::Session*> session);
 [[nodiscard]] std::vector<RichPage::Block> SplitGroupedMediaBlock(
 	RichPage::Block block);
-[[nodiscard]] std::optional<RichMessageLimitError> ValidateRichMessage(
-	const RichPage &page,
-	const RichMessageLimits &limits);
-[[nodiscard]] int CountRichPageBlocks(const RichPage &page);
 [[nodiscard]] QString EncodeRichPageLinkUrl(
 	const QString &url,
 	uint64 webpageId);
@@ -346,9 +337,7 @@ inline constexpr auto kTextDiffDeletedColorIndex = 11;
 	bool emptyFallback = true);
 [[nodiscard]] TextWithEntities FlattenRichPageToSimpleText(
 	const RichPage &page);
-[[nodiscard]] bool DetermineRichPageRtl(const RichPage &page);
 [[nodiscard]] bool RichDocumentIsAudio(DocumentData *document);
-[[nodiscard]] bool RichBlockIsDocumentRow(RichPage::BlockKind kind);
 [[nodiscard]] bool RichBlockquoteIsCollapsible(const RichPage::Block &block);
 
 } // namespace Iv

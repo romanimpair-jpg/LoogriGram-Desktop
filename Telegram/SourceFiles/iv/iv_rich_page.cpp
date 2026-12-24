@@ -1878,25 +1878,8 @@ void AppendSimpleBlock(
 // without copying or mutating anything. Must mirror Trim() exactly: right
 // trim by IsTrimmed(), then left trim stopping at the first monospace
 // entity offset (leading whitespace inside inline code is preserved).
-[[nodiscard]] int TrimmedLength(const TextWithEntities &text) {
-	const auto begin = text.text.constData();
-	auto end = begin + text.text.size();
-	while (end != begin && Ui::Text::IsTrimmed(*(end - 1))) {
-		--end;
-	}
-	if (end == begin) {
-		return 0;
-	}
-	const auto firstMonospaceOffset = EntityInText::FirstMonospaceOffset(
-		text.entities,
-		int(end - begin));
-	auto start = begin;
-	while ((start - begin) != firstMonospaceOffset
-		&& Ui::Text::IsTrimmed(*start)) {
-		++start;
-	}
-	return int(end - start);
-}
+// LoogriGram: no TrimmedLength(), the article editor's (leftover sweep,
+// 2026-12-24).
 
 // LoogriGram: here stood everything that asked whether a page could be
 // sent as a plain message, and what a page was worth comparing for: the two
@@ -2244,32 +2227,8 @@ RichMessageLimits ResolveRichMessageLimits(not_null<Main::Session*> session) {
 	return result;
 }
 
-std::optional<RichMessageLimitError> ValidateRichMessage(
-		const RichPage &page,
-		const RichMessageLimits &limits) {
-	const auto metrics = ComputeRichMessageMetrics(page, limits);
-	if (metrics.textLength > limits.lengthLimit) {
-		return RichMessageLimitError::Length;
-	} else if (metrics.blockCount > limits.maxBlocks) {
-		return RichMessageLimitError::Blocks;
-	} else if (metrics.maxDepth > limits.maxDepth) {
-		return RichMessageLimitError::Depth;
-	} else if (metrics.mediaCount > limits.maxMedia) {
-		return RichMessageLimitError::Media;
-	} else if (metrics.maxTableColumns > limits.maxTableCols) {
-		return RichMessageLimitError::TableColumns;
-	} else if (metrics.maxRowButtons > limits.maxButtons) {
-		return RichMessageLimitError::Buttons;
-	}
-	return std::nullopt;
-}
-
-int CountRichPageBlocks(const RichPage &page) {
-	auto metrics = RichMessageMetrics();
-	metrics.tableColumnMeasurementLimit = TableColumnMeasurementLimit(0);
-	AccumulateBlockMetrics(&metrics, page.blocks, 1);
-	return metrics.blockCount;
-}
+// LoogriGram: ValidateRichMessage() and CountRichPageBlocks() were here
+// (see the header).
 
 QString EncodeRichPageLinkUrl(
 		const QString &url,
@@ -2438,17 +2397,12 @@ TextWithEntities FlattenRichPageToSimpleText(const RichPage &page) {
 	return result;
 }
 
-bool DetermineRichPageRtl(const RichPage &page) {
-	return BlocksTextRtl(page.blocks).value_or(false);
-}
+// LoogriGram: DetermineRichPageRtl() and RichBlockIsDocumentRow() were
+// here (see the header).
 
 bool RichDocumentIsAudio(DocumentData *document) {
 	return document
 		&& (document->isAudioFile() || document->isVoiceMessage());
-}
-
-bool RichBlockIsDocumentRow(RichPage::BlockKind kind) {
-	return (kind == BlockKind::Audio) || (kind == BlockKind::File);
 }
 
 bool RichBlockquoteIsCollapsible(const RichPage::Block &block) {

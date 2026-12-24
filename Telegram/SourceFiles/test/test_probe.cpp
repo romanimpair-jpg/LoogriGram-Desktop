@@ -294,12 +294,7 @@ void DiscriminatingScan::matchedSubject(const QString &detail) {
 	}
 }
 
-void DiscriminatingScan::matchedControl(const QString &detail) {
-	++_controls;
-	if (!detail.isEmpty()) {
-		_controlDetails.push_back(detail);
-	}
-}
+// LoogriGram: matchedControl() was here (see the header).
 
 bool DiscriminatingScan::report() {
 	Note(u"%1: examined=%2 subject(%3)=%4 control(%5)=%6"_q
