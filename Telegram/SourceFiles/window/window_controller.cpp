@@ -82,7 +82,9 @@ void Show::showOrHideBoxOrLayer(
 not_null<QWidget*> Show::toastParent() const {
 	const auto window = _window.get();
 	Assert(window != nullptr);
-	return window->widget()->bodyWidget();
+
+	// LoogriGram: no toast over the passcode lock (MainWindow::toastParent).
+	return window->widget()->toastParent();
 }
 
 bool Show::valid() const {

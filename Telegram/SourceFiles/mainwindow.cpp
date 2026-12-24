@@ -517,12 +517,10 @@ void MainWindow::showOrHideBoxOrLayer(
 //
 // A caller may still be setting up what it just showed, through the pointer
 // show() returned, so a refused box gets a real layer stack, inside a hidden
-// widget, and is destroyed on the next pass of the event loop.
-void MainWindow::refuseOverPasscodeLock(
-		std::variant<
-			v::null_t,
-			object_ptr<Ui::BoxContent>,
-			std::unique_ptr<Ui::LayerWidget>> &&layer) {
+// widget, and is destroyed on the next pass of the event loop. A toast is
+// refused the same way (toastParent), as Android's passcode guard refuses
+// its bulletins.
+not_null<Ui::RpWidget*> MainWindow::refusedOverPasscodeLock() {
 	if (!_refusedLayers) {
 		_refusedLayers = base::make_unique_q<Ui::RpWidget>(bodyWidget());
 		_refusedLayers->hide();
@@ -541,8 +539,16 @@ void MainWindow::refuseOverPasscodeLock(
 			}
 		});
 	}
+	return _refusedLayers.get();
+}
+
+void MainWindow::refuseOverPasscodeLock(
+		std::variant<
+			v::null_t,
+			object_ptr<Ui::BoxContent>,
+			std::unique_ptr<Ui::LayerWidget>> &&layer) {
 	const auto stack = Ui::CreateChild<Ui::LayerStackWidget>(
-		_refusedLayers.get(),
+		refusedOverPasscodeLock().get(),
 		crl::guard(this, [=] { return controller().uiShow(); }));
 	using UniqueLayer = std::unique_ptr<Ui::LayerWidget>;
 	using ObjectBox = object_ptr<Ui::BoxContent>;
@@ -561,6 +567,13 @@ void MainWindow::refuseOverPasscodeLock(
 		setFocus();
 		setInnerFocus();
 	}
+}
+
+not_null<QWidget*> MainWindow::toastParent() {
+	if (_passcodeLock) {
+		return refusedOverPasscodeLock();
+	}
+	return bodyWidget();
 }
 
 void MainWindow::showBoxOverPasscodeLock(object_ptr<Ui::BoxContent> box) {

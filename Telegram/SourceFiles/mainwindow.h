@@ -101,6 +101,7 @@ public:
 		Ui::LayerOptions options,
 		anim::type animated);
 	void showBoxOverPasscodeLock(object_ptr<Ui::BoxContent> box);
+	[[nodiscard]] not_null<QWidget*> toastParent();
 	void showSpecialLayer(
 		object_ptr<Ui::LayerWidget> layer,
 		anim::type animated);
@@ -133,6 +134,7 @@ private:
 	void applyInitialWorkMode();
 	void ensureLayerCreated();
 	void destroyLayer();
+	[[nodiscard]] not_null<Ui::RpWidget*> refusedOverPasscodeLock();
 	void refuseOverPasscodeLock(
 		std::variant<
 			v::null_t,

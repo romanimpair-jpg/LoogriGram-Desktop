@@ -405,8 +405,10 @@ destroys the open ones. Let through: the lock screen's own Log out
 (`showBoxOverPasscodeLock`). Deferred to the unlock: the terms box (which
 could open over the lock before, "decline and delete" included), a forced
 logout's explanation and a server popup (`Application::afterPasscodeUnlock`,
-one pass after the windows drop their lock screens). Toasts still can draw
-over the lock: they go through lib_ui's non-virtual `Show::showToast`.
+one pass after the windows drop their lock screens). Toasts are refused the
+same way (`MainWindow::toastParent`, the main window's two `Show`s; parity
+with Android's `263678898`, which refuses its dialogs, sheets, bulletins and
+menus while locked).
 Android's counterparts: see its notes. **The first build compiled all of
 it** - these were the porter's least certain spots (no compile mode here),
 kept as the places to look if a later change breaks them:
