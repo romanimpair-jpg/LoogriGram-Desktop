@@ -219,7 +219,9 @@ private:
 	};
 	enum class PeerTrustFlag : uchar {
 		NoOpenGame        = (1 << 0),
-		Payment           = (1 << 1),
+		// LoogriGram: bit 1 was Payment, the payments flow's. Stored values
+		// keep it: the flags are read and written back raw (leftover sweep,
+		// 2026-12-24).
 		OpenWebView       = (1 << 2),
 	};
 	friend inline constexpr bool is_flag_type(PeerTrustFlag) { return true; };

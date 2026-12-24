@@ -412,14 +412,8 @@ void MarkTableSlots(
 	return result;
 }
 
-[[nodiscard]] int TableColumnMeasurementLimit(int maxTableCols) {
-	if (maxTableCols <= 0) {
-		return 1;
-	}
-	return (maxTableCols == std::numeric_limits<int>::max())
-		? maxTableCols
-		: (maxTableCols + 1);
-}
+// LoogriGram: no TableColumnMeasurementLimit(), the article editor's (leftover
+// sweep, 2026-12-24).
 
 [[nodiscard]] int EffectiveTableColumns(
 		const std::vector<TableRow> &rows,

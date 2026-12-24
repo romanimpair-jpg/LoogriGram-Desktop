@@ -2136,13 +2136,8 @@ std::map<PeerId, Peer> ParsePeersLists(
 	return result;
 }
 
-User EmptyUser(UserId userId) {
-	return ParseUser(MTP_userEmpty(MTP_long(userId.bare)));
-}
-
-Chat EmptyChat(ChatId chatId) {
-	return ParseChat(MTP_chatEmpty(MTP_long(chatId.bare)));
-}
+// LoogriGram: no EmptyUser() or EmptyChat(), EmptyPeer()'s (leftover sweep,
+// 2026-12-24).
 
 // LoogriGram: no EmptyPeer(), the exported contacts' (leftover sweep,
 // 2026-12-24).
