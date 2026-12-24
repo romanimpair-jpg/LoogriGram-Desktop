@@ -11,10 +11,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Iv::Markdown {
 
-struct NativeIvPreparedLeafFormulaRange {
-	int from = 0;
-	int till = 0;
-};
+// LoogriGram: no NativeIvPreparedLeafFormulaRange, the article editor's
+// (leftover sweep, 2026-12-24).
 
 [[nodiscard]] bool PrepareNativeIvBlocks(
 	const Iv::RichPage &page,

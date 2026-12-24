@@ -866,11 +866,8 @@ enum class NativeInstantViewPrepareResultKind {
 	Failure,
 };
 
-enum class NativeInstantViewLeafUpdateResult {
-	Updated,
-	Unsupported,
-	Failed,
-};
+// LoogriGram: no NativeInstantViewLeafUpdateResult, the article editor's
+// (leftover sweep, 2026-12-24).
 
 struct NativeInstantViewPrepareResult {
 	NativeInstantViewPrepareResultKind kind

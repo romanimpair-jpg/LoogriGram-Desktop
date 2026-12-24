@@ -698,14 +698,12 @@ void ApplyNativeIvQuoteEditPlaceholderText(
 		: tr::lng_article_placeholder_quote(tr::now);
 }
 
-void RefreshPreparedNativeIvQuotePlaceholder(
-		PreparedBlock *block,
-		NativeIvPrepareState *state) {
-	block->editPlaceholderText = QString();
-	if (state->editMode && block->editLeaf) {
-		ApplyNativeIvQuoteEditPlaceholderText(block, block->quoteAuthor);
-	}
-}
+// LoogriGram: no RefreshPreparedNativeIvQuotePlaceholder(),
+// ResolveCanonicalNativeIvContainer(), FindPreparedNativeIvLeafCell(),
+// StripPreparedDetailsSummaryLinks(), the Refresh*Placeholder() and
+// RefreshPreparedNativeIvPlaceholderCopyText() helpers or
+// PreparePreparedNativeIvRichText(): the article editor's leaf updates used
+// them (leftover sweep, 2026-12-24).
 
 void ApplyNativeIvEditPlaceholderText(PreparedTableCell *cell) {
 	if (!cell->editLeaf) {
@@ -717,38 +715,6 @@ void ApplyNativeIvEditPlaceholderText(PreparedTableCell *cell) {
 			PreparedBlockKind::Table,
 			cell->editLeaf->kind,
 			0);
-}
-
-[[nodiscard]] const std::vector<RichPageBlock> *ResolveCanonicalNativeIvContainer(
-		const RichPage &page,
-		const PreparedEditBlockContainerPath &container) {
-	auto blocks = &page.blocks;
-	for (const auto &step : container.steps) {
-		if (step.kind == PreparedEditBlockContainerKind::Root) {
-			blocks = &page.blocks;
-			continue;
-		}
-		if (step.blockIndex < 0 || step.blockIndex >= int(blocks->size())) {
-			return nullptr;
-		}
-		const auto &block = (*blocks)[step.blockIndex];
-		switch (step.kind) {
-		case PreparedEditBlockContainerKind::BlockChildren:
-			blocks = &block.blocks;
-			break;
-		case PreparedEditBlockContainerKind::ListItemChildren:
-			if (step.listItemIndex < 0
-				|| step.listItemIndex >= int(block.listItems.size())) {
-				return nullptr;
-			}
-			blocks = &block.listItems[step.listItemIndex].blocks;
-			break;
-		case PreparedEditBlockContainerKind::Root:
-			blocks = &page.blocks;
-			break;
-		}
-	}
-	return blocks;
 }
 
 // LoogriGram: no ResolveCanonicalNativeIvBlock(),
@@ -788,80 +754,6 @@ void ApplyNativeIvEditPlaceholderText(PreparedTableCell *cell) {
 		}
 	}
 	return nullptr;
-}
-
-[[nodiscard]] PreparedTableCell *FindPreparedNativeIvLeafCell(
-		PreparedBlock *block,
-		const PreparedEditLeafSource &source) {
-	if (!block) {
-		return nullptr;
-	}
-	for (auto &row : block->tableRows) {
-		for (auto &cell : row.cells) {
-			if (cell.editLeaf && (*cell.editLeaf == source)) {
-				return &cell;
-			}
-		}
-	}
-	return nullptr;
-}
-
-void StripPreparedDetailsSummaryLinks(PreparedIvRichText *summary) {
-	if (summary->links.empty()) {
-		return;
-	}
-	const auto from = std::remove_if(
-		summary->text.entities.begin(),
-		summary->text.entities.end(),
-		[](const EntityInText &entity) {
-			return entity.type() == EntityType::CustomUrl;
-		});
-	summary->text.entities.erase(from, summary->text.entities.end());
-	summary->links.clear();
-}
-
-void RefreshPreparedNativeIvBlockPlaceholder(
-		PreparedBlock *block,
-		NativeIvPrepareState *state) {
-	block->editPlaceholderText = QString();
-	if (state->editMode && block->editLeaf) {
-		ApplyNativeIvEditPlaceholderText(block);
-	}
-}
-
-void RefreshPreparedNativeIvCellPlaceholder(
-		PreparedTableCell *cell,
-		NativeIvPrepareState *state) {
-	cell->editPlaceholderText = QString();
-	if (state->editMode && cell->editLeaf) {
-		ApplyNativeIvEditPlaceholderText(cell);
-	}
-}
-
-void RefreshPreparedNativeIvMediaCaptionPlaceholder(
-		PreparedBlock *block,
-		NativeIvPrepareState *state) {
-	block->editPlaceholderText = QString();
-	if (state->editMode && block->editLeaf) {
-		ApplyNativeIvEditPlaceholderText(block);
-	}
-}
-
-void RefreshPreparedNativeIvPlaceholderCopyText(PreparedBlock *block) {
-	if (block->kind != PreparedBlockKind::Placeholder) {
-		return;
-	}
-	block->placeholder.copyText = block->text.text.isEmpty()
-		? block->placeholder.label
-		: (block->placeholder.label + u"\n"_q + block->text.text);
-}
-
-[[nodiscard]] bool PreparePreparedNativeIvRichText(
-		const RichPage::RichText &text,
-		PreparedIvRichText *prepared,
-		NativeIvPrepareState *state,
-		NativeIvRichTextContext context = {}) {
-	return PrepareNativeIvRichText(text, prepared, nullptr, state, context);
 }
 
 using PrepareCanonicalMediaBlock = bool (*)(
