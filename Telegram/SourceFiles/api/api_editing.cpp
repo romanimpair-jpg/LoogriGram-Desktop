@@ -51,8 +51,9 @@ template <typename T>
 constexpr auto ErrorWithoutId
 	= is_callable_plain_v<T, QString>;
 
+// LoogriGram: no item; only business shortcuts read it (leftover sweep,
+// 2026-12-24).
 [[nodiscard]] auto ComputeEditMessageFlags(
-		not_null<HistoryItem*> item,
 		const MTPVector<MTPMessageEntity> &sentEntities,
 		Data::WebPageDraft webpage,
 		SendOptions options,
@@ -115,7 +116,6 @@ mtpRequestId EditMessage(
 		: false;
 
 	const auto flags = ComputeEditMessageFlags(
-		item,
 		sentEntities,
 		webpage,
 		options,

@@ -1841,12 +1841,8 @@ bool Application::isSharingScreen() const {
 	return _calls->isSharingScreen();
 }
 
-// macOS Qt bug workaround, sometimes no leaveEvent() gets to the nested widgets.
-void Application::registerLeaveSubscription(not_null<QWidget*> widget) {
-}
-
-void Application::unregisterLeaveSubscription(not_null<QWidget*> widget) {
-}
+// LoogriGram: registerLeaveSubscription() and unregisterLeaveSubscription()
+// were here (see the header).
 
 void Application::postponeCall(FnMut<void()> &&callable) {
 	Sandbox::Instance().postponeCall(std::move(callable));

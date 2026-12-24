@@ -719,7 +719,6 @@ void ForumPinsLimitBox(
 
 void CaptionLimitReachedBox(
 		not_null<Ui::GenericBox*> box,
-		not_null<Main::Session*> session,
 		int remove,
 		const style::PremiumLimits *stOverride) {
 	Ui::ConfirmBox(box, Ui::ConfirmBoxArgs{

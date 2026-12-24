@@ -1158,7 +1158,7 @@ void HistoryWidget::initVoiceRecordBar() {
 			return {};
 		}();
 		if (error) {
-			Data::ShowSendErrorToast(controller(), _peer, error);
+			Data::ShowSendErrorToast(controller(), error);
 			return true;
 		} else if (showSlowmodeError()) {
 			return true;
@@ -2984,10 +2984,7 @@ void HistoryWidget::refreshAttachBotsMenu() {
 		_history->peer,
 		[=] { return prepareSendAction({}); },
 		[=] { return sendMenuDetails(); },
-		[=](bool compress) { chooseAttach(compress); },
-		crl::guard(this, [=] {
-			return _field->getTextWithAppliedMarkdown();
-		}));
+		[=](bool compress) { chooseAttach(compress); });
 	if (!_attachBotsMenu) {
 		return;
 	}
@@ -5252,7 +5249,7 @@ void HistoryWidget::chooseAttach(
 	if (!session().ephemeralMessages().isEphemeralBotReply(
 			replyTo().messageId)) {
 		if (const auto error = Data::AnyFileRestrictionError(_peer)) {
-			Data::ShowSendErrorToast(controller(), _peer, error);
+			Data::ShowSendErrorToast(controller(), error);
 			return;
 		} else if (showSlowmodeError()) {
 			return;
@@ -6484,7 +6481,7 @@ bool HistoryWidget::showSendMessageError(
 	request.messagesCount = ComputeSendingMessagesCount(_history, request);
 	const auto error = GetErrorForSending(_peer, request);
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return true;
 	}
 	return false;
@@ -7087,8 +7084,7 @@ void HistoryWidget::updateSendRestriction() {
 	} else if (restriction.premiumToLift) {
 		_sendRestriction = PremiumRequiredSendRestriction(
 			this,
-			_peer->asUser(),
-			controller());
+			_peer->asUser());
 	} else {
 		// LoogriGram: the boostsToLift case used to put a "Boost the group"
 		// button here. It lands on the plain restriction text instead.
@@ -7979,7 +7975,7 @@ void HistoryWidget::sendInlineResult(InlineBots::ResultSelected result) {
 	} else if (showSlowmodeError()) {
 		return;
 	} else if (const auto error = result.result->getErrorOnSend(_history)) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	} else if (ShowEphemeralReplyTextOnlyError(
 			controller()->uiShow(),
@@ -8360,7 +8356,7 @@ bool HistoryWidget::sendExistingDocument(
 		? Data::RestrictionError(_peer, ChatRestriction::SendStickers)
 		: Data::SendError();
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else if (!_peer
 		|| !_canSendMessages
@@ -8388,7 +8384,7 @@ bool HistoryWidget::sendExistingPhoto(
 		? Data::RestrictionError(_peer, ChatRestriction::SendPhotos)
 		: Data::SendError();
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else if (!_peer || !_canSendMessages) {
 		return false;

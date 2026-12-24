@@ -74,7 +74,8 @@ public:
 	[[nodiscard]] const std::vector<CloudTheme> &chatThemes() const;
 	[[nodiscard]] rpl::producer<> chatThemesUpdated() const;
 
-	void refreshChatThemesFor(const QString &token);
+	// LoogriGram: no refreshChatThemesFor(); with gift themes gone it was
+	// refreshChatThemes() (leftover sweep, 2026-12-24).
 	[[nodiscard]] std::optional<CloudTheme> themeForToken(
 		const QString &token) const;
 	[[nodiscard]] auto themeForTokenValue(const QString &token)

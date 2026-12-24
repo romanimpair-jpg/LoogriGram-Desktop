@@ -546,9 +546,7 @@ void Provider::applyDragSelection(
 	}
 }
 
-bool Provider::allowSaveFileAs(
-		not_null<const HistoryItem*> item,
-		not_null<DocumentData*> document) {
+bool Provider::allowSaveFileAs(not_null<DocumentData*> document) {
 	return false;
 }
 

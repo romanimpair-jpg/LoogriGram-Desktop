@@ -63,9 +63,10 @@ void ForumPinsLimitBox(
 void SublistsPinsLimitBox(
 	not_null<Ui::GenericBox*> box,
 	not_null<Main::Session*> session);
+// LoogriGram: no session; the box no longer offers Premium (leftover
+// sweep, 2026-12-24).
 void CaptionLimitReachedBox(
 	not_null<Ui::GenericBox*> box,
-	not_null<Main::Session*> session,
 	int remove,
 	const style::PremiumLimits *stOverride = nullptr);
 void FileSizeLimitBox(

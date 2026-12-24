@@ -278,7 +278,6 @@ void PreviewWrap::showForwardSelector(Data::ResolvedForwardDraft draft) {
 	const auto wasViews = base::take(_views);
 	using Options = Data::ForwardOptions;
 	draft.options = NormalizeForwardOptions(
-		&_history->session(),
 		draft.items,
 		draft.options);
 	const auto dropNames = (draft.options != Options::PreserveInfo);
@@ -841,7 +840,6 @@ void DraftOptionsBox(
 		auto forward = Data::ForwardDraft();
 		if (options) {
 			forward.options = NormalizeForwardOptions(
-				&show->session(),
 				state->forward.items,
 				*options);
 			for (const auto &item : state->forward.items) {
@@ -965,7 +963,6 @@ void DraftOptionsBox(
 		using Options = Data::ForwardOptions;
 		const auto &items = state->forward.items;
 		state->forward.options = NormalizeForwardOptions(
-			&show->session(),
 			items,
 			state->forward.options);
 		const auto now = state->forward.options;
@@ -973,9 +970,7 @@ void DraftOptionsBox(
 		const auto dropNames = (now != Options::PreserveInfo);
 		const auto sendersCount = ItemsForwardSendersCount(items);
 		const auto captionsCount = ItemsForwardCaptionsCount(items);
-		const auto canHideAuthor = CanHideForwardAuthor(
-			&show->session(),
-			items);
+		const auto canHideAuthor = CanHideForwardAuthor(items);
 		const auto canDropNames = canHideAuthor
 			&& HasDropForwardedInfoSetting(items);
 		const auto dropCaptions = (now == Options::NoNamesAndCaptions);
@@ -1176,7 +1171,6 @@ void DraftOptionsBox(
 			});
 		} else {
 			const auto options = NormalizeForwardOptions(
-				&show->session(),
 				state->forward.items,
 				state->forward.options);
 			finish(resolveReply(), state->webpage, options);

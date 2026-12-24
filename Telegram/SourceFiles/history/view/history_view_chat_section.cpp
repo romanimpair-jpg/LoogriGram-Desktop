@@ -1893,7 +1893,7 @@ void ChatWidget::chooseAttach(
 	if (!session().ephemeralMessages().isEphemeralBotReply(
 			replyTo().messageId)) {
 		if (const auto error = Data::AnyFileRestrictionError(_peer)) {
-			Data::ShowSendErrorToast(controller(), _peer, error);
+			Data::ShowSendErrorToast(controller(), error);
 			return;
 		} else if (showSlowmodeError()) {
 			return;
@@ -2134,7 +2134,7 @@ bool ChatWidget::showScheduleSendError() {
 	request.messagesCount = ComputeSendingMessagesCount(_history, request);
 	const auto error = GetErrorForSending(_peer, request);
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return true;
 	}
 	return false;
@@ -2359,7 +2359,7 @@ void ChatWidget::sendTextWithTags(
 	if (_canSendMessages) {
 		const auto error = GetErrorForSending(_peer, request);
 		if (error) {
-			Data::ShowSendErrorToast(controller(), _peer, error);
+			Data::ShowSendErrorToast(controller(), error);
 			return;
 		}
 	}
@@ -2859,7 +2859,7 @@ bool ChatWidget::sendExistingDocument(
 		? Data::RestrictionError(_peer, ChatRestriction::SendStickers)
 		: Data::SendError();
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else if ((!ephemeralReply && showSlowmodeError())
 		|| ShowSendPremiumError(controller(), document)) {
@@ -2888,7 +2888,7 @@ bool ChatWidget::sendExistingPhoto(
 		? Data::RestrictionError(_peer, ChatRestriction::SendPhotos)
 		: Data::SendError();
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else if (!ephemeralReply && showSlowmodeError()) {
 		return false;
@@ -2913,7 +2913,7 @@ void ChatWidget::sendInlineResult(
 	} else if (showSlowmodeError()) {
 		return;
 	} else if (const auto error = result->getErrorOnSend(_history)) {
-		Data::ShowSendErrorToast(controller(), _peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	}
 	sendInlineResult(std::move(result), bot, {}, std::nullopt);

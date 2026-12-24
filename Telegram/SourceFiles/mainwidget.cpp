@@ -603,7 +603,7 @@ bool MainWidget::setForwardDraft(
 			.ignoreSlowmodeCountdown = true,
 		});
 	if (error) {
-		Data::ShowSendErrorToast(_controller, history->peer, error);
+		Data::ShowSendErrorToast(_controller, error);
 		return false;
 	}
 
@@ -659,7 +659,7 @@ bool MainWidget::sendPaths(
 		return false;
 	} else if (const auto error = Data::AnyFileRestrictionError(
 			thread->peer())) {
-		Data::ShowSendErrorToast(controller(), thread->peer(), error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else {
 		_controller->showThread(
@@ -721,7 +721,7 @@ bool MainWidget::filesOrForwardDrop(
 		return false;
 	} else if (const auto error = Data::AnyFileRestrictionError(
 			thread->peer())) {
-		Data::ShowSendErrorToast(_controller, thread->peer(), error);
+		Data::ShowSendErrorToast(_controller, error);
 		return false;
 	} else {
 		_controller->showThread(

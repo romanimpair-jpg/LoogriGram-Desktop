@@ -40,7 +40,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/image/image_prepare.h"
-#include "ui/integration.h"
 #include "ui/painter.h"
 #include "ui/round_rect.h"
 #include "info/profile/info_profile_values.h" // Info::Profile::Value.
@@ -2231,11 +2230,9 @@ void Panel::trackControlOver(not_null<Ui::RpWidget*> control, bool over) {
 	} else {
 		hideNiceTooltip();
 	}
+	// LoogriGram: no leave subscription (see Core::Application).
 	if (over) {
-		Ui::Integration::Instance().registerLeaveSubscription(control);
 		showNiceTooltip(control);
-	} else {
-		Ui::Integration::Instance().unregisterLeaveSubscription(control);
 	}
 }
 

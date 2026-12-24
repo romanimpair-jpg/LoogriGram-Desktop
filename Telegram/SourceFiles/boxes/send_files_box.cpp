@@ -312,7 +312,7 @@ SendFilesCheck DefaultCheckForPeer(
 			bool silent) {
 		const auto error = Data::FileRestrictionError(peer, file, compress);
 		if (error && !silent) {
-			Data::ShowSendErrorToast(show, peer, error);
+			Data::ShowSendErrorToast(show, error);
 		}
 		return !error.has_value();
 	};
@@ -2335,7 +2335,7 @@ bool SendFilesBox::validateLength(const QString &text) const {
 		return true;
 	}
 	_show->showBox(
-		Box(CaptionLimitReachedBox, session, remove, &_st.premium));
+		Box(CaptionLimitReachedBox, remove, &_st.premium));
 	return false;
 }
 

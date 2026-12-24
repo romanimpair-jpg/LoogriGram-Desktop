@@ -102,9 +102,9 @@ void CheckPollVoteNotificationSchedule(
 	not_null<PeerData*> peer,
 	PeerId from,
 	not_null<HistoryItem*> fwd);
-[[nodiscard]] MessageFlags FinalizeMessageFlags(
-	not_null<History*> history,
-	MessageFlags flags);
+// LoogriGram: no history; only saved-messages tags read it (leftover
+// sweep, 2026-12-24).
+[[nodiscard]] MessageFlags FinalizeMessageFlags(MessageFlags flags);
 [[nodiscard]] bool CopyMarkupToForward(not_null<const HistoryItem*> item);
 [[nodiscard]] TextWithEntities EnsureNonEmpty(
 	const TextWithEntities &text = TextWithEntities());

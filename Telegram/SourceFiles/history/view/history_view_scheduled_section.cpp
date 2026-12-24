@@ -512,7 +512,7 @@ void ScheduledWidget::setupComposeControls() {
 
 void ScheduledWidget::chooseAttach() {
 	if (const auto error = Data::AnyFileRestrictionError(_history->peer)) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	}
 
@@ -754,7 +754,7 @@ void ScheduledWidget::send() {
 			.ignoreSlowmodeCountdown = true,
 		});
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	}
 	const auto callback = [=](Api::SendOptions options) { send(options); };
@@ -892,7 +892,7 @@ bool ScheduledWidget::sendExistingDocument(
 		_history->peer,
 		ChatRestriction::SendStickers);
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	} else if (ShowSendPremiumError(controller(), document)) {
 		return false;
@@ -920,7 +920,7 @@ bool ScheduledWidget::sendExistingPhoto(
 		_history->peer,
 		ChatRestriction::SendPhotos);
 	if (error) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return false;
 	}
 
@@ -937,7 +937,7 @@ void ScheduledWidget::sendInlineResult(
 		std::shared_ptr<InlineBots::Result> result,
 		not_null<UserData*> bot) {
 	if (const auto error = result->getErrorOnSend(_history)) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	}
 	const auto callback = [=](Api::SendOptions options) {

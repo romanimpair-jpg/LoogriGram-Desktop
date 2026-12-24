@@ -3505,7 +3505,6 @@ void ApiWrap::forwardMessages(
 		return;
 	}
 	draft.options = HistoryView::Controls::NormalizeForwardOptions(
-		_session,
 		draft.items,
 		draft.options);
 

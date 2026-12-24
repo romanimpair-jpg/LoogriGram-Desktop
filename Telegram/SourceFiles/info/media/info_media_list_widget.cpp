@@ -1371,7 +1371,7 @@ void ListWidget::showContextMenu(
 					std::move(handler),
 					&st::menuIconShowInFolder);
 			}
-			if (_provider->allowSaveFileAs(item, document)) {
+			if (_provider->allowSaveFileAs(document)) {
 				HistoryView::AddSaveDocumentAction(
 					Ui::Menu::CreateAddActionCallback(_contextMenu),
 					item,

@@ -2770,9 +2770,7 @@ std::unique_ptr<Ui::DropdownMenu> MakeAttachBotsMenu(
 		not_null<PeerData*> peer,
 		Fn<Api::SendAction()> actionFactory,
 		Fn<SendMenu::Details()> sendMenuDetails,
-		Fn<void(bool)> attach,
-		Fn<TextWithTags()> composeFieldText,
-		Fn<void()> composeFieldMigrated) {
+		Fn<void(bool)> attach) {
 	auto result = std::make_unique<Ui::DropdownMenu>(
 		parent,
 		st::dropdownMenuWithIcons);

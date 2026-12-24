@@ -1696,7 +1696,6 @@ ShareBox::SubmitCallback ShareBox::DefaultForwardCallback(
 		}
 		if (HistoryView::Controls::HasRichPage(items)) {
 			forwardOptions = HistoryView::Controls::NormalizeForwardOptions(
-				&history->session(),
 				items,
 				forwardOptions);
 		}
@@ -1944,7 +1943,7 @@ void FastShareMessage(
 		});
 	const auto canShowRichForwardOptions
 		= !HistoryView::Controls::HasRichPage(items)
-		|| HistoryView::Controls::CanHideForwardAuthor(session, items);
+		|| HistoryView::Controls::CanHideForwardAuthor(items);
 
 	auto copyCallback = [=] {
 		const auto item = owner->message(msgIds[0]);

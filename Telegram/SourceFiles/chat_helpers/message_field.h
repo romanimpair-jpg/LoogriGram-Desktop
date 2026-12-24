@@ -187,10 +187,11 @@ private:
 [[nodiscard]] std::unique_ptr<Ui::RpWidget> TextErrorSendRestriction(
 	QWidget *parent,
 	const QString &text);
+// LoogriGram: no controller; only the "learn more" link used it (leftover
+// sweep, 2026-12-24).
 [[nodiscard]] std::unique_ptr<Ui::RpWidget> PremiumRequiredSendRestriction(
 	QWidget *parent,
-	not_null<UserData*> user,
-	not_null<Window::SessionController*> controller);
+	not_null<UserData*> user);
 
 struct FreezeInfoStyleOverride {
 	const style::Box *box = nullptr;

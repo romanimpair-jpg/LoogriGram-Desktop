@@ -719,9 +719,7 @@ Media::ListItemSelectionData Provider::computeSelectionData(
 	return result;
 }
 
-bool Provider::allowSaveFileAs(
-		not_null<const HistoryItem*> item,
-		not_null<DocumentData*> document) {
+bool Provider::allowSaveFileAs(not_null<DocumentData*> document) {
 	// LoogriGram: no allowsForward() check - protected content copies and
 	// saves like any other (the user, 2026-12-10).
 	return true;

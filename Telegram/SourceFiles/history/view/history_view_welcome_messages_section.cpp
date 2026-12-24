@@ -585,7 +585,7 @@ void WelcomeMessagesWidget::sendInlineResult(
 		std::shared_ptr<InlineBots::Result> result,
 		Api::SendOptions options) {
 	if (const auto error = result->getErrorOnSend(_history)) {
-		Data::ShowSendErrorToast(controller(), _history->peer, error);
+		Data::ShowSendErrorToast(controller(), error);
 		return;
 	}
 	const auto request = result->openRequest();

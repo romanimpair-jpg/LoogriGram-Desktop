@@ -524,14 +524,12 @@ SendError FileRestrictionError(
 
 void ShowSendErrorToast(
 		not_null<Window::SessionNavigation*> navigation,
-		not_null<PeerData*> peer,
 		Data::SendError error) {
-	return ShowSendErrorToast(navigation->uiShow(), peer, error);
+	return ShowSendErrorToast(navigation->uiShow(), error);
 }
 
 void ShowSendErrorToast(
 		std::shared_ptr<ChatHelpers::Show> show,
-		not_null<PeerData*> peer,
 		Data::SendError error) {
 	// LoogriGram: an error that boosting could have lifted used to be shown
 	// as a link into the boost box. Every send error is a plain toast now.
@@ -586,7 +584,7 @@ bool ShowSendError(
 		show->show(Box(FileSizeLimitBox, session));
 		return true;
 	}
-	ShowSendErrorToast(show, peer, error);
+	ShowSendErrorToast(show, error);
 	return true;
 }
 
@@ -601,7 +599,6 @@ bool ShowSendError(
 		&& bundle.groups.size() > 1) {
 		Data::ShowSendErrorToast(
 			show,
-			peer,
 			tr::lng_slowmode_no_many(tr::now));
 		return true;
 	}

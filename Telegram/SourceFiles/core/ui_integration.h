@@ -41,8 +41,7 @@ struct TextContextArgs {
 class UiIntegration final : public Ui::Integration {
 public:
 	void postponeCall(FnMut<void()> &&callable) override;
-	void registerLeaveSubscription(not_null<QWidget*> widget) override;
-	void unregisterLeaveSubscription(not_null<QWidget*> widget) override;
+	// LoogriGram: no leave subscriptions (see Core::Application).
 
 	QString emojiCacheFolder() override;
 	QString fontsCacheFolder() override;

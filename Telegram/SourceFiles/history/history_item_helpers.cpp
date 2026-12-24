@@ -825,9 +825,7 @@ std::optional<bool> PeerHasThisCall(
 	});
 }
 
-[[nodiscard]] MessageFlags FinalizeMessageFlags(
-		not_null<History*> history,
-		MessageFlags flags) {
+[[nodiscard]] MessageFlags FinalizeMessageFlags(MessageFlags flags) {
 	if (!(flags & MessageFlag::FakeHistoryItem)
 		&& !(flags & MessageFlag::IsOrWasScheduled)
 		&& !(flags & MessageFlag::AdminLogEntry)) {

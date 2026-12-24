@@ -138,12 +138,6 @@ void UiIntegration::postponeCall(FnMut<void()> &&callable) {
 	app().postponeCall(std::move(callable));
 }
 
-void UiIntegration::registerLeaveSubscription(not_null<QWidget*> widget) {
-}
-
-void UiIntegration::unregisterLeaveSubscription(not_null<QWidget*> widget) {
-}
-
 QString UiIntegration::emojiCacheFolder() {
 	return QDir().currentPath() + "/tests/" + name() + "/emoji";
 }

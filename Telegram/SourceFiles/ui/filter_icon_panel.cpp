@@ -15,7 +15,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "ui/cached_round_corners.h"
 #include "lang/lang_keys.h"
-#include "core/application.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_window.h"
 
@@ -285,12 +284,11 @@ void FilterIconPanel::paintEvent(QPaintEvent *e) {
 }
 
 void FilterIconPanel::enterEventHook(QEnterEvent *e) {
-	Core::App().registerLeaveSubscription(this);
+	// LoogriGram: no leave subscription (see Core::Application).
 	showAnimated();
 }
 
 void FilterIconPanel::leaveEventHook(QEvent *e) {
-	Core::App().unregisterLeaveSubscription(this);
 	if (_a_show.animating() || _a_opacity.animating()) {
 		hideAnimated();
 	} else {

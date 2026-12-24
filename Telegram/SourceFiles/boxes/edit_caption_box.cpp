@@ -1252,7 +1252,7 @@ bool EditCaptionBox::validateLength(const QString &text) const {
 		return true;
 	}
 	_controller->show(
-		Box(CaptionLimitReachedBox, session, remove, nullptr));
+		Box(CaptionLimitReachedBox, remove, nullptr));
 	return false;
 }
 

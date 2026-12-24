@@ -3189,7 +3189,7 @@ void ComposeControls::initVoiceRecordBar() {
 			return {};
 		}();
 		if (error) {
-			Data::ShowSendErrorToast(_show, _history->peer, error);
+			Data::ShowSendErrorToast(_show, error);
 			return true;
 		} else if (_showSlowmodeError && _showSlowmodeError()) {
 			return true;
@@ -3903,10 +3903,7 @@ void ComposeControls::updateAttachBotsMenu() {
 		_history->peer,
 		_sendActionFactory,
 		[=] { return sendMenuDetails(); },
-		[=](bool compress) { _attachRequests.fire_copy(compress); },
-		crl::guard(_wrap.get(), [=] {
-			return getTextWithAppliedMarkdown();
-		}));
+		[=](bool compress) { _attachRequests.fire_copy(compress); });
 	if (!_attachBotsMenu) {
 		return;
 	}

@@ -1638,7 +1638,7 @@ void PeerData::setThemeToken(const QString &token) {
 	}
 	_themeToken = token;
 	if (!token.isEmpty() && !owner().cloudThemes().themeForToken(token)) {
-		owner().cloudThemes().refreshChatThemesFor(token);
+		owner().cloudThemes().refreshChatThemes();
 	}
 	session().changes().peerUpdated(this, UpdateFlag::ChatThemeToken);
 }

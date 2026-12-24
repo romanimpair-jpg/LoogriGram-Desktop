@@ -93,11 +93,10 @@ void EditWebPageOptions(
 [[nodiscard]] bool HasOnlyDroppedForwardedInfo(const HistoryItemsList &list);
 [[nodiscard]] bool HasDropForwardedInfoSetting(const HistoryItemsList &list);
 [[nodiscard]] bool HasRichPage(const HistoryItemsList &list);
-[[nodiscard]] bool CanHideForwardAuthor(
-	not_null<Main::Session*> session,
-	const HistoryItemsList &list);
+// LoogriGram: no session in either; only the Premium check read it
+// (leftover sweep, 2026-12-24).
+[[nodiscard]] bool CanHideForwardAuthor(const HistoryItemsList &list);
 [[nodiscard]] Data::ForwardOptions NormalizeForwardOptions(
-	not_null<Main::Session*> session,
 	const HistoryItemsList &list,
 	Data::ForwardOptions options);
 

@@ -1379,8 +1379,7 @@ std::unique_ptr<Ui::RpWidget> TextErrorSendRestriction(
 
 std::unique_ptr<Ui::RpWidget> PremiumRequiredSendRestriction(
 		QWidget *parent,
-		not_null<UserData*> user,
-		not_null<Window::SessionController*> controller) {
+		not_null<UserData*> user) {
 	auto result = std::make_unique<Ui::RpWidget>(parent);
 	const auto raw = result.get();
 	const auto label = CreateChild<Ui::FlatLabel>(

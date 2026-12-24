@@ -404,14 +404,6 @@ void UiIntegration::postponeCall(FnMut<void()> &&callable) {
 	Sandbox::Instance().postponeCall(std::move(callable));
 }
 
-void UiIntegration::registerLeaveSubscription(not_null<QWidget*> widget) {
-	Core::App().registerLeaveSubscription(widget);
-}
-
-void UiIntegration::unregisterLeaveSubscription(not_null<QWidget*> widget) {
-	Core::App().unregisterLeaveSubscription(widget);
-}
-
 QString UiIntegration::emojiCacheFolder() {
 	return cWorkingDir() + "tdata/emoji";
 }

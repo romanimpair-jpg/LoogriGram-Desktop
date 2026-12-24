@@ -238,7 +238,7 @@ void ForwardPanel::applyOptions(Data::ForwardOptions options) {
 	if (_data.items.empty()) {
 		return;
 	}
-	options = NormalizeForwardOptions(&_to->session(), _data.items, options);
+	options = NormalizeForwardOptions(_data.items, options);
 	if (_data.options != options) {
 		const auto topicRootId = _to->topicRootId();
 		const auto monoforumPeerId = _to->monoforumPeerId();
@@ -258,7 +258,6 @@ void ForwardPanel::editToNextOption() {
 	}
 	const auto captionsCount = ItemsForwardCaptionsCount(_data.items);
 	const auto now = NormalizeForwardOptions(
-		&_to->session(),
 		_data.items,
 		_data.options);
 	const auto next = (now == Options::PreserveInfo)
@@ -483,9 +482,7 @@ bool HasRichPage(const HistoryItemsList &list) {
 	return false;
 }
 
-bool CanHideForwardAuthor(
-		not_null<Main::Session*> session,
-		const HistoryItemsList &list) {
+bool CanHideForwardAuthor(const HistoryItemsList &list) {
 	if (list.empty()) {
 		return true;
 	}
@@ -496,10 +493,9 @@ bool CanHideForwardAuthor(
 }
 
 Data::ForwardOptions NormalizeForwardOptions(
-		not_null<Main::Session*> session,
 		const HistoryItemsList &list,
 		Data::ForwardOptions options) {
-	return CanHideForwardAuthor(session, list)
+	return CanHideForwardAuthor(list)
 		? options
 		: Data::ForwardOptions::PreserveInfo;
 }

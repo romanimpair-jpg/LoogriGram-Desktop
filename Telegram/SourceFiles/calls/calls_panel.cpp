@@ -49,7 +49,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/emoji_config.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
-#include "ui/integration.h"
 #include "core/application.h"
 #include "core/core_settings.h"
 #include "lang/lang_keys.h"
@@ -299,16 +298,13 @@ void Panel::initWindow() {
 				|| (state & Qt::WindowMaximized);
 		} else if (e->type() == QEvent::Enter) {
 			_mouseInside = true;
-			Ui::Integration::Instance().registerLeaveSubscription(
-				window().get());
+			// LoogriGram: no leave subscription (see Core::Application).
 			if (!_fullScreenOrMaximized.current()) {
 				requestControlsHidden(false);
 				_hideControlsTimer.cancel();
 			}
 		} else if (e->type() == QEvent::Leave) {
 			_mouseInside = false;
-			Ui::Integration::Instance().unregisterLeaveSubscription(
-				window().get());
 			if (!_fullScreenOrMaximized.current()) {
 				_hideControlsTimer.callOnce(kHideControlsQuickTimeout);
 			}

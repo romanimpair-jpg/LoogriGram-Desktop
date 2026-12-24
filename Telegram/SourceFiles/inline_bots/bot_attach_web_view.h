@@ -499,15 +499,15 @@ private:
 
 };
 
+// LoogriGram: no composeFieldText or composeFieldMigrated; only the
+// article composer's menu item read them (leftover sweep, 2026-12-24).
 [[nodiscard]] std::unique_ptr<Ui::DropdownMenu> MakeAttachBotsMenu(
 	not_null<QWidget*> parent,
 	not_null<Window::SessionController*> controller,
 	not_null<PeerData*> peer,
 	Fn<Api::SendAction()> actionFactory,
 	Fn<SendMenu::Details()> sendMenuDetails,
-	Fn<void(bool)> attach,
-	Fn<TextWithTags()> composeFieldText = nullptr,
-	Fn<void()> composeFieldMigrated = nullptr);
+	Fn<void(bool)> attach);
 
 class MenuBotIcon final : public Ui::RpWidget {
 public:

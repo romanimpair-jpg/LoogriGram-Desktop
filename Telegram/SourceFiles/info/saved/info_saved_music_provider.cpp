@@ -343,9 +343,7 @@ void MusicProvider::applyDragSelection(
 	}
 }
 
-bool MusicProvider::allowSaveFileAs(
-		not_null<const HistoryItem*> item,
-		not_null<DocumentData*> document) {
+bool MusicProvider::allowSaveFileAs(not_null<DocumentData*> document) {
 	return true;
 }
 

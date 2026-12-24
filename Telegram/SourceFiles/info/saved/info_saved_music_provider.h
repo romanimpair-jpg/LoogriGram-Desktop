@@ -71,9 +71,7 @@ public:
 		not_null<const HistoryItem*> tillItem,
 		bool skipTill) override;
 
-	bool allowSaveFileAs(
-		not_null<const HistoryItem*> item,
-		not_null<DocumentData*> document) override;
+	bool allowSaveFileAs(not_null<DocumentData*> document) override;
 	QString showInFolderPath(
 		not_null<const HistoryItem*> item,
 		not_null<DocumentData*> document) override;

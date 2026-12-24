@@ -20,7 +20,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/view/media_view_pip.h"
 #include "base/platform/base_platform_info.h"
 #include "webrtc/webrtc_video_track.h"
-#include "ui/integration.h"
 #include "ui/painter.h"
 #include "ui/abstract_button.h"
 #include "ui/gl/gl_surface.h"
@@ -97,11 +96,10 @@ void Viewport::setup() {
 	_content->events(
 	) | rpl::on_next([=](not_null<QEvent*> e) {
 		const auto type = e->type();
+		// LoogriGram: no leave subscription (see Core::Application).
 		if (type == QEvent::Enter) {
-			Ui::Integration::Instance().registerLeaveSubscription(raw);
 			_mouseInside = true;
 		} else if (type == QEvent::Leave) {
-			Ui::Integration::Instance().unregisterLeaveSubscription(raw);
 			setSelected({});
 			_mouseInside = false;
 		} else if (type == QEvent::MouseButtonPress) {

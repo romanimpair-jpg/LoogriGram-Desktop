@@ -16,7 +16,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_custom_emoji.h"
 #include "ui/text/text_utilities.h"
 #include "ui/platform/ui_platform_utility.h"
-#include "ui/integration.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
@@ -862,11 +861,7 @@ void Selector::setSelected(int index) {
 	if (_over != over) {
 		_over = over;
 		setCursor(over ? style::cur_pointer : style::cur_default);
-		if (over) {
-			Ui::Integration::Instance().registerLeaveSubscription(this);
-		} else {
-			Ui::Integration::Instance().unregisterLeaveSubscription(this);
-		}
+		// LoogriGram: no leave subscription (see Core::Application).
 	}
 }
 

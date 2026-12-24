@@ -328,8 +328,9 @@ public:
 	[[nodiscard]] crl::time lastNonIdleTime() const;
 	void updateNonIdle();
 
-	void registerLeaveSubscription(not_null<QWidget*> widget);
-	void unregisterLeaveSubscription(not_null<QWidget*> widget);
+	// LoogriGram: no registerLeaveSubscription() or
+	// unregisterLeaveSubscription(), empty since macOS's leave-event
+	// workaround went (leftover sweep, 2026-12-24).
 
 	// Sandbox interface.
 	void postponeCall(FnMut<void()> &&callable);
@@ -467,7 +468,7 @@ private:
 	std::optional<base::Timer> _saveSettingsTimer;
 
 	// LoogriGram: no LeaveFilter or _leaveFilters, the macOS leave-event
-	// workaround's (leftover sweep, 2026-12-24).
+	// workaround's (leftover sweep, 2026-12-24; see the methods above).
 
 	rpl::event_stream<Media::View::OpenRequest> _openInMediaViewRequests;
 

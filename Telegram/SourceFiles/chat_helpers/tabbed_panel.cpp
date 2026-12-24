@@ -15,7 +15,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "data/data_session.h"
 #include "data/stickers/data_stickers.h"
-#include "core/application.h"
 #include "base/options.h"
 #include "styles/style_chat_helpers.h"
 
@@ -273,7 +272,7 @@ void TabbedPanel::moveHorizontally() {
 }
 
 void TabbedPanel::enterEventHook(QEnterEvent *e) {
-	Core::App().registerLeaveSubscription(this);
+	// LoogriGram: no leave subscription (see Core::Application).
 	showAnimated();
 }
 
@@ -282,7 +281,6 @@ bool TabbedPanel::preventAutoHide() const {
 }
 
 void TabbedPanel::leaveEventHook(QEvent *e) {
-	Core::App().unregisterLeaveSubscription(this);
 	if (preventAutoHide()) {
 		return;
 	}

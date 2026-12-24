@@ -2460,9 +2460,8 @@ base::weak_qptr<Ui::BoxContent> ShowForwardMessagesBox(
 		&& HistoryView::Controls::HasOnlyForcedForwardedInfo(itemsList);
 	const auto showForwardOptions = !hasOnlyForcedForwardedInfo
 		&& (!hasRichPage
-			|| HistoryView::Controls::CanHideForwardAuthor(session, itemsList));
+			|| HistoryView::Controls::CanHideForwardAuthor(itemsList));
 	draft.options = HistoryView::Controls::NormalizeForwardOptions(
-		session,
 		itemsList,
 		draft.options);
 	if (msgIds.empty()) {
@@ -2921,7 +2920,6 @@ base::weak_qptr<Ui::BoxContent> ShowForwardMessagesBox(
 		auto comment = field->getTextWithAppliedMarkdown();
 		state->submit = nullptr;
 		auto forwardOptions = HistoryView::Controls::NormalizeForwardOptions(
-			session,
 			itemsList,
 			state->box->forwardOptionsData());
 		send(
@@ -3243,7 +3241,7 @@ base::weak_qptr<Ui::BoxContent> ShowSendNowMessagesBox(
 		history->peer,
 		{ .forward = &list });
 	if (error) {
-		Data::ShowSendErrorToast(navigation, history->peer, error);
+		Data::ShowSendErrorToast(navigation, error);
 		return { nullptr };
 	}
 	auto done = [

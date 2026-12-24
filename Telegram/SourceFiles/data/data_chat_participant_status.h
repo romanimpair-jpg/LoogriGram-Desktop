@@ -258,13 +258,13 @@ struct SendErrorWithThread {
 	const Ui::PreparedFile &file,
 	std::optional<bool> compress);
 
+// LoogriGram: no peer; only the boost link it led to read it (leftover
+// sweep, 2026-12-24).
 void ShowSendErrorToast(
 	not_null<Window::SessionNavigation*> navigation,
-	not_null<PeerData*> peer,
 	SendError error);
 void ShowSendErrorToast(
 	std::shared_ptr<ChatHelpers::Show> show,
-	not_null<PeerData*> peer,
 	SendError error);
 
 bool ShowSendError(

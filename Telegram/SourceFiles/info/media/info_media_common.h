@@ -164,8 +164,9 @@ public:
 		not_null<const HistoryItem*> tillItem,
 		bool skipTill) = 0;
 
+	// LoogriGram: no item; only the protected-content check read it
+	// (leftover sweep, 2026-12-24).
 	[[nodiscard]] virtual bool allowSaveFileAs(
-		not_null<const HistoryItem*> item,
 		not_null<DocumentData*> document) = 0;
 	[[nodiscard]] virtual QString showInFolderPath(
 		not_null<const HistoryItem*> item,

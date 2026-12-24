@@ -509,9 +509,7 @@ rpl::producer<std::optional<CloudTheme>> CloudThemes::themeForTokenValue(
 	}) | rpl::take(limit));
 }
 
-void CloudThemes::refreshChatThemesFor(const QString &token) {
-	refreshChatThemes();
-}
+// LoogriGram: refreshChatThemesFor() was here (see the header).
 
 bool CloudThemes::TestingColors() {
 	return IsTestingColors;

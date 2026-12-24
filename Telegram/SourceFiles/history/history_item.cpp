@@ -830,7 +830,7 @@ HistoryItem::HistoryItem(
 , _from((fields.flags & MessageFlag::HasFromId && fields.from)
 	? history->owner().peer(fields.from)
 	: history->peer)
-, _flags(FinalizeMessageFlags(history, fields.flags))
+, _flags(FinalizeMessageFlags(fields.flags))
 , _date(fields.date) {
 	if (isHistoryEntry() && IsClientMsgId(id)) {
 		_history->registerClientSideMessage(this);

@@ -100,8 +100,7 @@ public:
 class UiIntegration final : public Ui::Integration {
 public:
 	void postponeCall(FnMut<void()> &&callable);
-	void registerLeaveSubscription(not_null<QWidget*> widget);
-	void unregisterLeaveSubscription(not_null<QWidget*> widget);
+	// LoogriGram: no leave subscriptions (see Core::Application).
 	QString emojiCacheFolder();
 	QString fontsCacheFolder();
 	QString openglCheckFilePath();
