@@ -36,7 +36,8 @@ struct SearchHost {
 	Fn<void(int segmentIndex)> scrollToSegment;
 	Fn<bool(const QString &anchorId)> expandDetails;
 	Fn<void()> focusContent;
-	Fn<void()> fieldFocused;
+	// LoogriGram: no fieldFocused; only the article editor set it (leftover
+	// sweep, 2026-12-24).
 };
 
 class SearchController final : public base::has_weak_ptr {

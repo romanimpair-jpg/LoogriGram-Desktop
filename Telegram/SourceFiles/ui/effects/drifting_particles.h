@@ -35,20 +35,18 @@ private:
 
 };
 
+// LoogriGram: no corner, cornerRadius, blurRadius or color here, no
+// maxAlpha or randomRotate in DriftingSprite and no spawnInCircle or spread
+// in the config; only the Premium promo set them (leftover sweep,
+// 2026-12-24).
 struct FourPointStarArgs {
 	int size = 0;
-	float64 corner = 0.85;
-	float64 cornerRadius = 0.;
-	int blurRadius = 0;
-	QColor color = Qt::white;
 };
 
 [[nodiscard]] QImage FourPointStarImage(FourPointStarArgs args);
 
 struct DriftingSprite {
 	QImage image;
-	int maxAlpha = 255;
-	bool randomRotate = false;
 };
 
 class DriftingParticles final {
@@ -60,8 +58,6 @@ public:
 		float64 excludeRadius = 0.;
 		bool orbit = false;
 		bool checkBounds = false;
-		bool spawnInCircle = true;
-		bool spread = false;
 	};
 
 	explicit DriftingParticles(Config config);
@@ -78,7 +74,6 @@ private:
 		float64 y = 0.;
 		float64 vecX = 0.;
 		float64 vecY = 0.;
-		float64 rotate = 0.;
 		int sprite = 0;
 		int alpha = 0;
 	};

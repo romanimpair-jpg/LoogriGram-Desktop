@@ -227,7 +227,8 @@ struct IconDescriptor {
 	const style::icon *icon = nullptr;
 	IconType type = IconType::Rounded;
 	const style::color *background = nullptr;
-	std::optional<QBrush> backgroundBrush; // Can be useful for gradients.
+	// LoogriGram: no backgroundBrush; only Premium, business and affiliate
+	// rows set it (leftover sweep, 2026-12-24).
 	bool newBadge = false;
 
 	explicit operator bool() const {
@@ -249,7 +250,6 @@ public:
 private:
 	not_null<const style::icon*> _icon;
 	std::optional<Ui::RoundRect> _background;
-	std::optional<std::pair<int, QBrush>> _backgroundBrush;
 
 };
 

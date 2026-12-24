@@ -78,9 +78,8 @@ private:
 
 	std::unique_ptr<Ui::RpWindow> _window;
 	std::unique_ptr<Ui::RpWidget> _subtitleWrap;
-	rpl::variable<QString> _url;
-	rpl::variable<QString> _subtitleText;
-	rpl::variable<QString> _windowTitleText;
+	// LoogriGram: no _url, _subtitleText or _windowTitleText (see
+	// createWindow()).
 	Ui::FlatLabel *_subtitle = nullptr;
 	Ui::IconButton *_back = nullptr;
 	Ui::IconButton *_forward = nullptr;

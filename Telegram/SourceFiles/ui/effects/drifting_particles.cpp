@@ -24,8 +24,7 @@ constexpr auto kSpeedDivider = 660.;
 constexpr auto kMinDelta = crl::time(4);
 constexpr auto kMaxDelta = crl::time(50);
 constexpr auto kOvershootTension = 2.;
-constexpr auto kDistributionTries = 10;
-constexpr auto kRandomRotateDegrees = 45;
+constexpr auto kStarCorner = 0.85;
 constexpr auto kOrbitPeriod = 40000.;
 constexpr auto kOrbitPeriodStep = 10000.;
 
@@ -53,72 +52,6 @@ constexpr auto kOrbitPeriodStep = 10000.;
 	return result;
 }
 
-[[nodiscard]] QPainterPath RoundCorners(
-		const QPainterPath &path,
-		float64 radius) {
-	auto points = std::vector<QPointF>();
-	for (auto i = 0; i != path.elementCount(); ++i) {
-		const auto element = path.elementAt(i);
-		if (element.type == QPainterPath::CurveToElement
-			|| element.type == QPainterPath::CurveToDataElement) {
-			return path;
-		}
-		points.push_back(QPointF(element.x, element.y));
-	}
-	const auto count = int(points.size());
-	if (count < 3) {
-		return path;
-	}
-	const auto cut = [&](QPointF from, QPointF to) {
-		const auto delta = to - from;
-		const auto length = std::hypot(delta.x(), delta.y());
-		return (length > 0.)
-			? (from + delta * (std::min(radius, length / 2.) / length))
-			: from;
-	};
-	auto result = QPainterPath();
-	for (auto i = 0; i != count; ++i) {
-		const auto previous = points[(i + count - 1) % count];
-		const auto current = points[i];
-		const auto next = points[(i + 1) % count];
-		if (!i) {
-			result.moveTo(cut(current, previous));
-		} else {
-			result.lineTo(cut(current, previous));
-		}
-		result.quadTo(current, cut(current, next));
-	}
-	result.closeSubpath();
-	return result;
-}
-
-void BlurCoverage(
-		std::vector<int> &values,
-		int width,
-		int height,
-		int radius) {
-	const auto div = 2 * radius + 1;
-	auto blurred = std::vector<int>(values.size());
-	for (auto y = 0; y != height; ++y) {
-		for (auto x = 0; x != width; ++x) {
-			auto sum = 0;
-			for (auto i = -radius; i <= radius; ++i) {
-				sum += values[y * width + std::clamp(x + i, 0, width - 1)];
-			}
-			blurred[y * width + x] = sum / div;
-		}
-	}
-	for (auto x = 0; x != width; ++x) {
-		for (auto y = 0; y != height; ++y) {
-			auto sum = 0;
-			for (auto i = -radius; i <= radius; ++i) {
-				sum += blurred[std::clamp(y + i, 0, height - 1) * width + x];
-			}
-			values[y * width + x] = sum / div;
-		}
-	}
-}
-
 } // namespace
 
 QImage FourPointStarImage(FourPointStarArgs args) {
@@ -129,44 +62,17 @@ QImage FourPointStarImage(FourPointStarArgs args) {
 	result.setDevicePixelRatio(ratio);
 	result.fill(Qt::transparent);
 
-	auto path = FourPointStarPath(args.size, args.corner, ratio);
-	if (args.cornerRadius > 0.) {
-		path = RoundCorners(path, args.cornerRadius);
-	}
+	// LoogriGram: no rounding, blur or color pass, and no RoundCorners() or
+	// BlurCoverage(); only the Premium promo's stars asked for them, and in
+	// white with no blur the pass gave back the image it was given (leftover
+	// sweep, 2026-12-24).
+	const auto path = FourPointStarPath(args.size, kStarCorner, ratio);
 	{
 		auto p = QPainter(&result);
 		auto hq = PainterHighQualityEnabler(p);
 		p.setPen(Qt::NoPen);
 		p.setBrush(Qt::white);
 		p.drawPath(path);
-	}
-	const auto width = result.width();
-	const auto height = result.height();
-	auto coverage = std::vector<int>(width * height);
-	for (auto y = 0; y != height; ++y) {
-		const auto line = reinterpret_cast<const uint32*>(
-			result.constScanLine(y));
-		for (auto x = 0; x != width; ++x) {
-			coverage[y * width + x] = qAlpha(line[x]);
-		}
-	}
-	if (args.blurRadius > 0) {
-		BlurCoverage(coverage, width, height, args.blurRadius);
-	}
-	const auto red = args.color.red();
-	const auto green = args.color.green();
-	const auto blue = args.color.blue();
-	const auto alpha = args.color.alpha();
-	for (auto y = 0; y != height; ++y) {
-		const auto line = reinterpret_cast<uint32*>(result.scanLine(y));
-		for (auto x = 0; x != width; ++x) {
-			const auto value = coverage[y * width + x] * alpha / 255;
-			line[x] = qRgba(
-				red * value / 255,
-				green * value / 255,
-				blue * value / 255,
-				value);
-		}
 	}
 	return result;
 }
@@ -206,51 +112,23 @@ void DriftingParticles::setPaused(bool paused) {
 }
 
 QPointF DriftingParticles::generatePosition() {
-	if (_config.spread) {
-		auto bestDistance = 0.;
-		auto best = QPointF(
-			_random.value(_field.left(), _field.right()),
-			_random.value(_field.top(), _field.bottom()));
-		for (auto i = 0; i != kDistributionTries; ++i) {
-			const auto candidate = QPointF(
-				_random.value(_field.left(), _field.right()),
-				_random.value(_field.top(), _field.bottom()));
-			auto minDistance = std::numeric_limits<float64>::max();
-			for (const auto &particle : _particles) {
-				const auto dx = particle.x - candidate.x();
-				const auto dy = particle.y - candidate.y();
-				minDistance = std::min(minDistance, dx * dx + dy * dy);
-			}
-			if (minDistance > bestDistance) {
-				bestDistance = minDistance;
-				best = candidate;
-			}
-		}
-		return best;
-	} else if (_config.spawnInCircle) {
-		const auto exclude = _config.excludeRadius;
-		const auto radius = exclude
-			+ _random.value() * (_field.width() - exclude);
-		const auto angle = _random.value() * 2. * M_PI;
-		const auto center = rect::center(_field);
-		return QPointF(
-			center.x() + radius * std::sin(angle),
-			center.y() + radius * std::cos(angle));
-	}
+	// LoogriGram: particles always spawn in the circle; only the Premium
+	// promo spread them over the field (leftover sweep, 2026-12-24).
+	const auto exclude = _config.excludeRadius;
+	const auto radius = exclude
+		+ _random.value() * (_field.width() - exclude);
+	const auto angle = _random.value() * 2. * M_PI;
+	const auto center = rect::center(_field);
 	return QPointF(
-		_random.value(_field.left(), _field.right()),
-		_random.value(_field.top(), _field.bottom()));
+		center.x() + radius * std::sin(angle),
+		center.y() + radius * std::cos(angle));
 }
 
 void DriftingParticles::generate(Particle &particle, crl::time now) {
 	const auto index = _random.index(int(_config.sprites.size()));
-	const auto &sprite = _config.sprites[index];
 	particle.sprite = index;
 	particle.bornTime = now;
 	particle.lifeTime = now + kMinLifeTime + _random.index(kRandLifeTime);
-	particle.rotate = sprite.randomRotate
-		? _random.value(-kRandomRotateDegrees, kRandomRotateDegrees)
-		: 0.;
 
 	const auto position = generatePosition();
 	particle.x = position.x();
@@ -262,8 +140,7 @@ void DriftingParticles::generate(Particle &particle, crl::time now) {
 		particle.x - center.x());
 	particle.vecX = std::cos(angle);
 	particle.vecY = std::sin(angle);
-	particle.alpha = int(base::SafeRound(
-		_random.value(0.5, 1.) * sprite.maxAlpha));
+	particle.alpha = int(base::SafeRound(_random.value(0.5, 1.) * 255));
 }
 
 QPointF DriftingParticles::drawingPosition(const Particle &particle) const {
@@ -320,13 +197,12 @@ void DriftingParticles::paint(QPainter &p) {
 				size.width(),
 				size.height());
 			p.setOpacity(opacity * (particle.alpha / 255.) * (1. - out));
-			if (scale == 1. && !particle.rotate) {
+			if (scale == 1.) {
 				p.drawImage(target.topLeft(), image);
 			} else {
 				p.save();
 				p.translate(position);
 				p.scale(scale, scale);
-				p.rotate(particle.rotate);
 				p.translate(-position);
 				p.drawImage(target, image);
 				p.restore();

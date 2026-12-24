@@ -140,7 +140,7 @@ public:
 
 	void setMarkedCustomIds(base::flat_set<DocumentId> ids);
 
-	void setSearchRightReserved(int value);
+	// LoogriGram: no setSearchRightReserved() (see TabbedSearch).
 
 	void prepareExpanding();
 	void paintExpanding(

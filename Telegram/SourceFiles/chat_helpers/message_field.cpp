@@ -85,8 +85,9 @@ constexpr auto kLinkProtocols = {
 // ignore tags for different users.
 [[nodiscard]] Fn<QString(QStringView)> FieldTagMimeProcessor(
 		not_null<Main::Session*> session,
-		Fn<bool(not_null<DocumentData*>)> allowPremiumEmoji,
-		Fn<bool(QStringView)> keepCustomEmojiData) {
+		Fn<bool(not_null<DocumentData*>)> allowPremiumEmoji) {
+	// LoogriGram: no keepCustomEmojiData; only the article editor kept
+	// emoji data it could not parse (leftover sweep, 2026-12-24).
 	return [=](QStringView mimeTag) {
 		const auto id = session->userId().bare;
 		auto all = TextUtilities::SplitTags(mimeTag);
@@ -99,10 +100,6 @@ constexpr auto kLinkProtocols = {
 				continue;
 			} else if (Ui::InputField::IsCustomEmojiLink(tag)) {
 				const auto data = Ui::InputField::CustomEmojiEntityData(tag);
-				if (keepCustomEmojiData && keepCustomEmojiData(data)) {
-					++i;
-					continue;
-				}
 				const auto emoji = Data::ParseCustomEmojiData(data);
 				if (!emoji) {
 					i = all.erase(i);
@@ -148,23 +145,11 @@ void EditLinkBox(
 		const QString &startLink,
 		Fn<void(TextWithTags, QString)> callback,
 		const style::InputField *fieldStyle,
-		Fn<QString(QString)> validate,
-		Fn<void(bool)> interactionActive,
-		Fn<void()> restoreFocus) {
+		Fn<QString(QString)> validate) {
 	Expects(callback != nullptr);
 
-	if (interactionActive) {
-		interactionActive(true);
-	}
-	box->boxClosing() | rpl::on_next([=] {
-		if (interactionActive) {
-			interactionActive(false);
-		}
-		if (restoreFocus) {
-			restoreFocus();
-		}
-	}, box->lifetime());
-
+	// LoogriGram: no interactionActive or restoreFocus; only the article
+	// editor passed them (leftover sweep, 2026-12-24).
 	const auto &fieldSt = fieldStyle ? *fieldStyle : st::defaultInputField;
 	const auto content = box->verticalLayout();
 
@@ -428,10 +413,7 @@ Fn<bool(
 	EditLinkAction action)> DefaultEditLinkCallback(
 		std::shared_ptr<Main::SessionShow> show,
 		not_null<Ui::InputField*> field,
-		const style::InputField *fieldStyle,
-		Fn<QString(QString)> linkValidator,
-		Fn<void(bool)> interactionActive,
-		Fn<void()> restoreFocus) {
+		const style::InputField *fieldStyle) {
 	const auto weak = base::make_weak(field);
 	return [=](
 			EditLinkSelection selection,
@@ -441,8 +423,7 @@ Fn<bool(
 		if (action == EditLinkAction::Check) {
 			return (Ui::InputField::IsValidMarkdownLink(link)
 					&& !TextUtilities::IsMentionLink(link))
-				|| Ui::InputField::IsCustomDateLink(link)
-				|| (linkValidator && !linkValidator(link).isEmpty());
+				|| Ui::InputField::IsCustomDateLink(link);
 		}
 		if (Ui::InputField::IsCustomDateLink(link)) {
 			const auto dateStr = link.mid(
@@ -508,9 +489,6 @@ Fn<bool(
 				strong->commitMarkdownLinkEdit(selection, text, link);
 			}
 		};
-		const auto validateLink = linkValidator
-			? linkValidator
-			: Fn<QString(QString)>(qthelp::validate_url);
 		show->showBox(Box(
 			EditLinkBox,
 			show,
@@ -518,9 +496,7 @@ Fn<bool(
 			link,
 			std::move(callback),
 			fieldStyle,
-			validateLink,
-			interactionActive,
-			restoreFocus));
+			Fn<QString(QString)>(qthelp::validate_url)));
 		return true;
 	};
 }
@@ -560,8 +536,7 @@ auto InitMessageFieldHandlers(MessageFieldHandlersArgs &&args)
 	};
 	field->setTagMimeProcessor(FieldTagMimeProcessor(
 		session,
-		std::move(allowPremiumEmoji),
-		std::move(args.keepCustomEmojiData)));
+		std::move(allowPremiumEmoji)));
 	auto context = Core::TextContext({ .session = session });
 	if (args.customEmojiFactory) {
 		auto parent = std::move(context.customEmojiFactory);
@@ -589,19 +564,11 @@ auto InitMessageFieldHandlers(MessageFieldHandlersArgs &&args)
 		Core::App().settings().replaceEmojiValue(),
 		Core::App().settings().systemTextReplaceValue());
 	field->setMarkdownReplacesEnabled(rpl::single(Ui::MarkdownEnabledState{
-		Ui::MarkdownEnabled{
-			std::move(args.allowMarkdownTags),
-			args.allowTypedMarkdown,
-			args.instantMarkdown
-		}
+		Ui::MarkdownEnabled{ std::move(args.allowMarkdownTags) }
 	}));
 	if (const auto &show = args.show) {
 		field->setEditLinkCallback(
-			DefaultEditLinkCallback(
-				show,
-				field,
-				args.fieldStyle,
-				args.linkValidator));
+			DefaultEditLinkCallback(show, field, args.fieldStyle));
 		field->setEditLanguageCallback(DefaultEditLanguageCallback(show));
 		InitSpellchecker(show, field, args.fieldStyle != nullptr);
 	}
@@ -658,9 +625,7 @@ auto InitMessageFieldHandlers(MessageFieldHandlersArgs &&args)
 			link,
 			std::move(callback),
 			nullptr,
-			validate,
-			nullptr,
-			nullptr));
+			validate));
 		return true;
 	};
 }
@@ -1415,8 +1380,7 @@ std::unique_ptr<Ui::RpWidget> PremiumRequiredSendRestriction(
 std::unique_ptr<Ui::AbstractButton> FrozenWriteRestriction(
 		not_null<QWidget*> parent,
 		std::shared_ptr<ChatHelpers::Show> show,
-		FrozenWriteRestrictionType type,
-		FreezeInfoStyleOverride st) {
+		FrozenWriteRestrictionType type) {
 	using namespace Ui;
 
 	auto result = std::make_unique<FlatButton>(
@@ -1487,7 +1451,7 @@ std::unique_ptr<Ui::AbstractButton> FrozenWriteRestriction(
 	}, title->lifetime());
 
 	raw->setClickedCallback([=] {
-		show->show(Box(FrozenInfoBox, &show->session(), st));
+		show->show(Box(FrozenInfoBox, &show->session()));
 	});
 	return result;
 }
@@ -1542,8 +1506,7 @@ rpl::producer<TextWithEntities> PaidSendButtonText(
 
 void FrozenInfoBox(
 		not_null<Ui::GenericBox*> box,
-		not_null<Main::Session*> session,
-		FreezeInfoStyleOverride st) {
+		not_null<Main::Session*> session) {
 	box->setWidth(st::boxWideWidth);
 	box->setStyle(st::frozenInfoBox);
 	box->setNoContentMargin(true);
@@ -1577,13 +1540,13 @@ void FrozenInfoBox(
 			object_ptr<Ui::FlatLabel>(
 				raw,
 				std::move(title) | rpl::map(tr::bold),
-				st.infoTitle ? *st.infoTitle : st::defaultFlatLabel),
+				st::defaultFlatLabel),
 			st::settingsPremiumRowTitlePadding);
 		raw->add(
 			object_ptr<Ui::FlatLabel>(
 				raw,
 				std::move(text),
-				st.infoAbout ? *st.infoAbout : st::upgradeGiftSubtext),
+				st::upgradeGiftSubtext),
 			st::settingsPremiumRowAboutPadding);
 		object_ptr<Info::Profile::FloatingIcon>(
 			raw,
@@ -1595,7 +1558,7 @@ void FrozenInfoBox(
 		object_ptr<Ui::FlatLabel>(
 			content,
 			tr::lng_frozen_title(),
-			st.title ? *st.title : st::uniqueGiftTitle),
+			st::uniqueGiftTitle),
 		st::settingsPremiumRowTitlePadding,
 		style::al_top);
 
@@ -1604,11 +1567,11 @@ void FrozenInfoBox(
 	infoRow(
 		tr::lng_frozen_subtitle1(),
 		tr::lng_frozen_text1(tr::marked),
-		st.violationIcon ? st.violationIcon : &st::menuIconBlock);
+		&st::menuIconBlock);
 	infoRow(
 		tr::lng_frozen_subtitle2(),
 		tr::lng_frozen_text2(tr::marked),
-		st.readOnlyIcon ? st.readOnlyIcon : &st::menuIconLock);
+		&st::menuIconLock);
 	infoRow(
 		tr::lng_frozen_subtitle3(),
 		tr::lng_frozen_text3(
@@ -1620,7 +1583,7 @@ void FrozenInfoBox(
 					base::unixtime::parse(info.until).date()),
 			}),
 			tr::marked),
-		st.appealIcon ? st.appealIcon : &st::menuIconHourglass);
+		&st::menuIconHourglass);
 
 	const auto button = box->addButton(
 		tr::lng_frozen_appeal_button(),

@@ -423,14 +423,8 @@ void MediaSlider::paintEvent(QPaintEvent *e) {
 				till - from - borderWidth);
 		clip(fromClipRect);
 		if (borderWidth > 0) {
-			const auto borderPen = _overrides.activeBorder
-				? QPen(*_overrides.activeBorder, borderWidth)
-				: QPen(borderFg, borderWidth);
-			const auto bgBrush = _overrides.activeBg
-				? QBrush(*_overrides.activeBg)
-				: (horizontal ? borderFg : inactiveFg);
-			p.setPen(borderPen);
-			p.setBrush(bgBrush);
+			p.setPen(QPen(borderFg, borderWidth));
+			p.setBrush(horizontal ? borderFg : inactiveFg);
 		} else {
 			p.setPen(Qt::NoPen);
 			p.setBrush(horizontal ? activeFg : inactiveFg);
@@ -469,10 +463,7 @@ void MediaSlider::paintEvent(QPaintEvent *e) {
 				end - begin - borderWidth);
 		clip(endClipRect);
 		if (borderWidth > 0) {
-			const auto endBorderPen = _overrides.inactiveBorder
-				? QPen(*_overrides.inactiveBorder, borderWidth)
-				: QPen(borderFg, borderWidth);
-			p.setPen(endBorderPen);
+			p.setPen(QPen(borderFg, borderWidth));
 		} else {
 			p.setPen(Qt::NoPen);
 		}
@@ -532,19 +523,12 @@ void MediaSlider::paintEvent(QPaintEvent *e) {
 			((1. - markerSizeRatio) * size) / 2.);
 		if (remove * 2 < size) {
 			p.setClipRect(rect());
-			const auto seekFg = _overrides.seekFg
-				? QBrush(*_overrides.seekFg)
-				: activeFg;
 			if (borderWidth > 0) {
-				const auto seekBorderPen = _overrides.seekBorder
-					? QPen(*_overrides.seekBorder, borderWidth)
-					: QPen(borderFg, borderWidth);
-				p.setPen(seekBorderPen);
-				p.setBrush(seekFg);
+				p.setPen(QPen(borderFg, borderWidth));
 			} else {
 				p.setPen(Qt::NoPen);
-				p.setBrush(seekFg);
 			}
+			p.setBrush(activeFg);
 			const auto xshift = horizontal
 				? std::max(
 					seekButton.x() + seekButton.width() - remove - width(),

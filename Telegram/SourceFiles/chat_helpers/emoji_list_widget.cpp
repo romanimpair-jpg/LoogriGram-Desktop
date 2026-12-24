@@ -601,11 +601,7 @@ void EmojiListWidget::setupSearch() {
 	}, session, type);
 }
 
-void EmojiListWidget::setSearchRightReserved(int value) {
-	if (_search) {
-		_search->setRightReserved(value);
-	}
-}
+// LoogriGram: setSearchRightReserved() was here (see TabbedSearch).
 
 void EmojiListWidget::applyNextSearchQuery() {
 	if (_searchQuery == _nextSearchQuery) {

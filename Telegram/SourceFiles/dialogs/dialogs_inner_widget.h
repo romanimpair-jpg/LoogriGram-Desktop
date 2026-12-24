@@ -702,7 +702,8 @@ private:
 	std::vector<std::unique_ptr<PeerSearchResult>> _peerSearchResults;
 	int _peerSearchSelected = -1;
 	int _peerSearchPressed = -1;
-	int _peerSearchMenu = -1;
+	// LoogriGram: no _peerSearchMenu; only the sponsored search result's
+	// context menu set it (leftover sweep, 2026-12-24).
 
 	std::vector<std::unique_ptr<FakeRow>> _previewResults;
 	int _previewCount = 0;

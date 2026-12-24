@@ -99,8 +99,8 @@ private:
 struct BubbleRowState {
 	int counter = 0;
 	float64 ratio = 0.;
-	bool animateFromZero = false;
-	bool dynamic = false;
+	// LoogriGram: no animateFromZero or dynamic; only gifts, boosts and the
+	// star rating set them (leftover sweep, 2026-12-24).
 };
 
 enum class BubbleType : uchar {

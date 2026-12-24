@@ -208,8 +208,8 @@ struct MarkdownArticlePaintContext final : Ui::ChatPaintContext {
 	PaintSelectionState selectionState;
 	PaintSearchState searchState;
 	MarkdownArticleRevealPaintState *reveal = nullptr;
-	int hiddenTextSegmentIndex = -1;
-	int hiddenSegmentIndex = -1;
+	// LoogriGram: no hiddenTextSegmentIndex or hiddenSegmentIndex; only the
+	// article editor hid the segment it edited (leftover sweep, 2026-12-24).
 	bool debugBlockGeometry = false;
 	bool bubbleGradient = false;
 	RichButtonLoading buttonLoading;

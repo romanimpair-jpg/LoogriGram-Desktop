@@ -253,7 +253,8 @@ private:
 	bool _standaloneGroupReached = false;
 	object_ptr<Ui::FlatLabel> _status;
 	std::unique_ptr<StatusLabel> _statusLabel;
-	rpl::variable<int> _statusShift = 0;
+	// LoogriGram: no _statusShift, the star rating's room beside the
+	// status (leftover sweep, 2026-12-24).
 	rpl::producer<TextWithEntities> _customStatus;
 	object_ptr<Ui::RoundButton> _forumButton = { nullptr };
 
@@ -297,7 +298,8 @@ private:
 	rpl::event_stream<> _backClicks;
 	Ui::Controls::SwipeBackResult _swipeBackData;
 
-	base::unique_qptr<Ui::IconButton> _topBarButton;
+	// LoogriGram: no _topBarButton, the stories section's edit button
+	// (leftover sweep, 2026-12-24).
 	base::unique_qptr<Ui::FadeWrap<Ui::IconButton>> _tabMenuToggle;
 	base::unique_qptr<Ui::FadeWrap<Ui::IconButton>> _tabSearchToggle;
 	base::unique_qptr<Ui::FadeWrap<Ui::IconButton>> _tabGroupToggle;

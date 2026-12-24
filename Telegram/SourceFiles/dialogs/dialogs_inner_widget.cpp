@@ -1441,9 +1441,7 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 						&& activePeer
 						&& ((peer == activePeer)
 							|| (peer->migrateTo() == activePeer));
-					const auto selected = (from == ((_peerSearchMenu >= 0)
-						? _peerSearchMenu
-						: isPressed()
+					const auto selected = (from == (isPressed()
 						? _peerSearchPressed
 						: _peerSearchSelected));
 					paintPeerSearchResult(p, result.get(), {

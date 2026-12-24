@@ -147,14 +147,12 @@ private:
 
 class MediaSlider : public ContinuousSlider {
 public:
+	// LoogriGram: no activeBg, activeBorder, seekFg, seekBorder or
+	// inactiveBorder; only the paid reaction slider set them (leftover
+	// sweep, 2026-12-24).
 	struct ColorOverrides {
 		std::optional<QColor> activeFg;
-		std::optional<QColor> activeBg;
-		std::optional<QColor> activeBorder;
-		std::optional<QColor> seekFg;
-		std::optional<QColor> seekBorder;
 		std::optional<QColor> inactiveFg;
-		std::optional<QColor> inactiveBorder;
 	};
 
 	MediaSlider(QWidget *parent, const style::MediaSlider &st);

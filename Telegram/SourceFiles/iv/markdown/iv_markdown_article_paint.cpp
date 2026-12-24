@@ -869,17 +869,7 @@ void PaintSelectableTextLeaf(
 		style::align align = style::al_left,
 		std::optional<TextSelection> selection = std::nullopt,
 		int elisionLines = 0) {
-	if ((segmentIndex >= 0)
-		&& ((context.hiddenTextSegmentIndex == segmentIndex)
-			|| (context.hiddenSegmentIndex == segmentIndex))) {
-		if (context.reveal && !elisionLines) {
-			context.reveal->nextLine += CachedRevealLineCount(
-				context,
-				&leaf,
-				[&] { return CountTextRevealLines(leaf, rect, width); });
-		}
-		return;
-	}
+	// LoogriGram: no hidden segments (see MarkdownArticlePaintContext).
 	PaintTextLeaf(
 		p,
 		leaf,
@@ -1885,10 +1875,6 @@ void PaintDisplayMathBlock(
 		context,
 		block.visibleFormulaRect,
 		[&](Painter &p, const MarkdownArticlePaintContext &formulaContext) {
-			if (block.segmentIndex >= 0
-				&& (formulaContext.hiddenSegmentIndex == block.segmentIndex)) {
-				return;
-			}
 			const auto &paintSt = PaintStyle(formulaContext, st);
 			const auto formula = PreparedFormulaFor(formulas, block.formulaIndex);
 			p.setPen(paintSt.textColor->c);

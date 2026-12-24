@@ -48,9 +48,6 @@ SearchController::SearchController(
 		if (!focused || !_searchBar->shown()) {
 			return;
 		}
-		if (_host.fieldFocused) {
-			_host.fieldFocused();
-		}
 		refresh();
 	}, _searchBar->lifetime());
 }

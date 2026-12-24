@@ -475,7 +475,7 @@ void BubbleWidget::animateTo(BubbleRowState state) {
 	const auto finalEdge = (leftEdge.bubbleEdge < 0.)
 		? leftEdge.bubbleEdge
 		: rightEdge.bubbleEdge;
-	_ignoreDeflection = !_state.current().dynamic && (finalEdge != 0.);
+	_ignoreDeflection = (finalEdge != 0.);
 	if (_ignoreDeflection) {
 		_stepBeforeDeflection = 1.;
 		_stepAfterDeflection = 1.;
@@ -492,12 +492,6 @@ void BubbleWidget::animateTo(BubbleRowState state) {
 	const auto duration = kSlideDuration
 		* (_ignoreDeflection ? kStepBeforeDeflection : 1.)
 		* ((_state.current().ratio < 0.001) ? 0.5 : 1.);
-	if (state.animateFromZero) {
-		_animatingFrom.ratio = 0.;
-		_animatingFrom.counter = 0;
-		_animatingFromResultRatio = 0.;
-		_animatingFromBubbleEdge = 0.;
-	}
 	_appearanceCallback = [=](float64 value) {
 		if (!_appearanceAnimation.animating()) {
 			_animatingFrom = state;

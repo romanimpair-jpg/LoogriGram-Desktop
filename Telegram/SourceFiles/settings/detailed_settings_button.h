@@ -60,7 +60,7 @@ private:
 	std::unique_ptr<Ui::ToggleView> _toggle;
 	const style::icon *_iconForeground = nullptr;
 	const style::color *_iconBackground = nullptr;
-	const std::optional<QBrush> _iconBackgroundBrush;
+	// LoogriGram: no _iconBackgroundBrush (see IconDescriptor).
 	int _titleWidth = 0;
 	int _descriptionWidth = 0;
 	int _descriptionTop = 0;

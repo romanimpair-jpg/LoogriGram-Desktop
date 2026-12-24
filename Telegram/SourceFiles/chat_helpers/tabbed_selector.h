@@ -99,7 +99,6 @@ struct TabbedSelectorDescriptor {
 	TabbedSelectorMode mode = TabbedSelectorMode::Full;
 	ComposeFeatures features;
 	uint64 excludeStickerSetId = 0;
-	int searchRightReserved = 0;
 };
 
 enum class TabbedSearchType {
@@ -156,7 +155,8 @@ public:
 	void provideRecentEmoji(
 		const std::vector<EmojiStatusId> &customRecentList);
 	void setMarkedCustomIds(const base::flat_set<DocumentId> &ids);
-	void setSearchRightReserved(int value);
+	// LoogriGram: no setSearchRightReserved() or searchRightReserved (see
+	// TabbedSearch).
 
 	void hideFinished();
 	void showStarted();

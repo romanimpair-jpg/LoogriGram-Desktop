@@ -241,13 +241,8 @@ MediaGeneric::MediaGeneric(
 		Fn<void(std::unique_ptr<Part>)>)> generate,
 	MediaGenericDescriptor &&descriptor)
 : Media(parent)
-, _paintBgFactory(std::move(descriptor.paintBgFactory))
-, _paintBg(_paintBgFactory ? _paintBgFactory() : nullptr)
 , _fullAreaLink(descriptor.fullAreaLink)
 , _maxWidthCap(descriptor.maxWidth)
-, _minWidth(descriptor.minWidth)
-, _expandCurrentWidth(descriptor.expandCurrentWidth)
-, _fitToContent(descriptor.fitToContent)
 , _service(descriptor.service)
 , _hideServiceText(descriptor.hideServiceText) {
 	generate(this, [&](std::unique_ptr<Part> part) {
@@ -265,19 +260,13 @@ MediaGeneric::~MediaGeneric() {
 }
 
 QSize MediaGeneric::countOptimalSize() {
-	const auto cap = _maxWidthCap
+	const auto maxWidth = _maxWidthCap
 		? _maxWidthCap
 		: st::chatGiveawayWidth;
 
-	auto contentWidth = 0;
 	for (auto &entry : _entries) {
-		const auto raw = entry.object.get();
-		raw->initDimensions();
-		accumulate_max(contentWidth, raw->maxWidth());
+		entry.object->initDimensions();
 	}
-	const auto maxWidth = (_fitToContent && contentWidth)
-		? std::clamp(contentWidth, std::min(_minWidth, cap), cap)
-		: cap;
 
 	auto top = 0;
 	for (auto &entry : _entries) {
@@ -287,7 +276,7 @@ QSize MediaGeneric::countOptimalSize() {
 }
 
 QSize MediaGeneric::countCurrentSize(int newWidth) {
-	if (!_expandCurrentWidth && newWidth > maxWidth()) {
+	if (newWidth > maxWidth()) {
 		newWidth = maxWidth();
 	}
 	auto top = 0;
@@ -302,12 +291,7 @@ void MediaGeneric::draw(Painter &p, const PaintContext &context) const {
 	if (outer < st::msgPadding.left() + st::msgPadding.right() + 1) {
 		return;
 	}
-	if (!_paintBg && _paintBgFactory) {
-		_paintBg = _paintBgFactory();
-	}
-	if (_paintBg) {
-		_paintBg(p, context, this);
-	} else if (_service) {
+	if (_service) {
 		PainterHighQualityEnabler hq(p);
 		const auto radius = st::msgServiceGiftBoxRadius;
 		p.setPen(Qt::NoPen);
@@ -510,7 +494,6 @@ bool MediaGeneric::hasHeavyPart() const {
 }
 
 void MediaGeneric::unloadHeavyPart() {
-	_paintBg = nullptr;
 	for (const auto &entry : _entries) {
 		entry.object->unloadHeavyPart();
 	}
@@ -701,7 +684,7 @@ void StickerInBubblePart::draw(
 		const auto stickerSize = _sticker->countOptimalSize();
 		const auto sticker = QRect(
 			(outerWidth - stickerSize.width()) / 2,
-			_padding.top() + _skipTop,
+			_padding.top(),
 			stickerSize.width(),
 			stickerSize.height());
 		_sticker->draw(p, context, sticker);
@@ -717,7 +700,7 @@ TextState StickerInBubblePart::textState(
 		const auto stickerSize = _sticker->countOptimalSize();
 		const auto sticker = QRect(
 			(outerWidth - stickerSize.width()) / 2,
-			_padding.top() + _skipTop,
+			_padding.top(),
 			stickerSize.width(),
 			stickerSize.height());
 		if (sticker.contains(point)) {
@@ -768,11 +751,7 @@ void StickerInBubblePart::ensureCreated(Element *replacing) const {
 		const auto sticker = data.sticker;
 		if (sticker->sticker()) {
 			_link = data.link;
-			_skipTop = data.skipTop;
 			_sticker.emplace(_parent, sticker, replacing);
-			if (data.stopOnLastFrame) {
-				_sticker->setStopOnLastFrame(true);
-			}
 			_sticker->initSize(data.size);
 			_sticker->setCustomCachingTag(data.cacheTag);
 		}

@@ -1499,9 +1499,6 @@ int TopBar::calculateRightButtonsWidth() const {
 	if (_close) {
 		width += _close->width();
 	}
-	if (_topBarButton) {
-		width += _topBarButton->width();
-	}
 	if (_tabMenuToggle && _tabMenuToggle->toggled()) {
 		width += _tabMenuToggle->width();
 	}
@@ -1672,10 +1669,7 @@ void TopBar::updateStatusPosition(float64 progressCurrent) {
 		(width() - _status->width()) / 2,
 		progressCurrent);
 
-	const auto statusShift = _statusShift.current()
-		* std::clamp((progressCurrent) / 0.15, 0., 1.);
-
-	_status->moveToLeft(statusLeft + statusShift, statusTop);
+	_status->moveToLeft(statusLeft, statusTop);
 }
 
 void TopBar::bindActiveTab(
@@ -2189,10 +2183,6 @@ void TopBar::updateRightButtonsPosition() {
 		_close->moveToRight(right, 0);
 		right += _close->width();
 	}
-	if (_topBarButton) {
-		_topBarButton->moveToRight(right, 0);
-		right += _topBarButton->width();
-	}
 	if (_tabMenuToggle && _tabMenuToggle->toggled()) {
 		_tabMenuToggle->moveToRight(right, 0);
 		right += _tabMenuToggle->width();
@@ -2539,7 +2529,6 @@ void TopBar::updateButtonsColorOverride() {
 	apply(_tabMenuToggle ? _tabMenuToggle->entity() : nullptr);
 	apply(_tabSearchToggle ? _tabSearchToggle->entity() : nullptr);
 	apply(_tabGroupToggle ? _tabGroupToggle->entity() : nullptr);
-	apply(_topBarButton.get());
 }
 
 void TopBar::showTopBarMenu(

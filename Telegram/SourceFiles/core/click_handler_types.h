@@ -62,7 +62,8 @@ struct ClickHandlerContext {
 	// LoogriGram: set only for the URL Telegram's server returns from a URL
 	// login, the one link allowed to keep tgWebAuth* and autologin_token.
 	bool keepWebAuthTokens = false;
-	bool botStartAutoSubmit = false;
+	// LoogriGram: no botStartAutoSubmit; only Premium, stars, business and
+	// affiliate links set it (leftover sweep, 2026-12-24).
 	bool ignoreIv = false;
 	bool forceExternalUrlConfirmation = false;
 	bool dark = false;

@@ -134,7 +134,9 @@ public:
 	void setLoading(bool loading);
 	void stealFocus();
 	void returnFocus();
-	void setRightReserved(int value);
+	// LoogriGram: no setRightReserved() or _rightReserved; only the
+	// article editor's emoji column reserved room beside the search
+	// (leftover sweep, 2026-12-24).
 
 private:
 	void updateSearchGeometry();
@@ -142,7 +144,6 @@ private:
 	const style::EmojiPan &_st;
 	SearchWithGroups _search;
 	int _outerWidth = 0;
-	int _rightReserved = 0;
 
 };
 

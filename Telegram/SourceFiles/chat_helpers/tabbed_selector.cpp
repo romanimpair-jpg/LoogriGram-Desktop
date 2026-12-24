@@ -524,7 +524,6 @@ TabbedSelector::TabbedSelector(
 	}
 	if (hasEmojiTab()) {
 		emoji()->refreshEmoji();
-		setSearchRightReserved(descriptor.searchRightReserved);
 	}
 	setAttribute(Qt::WA_OpaquePaintEvent, false);
 	showAll();
@@ -1336,9 +1335,7 @@ void TabbedSelector::switchTab() {
 	}
 }
 
-void TabbedSelector::setSearchRightReserved(int value) {
-	emoji()->setSearchRightReserved(value);
-}
+// LoogriGram: setSearchRightReserved() was here (see TabbedSearch).
 
 not_null<EmojiListWidget*> TabbedSelector::emoji() const {
 	Expects(hasEmojiTab());

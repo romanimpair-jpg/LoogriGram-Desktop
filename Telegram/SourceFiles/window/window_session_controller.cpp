@@ -97,7 +97,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "api/api_chat_invite.h"
 #include "api/api_global_privacy.h"
-#include "api/api_blocked_peers.h"
 #include "api/api_premium.h"
 #include "support/support_helper.h"
 #include "storage/file_upload.h"
@@ -395,12 +394,8 @@ void SessionNavigation::showPeerByLink(const PeerByLinkInfo &info) {
 		});
 	} else if (const auto name = std::get_if<QString>(&info.usernameOrId)) {
 		resolveUsername(*name, [=](not_null<PeerData*> peer) {
-			if (info.startAutoSubmit) {
-				peer->session().api().blockedPeers().unblock(
-					peer,
-					[=](bool) { showPeerByLinkResolved(peer, info); },
-					true);
-			} else if (info.joinChannel && peer->isChannel()) {
+			// LoogriGram: no startAutoSubmit (see ClickHandlerContext).
+			if (info.joinChannel && peer->isChannel()) {
 				peer->session().api().joinChannel(peer->asChannel());
 			} else {
 				showPeerByLinkResolved(peer, info);
@@ -619,8 +614,6 @@ void SessionNavigation::showPeerByLinkResolved(
 	const auto fromSameChat = (info.clickFromMessageId.peer == peer->id);
 	const auto msgId = useRequestedMessageId
 		? info.messageId
-		: info.startAutoSubmit
-		? ShowAndStartBotMsgId
 		: (bot && !info.startToken.isEmpty())
 		? (fromSameChat ? ShowAndMaybeStartBotMsgId : ShowAtTheEndMsgId)
 		: ShowAtUnreadMsgId;

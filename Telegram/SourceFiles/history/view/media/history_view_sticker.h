@@ -66,9 +66,9 @@ public:
 	// (see setEmojiSticker() below).
 
 	void setDiceIndex(const QString &emoji, int index);
-	// LoogriGram: no setPlayingOnce(), the gift messages'; no
-	// setEmojiSticker(), large emoji's (leftover sweep, 2026-12-24).
-	void setStopOnLastFrame(bool stop);
+	// LoogriGram: no setPlayingOnce() or setStopOnLastFrame(), the gift
+	// messages'; no setEmojiSticker(), large emoji's (leftover sweep,
+	// 2026-12-24).
 	void setCustomCachingTag(ChatHelpers::StickerLottieSize tag);
 	void setCustomEmojiPart();
 	void setWebpagePart();

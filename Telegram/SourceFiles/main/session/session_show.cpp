@@ -79,7 +79,7 @@ bool SessionShow::showFrozenError() {
 	if (!session().frozen()) {
 		return false;
 	}
-	showBox(Box(FrozenInfoBox, &session(), FreezeInfoStyleOverride()));
+	showBox(Box(FrozenInfoBox, &session()));
 	return true;
 }
 

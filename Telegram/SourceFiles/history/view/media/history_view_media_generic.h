@@ -30,12 +30,6 @@ class MediaGeneric;
 
 class MediaGenericPart : public Object {
 public:
-	using PaintBg = Fn<void(
-		Painter&,
-		const PaintContext&,
-		not_null<const MediaGeneric*>)>;
-	using PaintBgFactory = Fn<PaintBg()>;
-
 	virtual ~MediaGenericPart() = default;
 
 	virtual void draw(
@@ -65,13 +59,12 @@ public:
 		TextSelection selection) const;
 };
 
+// LoogriGram: no minWidth, paintBgFactory, expandCurrentWidth or
+// fitToContent (and no PaintBg types); only gift media and the payment
+// form set them (leftover sweep, 2026-12-24).
 struct MediaGenericDescriptor {
 	int maxWidth = 0;
-	int minWidth = 0;
-	MediaGenericPart::PaintBgFactory paintBgFactory;
 	ClickHandlerPtr fullAreaLink;
-	bool expandCurrentWidth = false;
-	bool fitToContent = false;
 	bool service = false;
 	bool hideServiceText = false;
 };
@@ -146,13 +139,8 @@ private:
 	[[nodiscard]] QMargins inBubblePadding() const;
 
 	std::vector<Entry> _entries;
-	Part::PaintBgFactory _paintBgFactory;
-	mutable Part::PaintBg _paintBg;
 	ClickHandlerPtr _fullAreaLink;
 	int _maxWidthCap = 0;
-	int _minWidth = 0;
-	bool _expandCurrentWidth : 1 = false;
-	bool _fitToContent : 1 = false;
 	bool _service : 1 = false;
 	bool _hideServiceText : 1 = false;
 
@@ -234,11 +222,11 @@ private:
 class StickerInBubblePart final : public MediaGenericPart {
 public:
 	struct Data {
+		// LoogriGram: no skipTop or stopOnLastFrame; only gift media set
+		// them (leftover sweep, 2026-12-24).
 		DocumentData *sticker = nullptr;
-		int skipTop = 0;
 		int size = 0;
 		ChatHelpers::StickerLottieSize cacheTag = {};
-		bool stopOnLastFrame = false;
 		ClickHandlerPtr link;
 
 		explicit operator bool() const {
@@ -282,7 +270,6 @@ private:
 
 	const not_null<Element*> _parent;
 	Fn<Data()> _lookup;
-	mutable int _skipTop = 0;
 	mutable QMargins _padding;
 	mutable std::optional<Sticker> _sticker;
 	mutable ClickHandlerPtr _link;

@@ -648,8 +648,7 @@ TabbedSearch::TabbedSearch(
 
 void TabbedSearch::updateSearchGeometry() {
 	const auto inner = _outerWidth
-		- rect::m::sum::h(_st.searchMargin)
-		- _rightReserved;
+		- rect::m::sum::h(_st.searchMargin);
 	_search.resizeToWidth(std::max(inner, 0));
 }
 
@@ -677,13 +676,7 @@ void TabbedSearch::returnFocus() {
 	_search.returnFocus();
 }
 
-void TabbedSearch::setRightReserved(int value) {
-	if (_rightReserved == value) {
-		return;
-	}
-	_rightReserved = value;
-	updateSearchGeometry();
-}
+// LoogriGram: setRightReserved() was here (see the header).
 
 rpl::producer<> TabbedSearch::escapes() const {
 	return _search.escapes();

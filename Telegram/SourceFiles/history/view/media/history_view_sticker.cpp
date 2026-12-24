@@ -487,12 +487,8 @@ void Sticker::setDiceIndex(const QString &emoji, int index) {
 	_stopOnLastFrame = (index > 0);
 }
 
-// LoogriGram: setPlayingOnce() was here (see the header).
-
-void Sticker::setStopOnLastFrame(bool stop) {
-	_stopOnLastFrame = stop;
-	_playingOnce = true;
-}
+// LoogriGram: setPlayingOnce() and setStopOnLastFrame() were here (see the
+// header).
 
 void Sticker::setCustomCachingTag(ChatHelpers::StickerLottieSize tag) {
 	_cachingTag = tag;

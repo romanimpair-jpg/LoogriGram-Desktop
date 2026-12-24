@@ -46,7 +46,7 @@ struct PeerByLinkInfo {
 	ResolveType resolveType = ResolveType::Default;
 	QString startToken;
 	ChatAdminRights startAdminRights;
-	bool startAutoSubmit = false;
+	// LoogriGram: no startAutoSubmit (see ClickHandlerContext).
 	bool joinChannel = false;
 	QString botAppName;
 	bool botAppForceConfirmation = false;

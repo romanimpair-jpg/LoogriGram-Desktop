@@ -89,21 +89,17 @@ void Controller::createWindow() {
 	const auto window = _window.get();
 
 	_subtitleWrap = std::make_unique<Ui::RpWidget>(_window->body().get());
+	// LoogriGram: no _subtitleText, _windowTitleText or _url; only TON
+	// sites set the subtitle, and the title was made from it (leftover
+	// sweep, 2026-12-24).
 	_subtitle = Ui::CreateChild<Ui::FlatLabel>(
 		_subtitleWrap.get(),
-		_subtitleText.value(),
+		QString(),
 		st::ivSubtitle);
 	_subtitle->setSelectable(true);
 
-	_windowTitleText = _subtitleText.value(
-	) | rpl::map([=](const QString &subtitle) {
-		const auto prefix = tr::lng_iv_window_title(tr::now);
-		return prefix + ' ' + QChar(0x2014) + ' ' + subtitle;
-	});
-	_windowTitleText.value(
-	) | rpl::on_next([=](const QString &title) {
-		_window->setWindowTitle(title);
-	}, _subtitle->lifetime());
+	_window->setWindowTitle(
+		tr::lng_iv_window_title(tr::now) + ' ' + QChar(0x2014) + ' ');
 
 	_back = Ui::CreateChild<Ui::IconButton>(_subtitleWrap.get(), st::ivBack);
 	_back->setClickedCallback([=] {
@@ -271,7 +267,6 @@ void Controller::createWebview(const Webview::StorageId &storageId) {
 	) | rpl::on_next([=](Webview::NavigationHistoryState state) {
 		_back->setDisabled(!state.canGoBack);
 		_forward->setDisabled(!state.canGoForward);
-		_url = QString::fromStdString(state.url);
 	}, _webview->lifetime());
 
 	raw->init(R"()");

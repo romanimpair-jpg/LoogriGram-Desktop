@@ -721,7 +721,6 @@ bool ResolveUsernameOrPhone(
 		.resolveType = resolveType,
 		.startToken = startToken,
 		.startAdminRights = adminRights,
-		.startAutoSubmit = myContext.botStartAutoSubmit,
 		.botAppName = (appname.isEmpty() ? postParam : appname),
 		.botAppForceConfirmation = myContext.mayShowConfirmation,
 		.botAppFullScreen = (params.value(u"mode"_q) == u"fullscreen"_q),

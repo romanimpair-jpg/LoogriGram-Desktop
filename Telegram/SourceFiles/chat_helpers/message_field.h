@@ -67,10 +67,11 @@ Fn<bool(
 	Ui::InputField::EditLinkAction action)> DefaultEditLinkCallback(
 		std::shared_ptr<Main::SessionShow> show,
 		not_null<Ui::InputField*> field,
-		const style::InputField *fieldStyle = nullptr,
-		Fn<QString(QString)> linkValidator = nullptr,
-		Fn<void(bool)> interactionActive = nullptr,
-		Fn<void()> restoreFocus = nullptr);
+		const style::InputField *fieldStyle = nullptr);
+// LoogriGram: no linkValidator, interactionActive or restoreFocus above,
+// and no keepCustomEmojiData, linkValidator, allowTypedMarkdown or
+// instantMarkdown below; only the article editor set them (leftover sweep,
+// 2026-12-24).
 Fn<void(QString now, Fn<void(QString)> save)> DefaultEditLanguageCallback(
 	std::shared_ptr<Ui::Show> show);
 
@@ -80,13 +81,9 @@ struct MessageFieldHandlersArgs {
 	not_null<Ui::InputField*> field;
 	Fn<bool()> customEmojiPaused;
 	Fn<bool(not_null<DocumentData*>)> allowPremiumEmoji;
-	Fn<bool(QStringView)> keepCustomEmojiData;
 	Ui::Text::CustomEmojiFactory customEmojiFactory;
 	const style::InputField *fieldStyle = nullptr;
-	Fn<QString(QString)> linkValidator;
 	base::flat_set<QString> allowMarkdownTags;
-	bool allowTypedMarkdown = true;
-	bool instantMarkdown = false;
 };
 auto InitMessageFieldHandlers(MessageFieldHandlersArgs &&args)
 -> std::shared_ptr<Ui::ChatStyle>;
@@ -193,17 +190,9 @@ private:
 	QWidget *parent,
 	not_null<UserData*> user);
 
-struct FreezeInfoStyleOverride {
-	const style::Box *box = nullptr;
-	const style::FlatLabel *title = nullptr;
-	const style::FlatLabel *subtitle = nullptr;
-	const style::icon *violationIcon = nullptr;
-	const style::icon *readOnlyIcon = nullptr;
-	const style::icon *appealIcon = nullptr;
-	const style::FlatLabel *infoTitle = nullptr;
-	const style::FlatLabel *infoAbout = nullptr;
-};
-[[nodiscard]] FreezeInfoStyleOverride DarkFreezeInfoStyle();
+// LoogriGram: no FreezeInfoStyleOverride or DarkFreezeInfoStyle(); only
+// the stories viewer's dark style overrode the frozen-account box and bar
+// (leftover sweep, 2026-12-24).
 
 enum class FrozenWriteRestrictionType {
 	MessageField,
@@ -212,8 +201,7 @@ enum class FrozenWriteRestrictionType {
 [[nodiscard]] std::unique_ptr<Ui::AbstractButton> FrozenWriteRestriction(
 	not_null<QWidget*> parent,
 	std::shared_ptr<ChatHelpers::Show> show,
-	FrozenWriteRestrictionType type,
-	FreezeInfoStyleOverride st = {});
+	FrozenWriteRestrictionType type);
 
 void SelectTextInFieldWithMargins(
 	not_null<Ui::InputField*> field,
@@ -226,8 +214,7 @@ void SelectTextInFieldWithMargins(
 
 void FrozenInfoBox(
 	not_null<Ui::GenericBox*> box,
-	not_null<Main::Session*> session,
-	FreezeInfoStyleOverride st);
+	not_null<Main::Session*> session);
 
 [[nodiscard]] Ui::InputField::MimeDataHook WrappedMessageFieldMimeHook(
 	Ui::InputField::MimeDataHook original,

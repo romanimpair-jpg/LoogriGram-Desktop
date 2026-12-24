@@ -21,8 +21,7 @@ DetailedSettingsButton::DetailedSettingsButton(
 	false,
 	[this] { rtlupdate(toggleRect()); }))
 , _iconForeground(icon.icon)
-, _iconBackground(icon.background)
-, _iconBackgroundBrush(std::move(icon.backgroundBrush)) {
+, _iconBackground(icon.background) {
 	std::move(
 		title
 	) | rpl::on_next([=](const QString &text) {
@@ -250,20 +249,13 @@ int DetailedSettingsButton::iconSize() const {
 }
 
 void DetailedSettingsButton::paintIcon(QPainter &p) const {
-	if (!_iconForeground && !_iconBackground && !_iconBackgroundBrush) {
+	if (!_iconForeground && !_iconBackground) {
 		return;
 	}
 	const auto rect = iconRect();
 	if (_iconBackground) {
 		p.setPen(Qt::NoPen);
 		p.setBrush(*_iconBackground);
-		{
-			auto hq = PainterHighQualityEnabler(p);
-			p.drawRoundedRect(rect, _style.iconRadius, _style.iconRadius);
-		}
-	} else if (_iconBackgroundBrush) {
-		p.setPen(Qt::NoPen);
-		p.setBrush(*_iconBackgroundBrush);
 		{
 			auto hq = PainterHighQualityEnabler(p);
 			p.drawRoundedRect(rect, _style.iconRadius, _style.iconRadius);
