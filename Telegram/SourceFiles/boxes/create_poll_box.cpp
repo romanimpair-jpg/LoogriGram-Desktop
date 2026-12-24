@@ -2577,6 +2577,9 @@ object_ptr<Ui::RpWidget> CreatePollBox::setupContent() {
 			.chooseSticker = [=] {
 				showStickerPanel(button, media);
 			},
+			.chooseLocation = (Ui::LocationPicker::Available()
+				? Fn<void()>([=] { chooseLocation(media); })
+				: Fn<void()>()),
 			.editPhoto = crl::guard(this, [=](Ui::PreparedList list) {
 				applyPreparedPhotoList(media, std::move(list));
 			}),

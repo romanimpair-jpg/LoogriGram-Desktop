@@ -40,6 +40,7 @@ struct PollMediaActions {
 	Fn<void()> choosePhotoOrVideo;
 	Fn<void()> chooseDocument;
 	Fn<void()> chooseSticker;
+	Fn<void()> chooseLocation; // LoogriGram: see ShowPollMediaPreview().
 	Fn<void(Ui::PreparedList)> editPhoto;
 	Fn<void()> remove;
 };

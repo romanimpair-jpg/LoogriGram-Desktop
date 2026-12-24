@@ -759,10 +759,13 @@ bool ShowPollMediaPreview(
 			std::move(actions.remove));
 		return true;
 	} else if (media->media.geo) {
+		// LoogriGram: a place can be replaced like the other kinds, on
+		// LoogriGram's own map (create_poll_box.cpp); upstream offered only
+		// Remove. Android's counterpart reopens its location tab.
 		ShowPollGeoPreview(
 			controller,
 			*media->media.geo,
-			nullptr,
+			std::move(actions.chooseLocation),
 			std::move(actions.remove));
 		return true;
 	}
