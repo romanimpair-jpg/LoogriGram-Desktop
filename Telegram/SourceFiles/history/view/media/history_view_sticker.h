@@ -50,7 +50,8 @@ public:
 	ClickHandlerPtr link() override;
 
 	[[nodiscard]] bool ready() const;
-	[[nodiscard]] bool stoppedOnLastFrame() const;
+	// LoogriGram: no stoppedOnLastFrame(), the paid dice's (leftover sweep,
+	// 2026-12-24).
 	DocumentData *document() override;
 	void stickerClearLoopPlayed() override;
 	std::unique_ptr<StickerPlayer> stickerTakePlayer(
@@ -61,16 +62,15 @@ public:
 	void unloadHeavyPart() override;
 
 	void refreshLink() override;
-	bool hasTextForCopy() const override {
-		return emojiSticker();
-	}
+	// LoogriGram: no hasTextForCopy() override: only an emoji sticker had text
+	// (see setEmojiSticker() below).
 
 	void setDiceIndex(const QString &emoji, int index);
-	void setPlayingOnce(bool once);
+	// LoogriGram: no setPlayingOnce(), the gift messages'; no
+	// setEmojiSticker(), large emoji's (leftover sweep, 2026-12-24).
 	void setStopOnLastFrame(bool stop);
 	void setCustomCachingTag(ChatHelpers::StickerLottieSize tag);
 	void setCustomEmojiPart();
-	void setEmojiSticker();
 	void setWebpagePart();
 	[[nodiscard]] bool atTheEnd() const {
 		return 	(_frameIndex >= 0) && (_frameIndex + 1 == _framesCount);
@@ -95,7 +95,6 @@ public:
 
 private:
 	[[nodiscard]] bool customEmojiPart() const;
-	[[nodiscard]] bool emojiSticker() const;
 	[[nodiscard]] bool webpagePart() const;
 	void paintAnimationFrame(
 		Painter &p,
@@ -115,7 +114,6 @@ private:
 	void setupPlayer();
 	void playerCreated();
 	void unloadPlayer();
-	void emojiStickerClicked();
 
 	const not_null<Element*> _parent;
 	const not_null<DocumentData*> _data;
@@ -133,7 +131,6 @@ private:
 	mutable bool _oncePlayed : 1 = false;
 	mutable bool _nextLastFrame : 1 = false;
 	bool _customEmojiPart : 1 = false;
-	bool _emojiSticker : 1 = false;
 	bool _webpagePart : 1 = false;
 	bool _playingOnce : 1 = false;
 	bool _stopOnLastFrame : 1 = false;

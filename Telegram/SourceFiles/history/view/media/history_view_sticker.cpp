@@ -126,10 +126,6 @@ bool Sticker::customEmojiPart() const {
 	return _customEmojiPart;
 }
 
-bool Sticker::emojiSticker() const {
-	return _emojiSticker;
-}
-
 bool Sticker::webpagePart() const {
 	return _webpagePart;
 }
@@ -141,7 +137,7 @@ void Sticker::initSize(int customSize) {
 		_size = original.isEmpty()
 			? proposed
 			: DownscaledSize(original, proposed);
-	} else if (emojiSticker() || _diceIndex >= 0) {
+	} else if (_diceIndex >= 0) { // LoogriGram: no emoji stickers (header).
 		_size = EmojiSize();
 		if (_diceIndex > 0) {
 			[[maybe_unused]] bool result = readyToDrawAnimationFrame();
@@ -265,9 +261,7 @@ DocumentData *Sticker::document() {
 	return _data;
 }
 
-bool Sticker::stoppedOnLastFrame() const {
-	return _stopOnLastFrame && (!_lastFrameCached.isNull() || atTheEnd());
-}
+// LoogriGram: stoppedOnLastFrame() was here (see the header).
 
 void Sticker::stickerClearLoopPlayed() {
 	if (!_playingOnce) {
@@ -284,11 +278,9 @@ void Sticker::paintAnimationFrame(
 		: (context.selected() && !_nextLastFrame)
 		? context.st->msgStickerOverlay()->c
 		: QColor(0, 0, 0, 0);
-	const auto powerSavingFlag = emojiSticker()
-		? PowerSaving::kEmojiChat
-		: PowerSaving::kStickersChat;
+	// LoogriGram: no emoji stickers, so always the stickers' power saving.
 	const auto paused = context.paused
-		|| (_diceIndex < 0 && On(powerSavingFlag));
+		|| (_diceIndex < 0 && On(PowerSaving::kStickersChat));
 	const auto frame = _player
 		? _player->frame(
 			_size,
@@ -328,12 +320,12 @@ void Sticker::paintAnimationFrame(
 	_nextLastFrame = !paused
 		&& _stopOnLastFrame
 		&& (_frameIndex + 2 == count);
+	// LoogriGram: no emoji stickers, so no emoji sticker plays once.
 	const auto playOnce = _playingOnce
 		? true
 		: (_diceIndex == 0)
 		? false
-		: ((!customEmojiPart() && emojiSticker())
-			|| !Core::App().settings().loopAnimatedStickers());
+		: !Core::App().settings().loopAnimatedStickers();
 	const auto lastFrame = _stopOnLastFrame && atTheEnd();
 	const auto switchToNext = !playOnce
 		|| (!lastFrame && (_frameIndex != 0 || !_oncePlayed));
@@ -449,13 +441,7 @@ void Sticker::refreshLink() {
 	const auto sticker = _data->sticker();
 	if (_sensitiveBlurred) {
 		_link = MakeSensitiveMediaLink(nullptr, _parent->data());
-	} else if (emojiSticker()) {
-		const auto weak = base::make_weak(this);
-		_link = std::make_shared<LambdaClickHandler>([weak] {
-			if (const auto that = weak.get()) {
-				that->emojiStickerClicked();
-			}
-		});
+	// LoogriGram: no emoji sticker replay on click (see the header).
 	} else if (sticker && sticker->set) {
 		// LoogriGram: a Premium sticker replayed its effect on click instead.
 		_link = ShowSetHandler(_data);
@@ -474,12 +460,6 @@ void Sticker::refreshLink() {
 			}),
 			_parent->data()->fullId());
 	}
-}
-
-void Sticker::emojiStickerClicked() {
-	// LoogriGram: this also sent an emoji interaction (2026-10-04).
-	_oncePlayed = false;
-	_parent->history()->owner().requestViewRepaint(_parent);
 }
 
 void Sticker::ensureDataMediaCreated() const {
@@ -507,9 +487,7 @@ void Sticker::setDiceIndex(const QString &emoji, int index) {
 	_stopOnLastFrame = (index > 0);
 }
 
-void Sticker::setPlayingOnce(bool once) {
-	_playingOnce = once;
-}
+// LoogriGram: setPlayingOnce() was here (see the header).
 
 void Sticker::setStopOnLastFrame(bool stop) {
 	_stopOnLastFrame = stop;
@@ -524,9 +502,7 @@ void Sticker::setCustomEmojiPart() {
 	_customEmojiPart = true;
 }
 
-void Sticker::setEmojiSticker() {
-	_emojiSticker = true;
-}
+// LoogriGram: setEmojiSticker() was here (see the header).
 
 void Sticker::setWebpagePart() {
 	_webpagePart = true;

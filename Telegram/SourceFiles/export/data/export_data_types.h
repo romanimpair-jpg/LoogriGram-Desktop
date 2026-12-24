@@ -475,7 +475,8 @@ struct ContactInfo {
 };
 
 ContactInfo ParseContactInfo(const MTPUser &data);
-uint8 ContactColorIndex(const ContactInfo &data);
+// LoogriGram: no ContactColorIndex(), the exported contacts list's (leftover
+// sweep, 2026-12-24).
 
 struct Photo {
 	uint64 id = 0;

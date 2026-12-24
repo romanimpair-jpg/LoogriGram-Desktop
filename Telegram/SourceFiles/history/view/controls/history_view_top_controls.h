@@ -57,7 +57,8 @@ struct TopControlsDescriptor {
 	PeerId monoforumPeerId = 0;
 	Ui::ElasticScroll *scroll = nullptr;
 	ListWidget *list = nullptr;
-	Fn<int()> keyboardReservedHeight;
+	// LoogriGram: no keyboardReservedHeight, the sponsored message bar's
+	// (leftover sweep, 2026-12-24).
 	Fn<void(int)> moveWithTopDelta;
 	Fn<void()> relayout;
 	Fn<void(int)> relayoutWithScrollTopDelta;
@@ -124,7 +125,6 @@ private:
 	PeerId _monoforumPeerId = 0;
 	const not_null<Ui::ElasticScroll*> _scroll;
 	const not_null<ListWidget*> _list;
-	Fn<int()> _keyboardReservedHeight;
 	Fn<void(int)> _moveWithTopDelta;
 	Fn<void()> _relayout;
 	Fn<void(int)> _relayoutWithScrollTopDelta;

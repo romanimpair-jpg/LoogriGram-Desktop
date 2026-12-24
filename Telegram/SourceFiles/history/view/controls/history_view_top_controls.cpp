@@ -87,7 +87,6 @@ TopControls::TopControls(
 , _monoforumPeerId(descriptor.monoforumPeerId)
 , _scroll(descriptor.scroll)
 , _list(descriptor.list)
-, _keyboardReservedHeight(std::move(descriptor.keyboardReservedHeight))
 , _showAtStart(std::move(descriptor.showAtStart))
 , _showAtPosition(std::move(descriptor.showAtPosition))
 , _wrap(std::make_unique<Ui::RpWidget>(_parent))

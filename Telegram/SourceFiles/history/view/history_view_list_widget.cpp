@@ -880,74 +880,8 @@ void ListWidget::rememberScrollAnchor() {
 	}
 }
 
-bool ListWidget::appendToEnd(not_null<HistoryItem*> item) {
-	if (_slice.skippedAfter != 0
-		|| ranges::contains(_slice.ids, item->fullId())) {
-		return false;
-	}
-	rememberScrollAnchor();
-	const auto old = _slice;
-	_slice.ids.push_back(item->fullId());
-	refreshRows(old);
-	return true;
-}
-
-bool ListWidget::insertAfter(
-		not_null<HistoryItem*> after,
-		not_null<HistoryItem*> item) {
-	if (ranges::contains(_slice.ids, item->fullId())) {
-		return false;
-	}
-	const auto i = ranges::find(_slice.ids, after->fullId());
-	if (i == end(_slice.ids)) {
-		return false;
-	}
-	const auto index = int(i - begin(_slice.ids));
-	rememberScrollAnchor();
-	const auto old = _slice;
-	_slice.ids.insert(begin(_slice.ids) + index + 1, item->fullId());
-	refreshRows(old);
-	return true;
-}
-
-ListWidget::InjectAfterLookup ListWidget::lookupInjectAfter(
-		HistoryItem *anchor,
-		int minCount,
-		int minHeight) const {
-	const auto from = anchor
-		? ranges::find(_items, anchor, [](not_null<Element*> view) {
-			return view->data().get();
-		})
-		: _bar.element
-		? ranges::find(_items, not_null{ _bar.element })
-		: end(_items);
-	if (from == end(_items)) {
-		return {};
-	}
-	auto count = 0;
-	auto height = 0;
-	auto i = from;
-	while ((count < minCount) || (height < minHeight)) {
-		++i;
-		if (i == end(_items)) {
-			return {
-				.after = _items.back()->data().get(),
-				.ranOffEnd = true,
-			};
-		}
-		++count;
-		height += (*i)->height();
-	}
-	const auto date = (*i)->data()->date();
-	while ((i + 1) != end(_items)
-		&& (*(i + 1))->data()->date() == date) {
-		++i;
-	}
-	return {
-		.after = (*i)->data().get(),
-		.ranOffEnd = ((i + 1) == end(_items)) && !_itemsKnownTillEnd,
-	};
-}
+// LoogriGram: appendToEnd(), insertAfter() and lookupInjectAfter() were
+// here (see the header).
 
 std::optional<int> ListWidget::scrollTopForPosition(
 		Data::MessagePosition position) const {

@@ -30,7 +30,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace HistoryView {
 namespace {
 
-constexpr auto kAdditionalPrizesWithLineOpacity = 0.6;
+// LoogriGram: no kAdditionalPrizesWithLineOpacity, the giveaway message's
+// (leftover sweep, 2026-12-24).
 
 class ButtonPart final : public MediaGenericPart {
 public:

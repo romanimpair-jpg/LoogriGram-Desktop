@@ -509,10 +509,8 @@ public:
 		PreparedServiceText text,
 		ClickHandlerPtr fullClickHandler = nullptr,
 		std::unique_ptr<Media> media = nullptr);
-	void setServicePostMessage(
-		PreparedServiceText text,
-		ClickHandlerPtr fullClickHandler = nullptr,
-		std::unique_ptr<Media> media = nullptr);
+	// LoogriGram: no setServicePostMessage(), the paid dice's (leftover sweep,
+	// 2026-12-24).
 
 	bool computeIsAttachToPrevious(not_null<Element*> previous);
 

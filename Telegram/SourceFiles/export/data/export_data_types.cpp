@@ -1912,9 +1912,7 @@ ContactInfo ParseContactInfo(const MTPUser &data) {
 	return result;
 }
 
-uint8 ContactColorIndex(const ContactInfo &data) {
-	return data.colorIndex;
-}
+// LoogriGram: ContactColorIndex() was here (see the header).
 
 PeerId User::id() const {
 	return UserId(bareId);

@@ -2530,25 +2530,7 @@ void Element::setServicePreMessage(
 	}
 }
 
-void Element::setServicePostMessage(
-		PreparedServiceText text,
-		ClickHandlerPtr fullClickHandler,
-		std::unique_ptr<Media> media) {
-	if (!text.text.empty() || media) {
-		AddComponents(ServicePreMessage::Bit());
-		const auto service = Get<ServicePreMessage>();
-		service->init(
-			this,
-			std::move(text),
-			std::move(fullClickHandler),
-			std::move(media),
-			true);
-		setPendingResize();
-	} else if (Has<ServicePreMessage>()) {
-		RemoveComponents(ServicePreMessage::Bit());
-		setPendingResize();
-	}
-}
+// LoogriGram: setServicePostMessage() was here (see the header).
 
 void Element::setAttachToNext(bool attachToNext, Element *next) {
 	Expects(next || !attachToNext);

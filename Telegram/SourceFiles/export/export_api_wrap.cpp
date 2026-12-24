@@ -27,7 +27,8 @@ constexpr auto kFileRequestsCount = 2;
 //constexpr auto kFileNextRequestDelay = crl::time(20);
 constexpr auto kChatsSliceLimit = 100;
 constexpr auto kMessagesSliceLimit = 100;
-constexpr auto kTopPeerSliceLimit = 100;
+// LoogriGram: no kTopPeerSliceLimit, the exported contacts' (leftover sweep,
+// 2026-12-24).
 constexpr auto kFileMaxSize = 4000 * int64(1024 * 1024);
 constexpr auto kLocationCacheSize = 100'000;
 constexpr auto kMaxEmojiPerRequest = 100;

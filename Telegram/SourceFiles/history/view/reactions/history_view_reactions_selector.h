@@ -109,8 +109,9 @@ public:
 	[[nodiscard]] int minimalHeight() const;
 	[[nodiscard]] int countAppearedWidth(float64 progress) const;
 	void setSpecialExpandTopSkip(int skip);
-	void setBubbleUp(bool bubbleUp);
-	void setExpandDown(bool expandDown);
+	// LoogriGram: no setBubbleUp() or setExpandDown(): only the self-forward
+	// tagger bubbled the selector up or expanded it down (leftover sweep,
+	// 2026-12-24).
 	void initGeometry(int innerTop);
 	void beforeDestroy();
 
@@ -189,8 +190,6 @@ private:
 	ChosenReaction lookupChosen(const Data::ReactionId &id) const;
 	void preloadAllRecentsAnimations();
 
-	[[nodiscard]] int skipYBubbleUpShift() const;
-
 	const style::EmojiPan &_st;
 	const std::shared_ptr<ChatHelpers::Show> _show;
 	const Data::PossibleItemReactions _reactions;
@@ -248,8 +247,6 @@ private:
 	bool _small = false;
 	bool _over = false;
 	bool _low = false;
-	bool _bubbleUp = false;
-	bool _expandDown = false;
 
 };
 

@@ -427,16 +427,8 @@ void Selector::setSpecialExpandTopSkip(int skip) {
 	_specialExpandTopSkip = skip;
 }
 
-void Selector::setBubbleUp(bool bubbleUp) {
-	if (_bubbleUp == bubbleUp) {
-		return;
-	}
-	_bubbleUp = bubbleUp;
-}
-
-void Selector::setExpandDown(bool expandDown) {
-	_expandDown = expandDown;
-}
+// LoogriGram: setBubbleUp() and setExpandDown() were here (see the
+// header).
 
 void Selector::initGeometry(int innerTop) {
 	const auto margins = marginsForShadow();
@@ -450,7 +442,7 @@ void Selector::initGeometry(int innerTop) {
 	const auto categoriesAndAboutTop = _useTransparency
 		? (extendTopForCategoriesAndAbout(forAbout) + _specialExpandTopSkip)
 		: opaqueExtendTopAbout(forAbout);
-	_collapsedTopSkip = _expandDown ? _aboutExtend : categoriesAndAboutTop;
+	_collapsedTopSkip = categoriesAndAboutTop; // LoogriGram: never down.
 	_topAddOnExpand = categoriesAndAboutTop - _aboutExtend;
 	const auto height = margins.top()
 		+ _aboutExtend
@@ -475,8 +467,7 @@ void Selector::initGeometry(int innerTop) {
 			_inner.x() + (_inner.width() - _about->width()) / 2,
 			_outer.y()
 				+ margins.top()
-				+ _st.aboutPadding.top()
-				- skipYBubbleUpShift());
+				+ _st.aboutPadding.top());
 		_aboutCache = Ui::GrabWidgetToImage(_about.get());
 	}
 
@@ -553,7 +544,7 @@ void Selector::paintAppearing(QPainter &p) {
 	q.translate(_inner.topLeft() - QPoint(0, _outer.y()));
 	_strip->paint(
 		q,
-		{ _skipx, _skipy - skipYBubbleUpShift() },
+		{ _skipx, _skipy },
 		{ _size, 0 },
 		{ 0, 0, appearedWidth, _inner.height() },
 		1.,
@@ -607,12 +598,7 @@ void Selector::paintBackgroundToBuffer() {
 	_cachedRound.setShadowColor(st::shadowFg->c);
 
 	auto p = QPainter(&_paintBuffer);
-	if (_bubbleUp) {
-		const auto centerY = _paintBuffer.height() / (2. * factor);
-		p.translate(0, centerY);
-		p.scale(1., -1.);
-		p.translate(0, -centerY);
-	}
+	// LoogriGram: the bubble never points up (see the header).
 	const auto radius = _inner.height() / 2.;
 	const auto frame = _cachedRound.validateFrame(0, 1., radius);
 	const auto outer = _outer.translated(0, -_outer.y());
@@ -623,12 +609,8 @@ void Selector::paintBackgroundToBuffer() {
 	paintBubble(p, _inner.width());
 }
 
-int Selector::skipYBubbleUpShift() const {
-	if (!_bubbleUp) {
-		return 0;
-	}
-	return -_st.icons.stripBubble.height() + marginsForShadow().bottom();
-}
+// LoogriGram: skipYBubbleUpShift() was here; it was 0 unless the bubble
+// pointed up (see the header).
 
 void Selector::paintCollapsed(QPainter &p) {
 	Expects(_strip != nullptr);
@@ -643,7 +625,7 @@ void Selector::paintCollapsed(QPainter &p) {
 	}
 	_strip->paint(
 		p,
-		_inner.topLeft() + QPoint(_skipx, _skipy - skipYBubbleUpShift()),
+		_inner.topLeft() + QPoint(_skipx, _skipy),
 		{ _size, 0 },
 		_inner,
 		1.,
@@ -762,7 +744,7 @@ void Selector::paintFadingExpandIcon(QPainter &p, float64 progress) {
 	const auto expandIconRect = QRect(
 		expandIconPosition,
 		QSize(_size, _size)
-	).marginsRemoved(Margins(sub)).translated(0, -skipYBubbleUpShift());
+	).marginsRemoved(Margins(sub));
 	p.drawImage(expandIconRect, _expandIconCache);
 	p.setOpacity(1.);
 }
@@ -970,24 +952,13 @@ void Selector::expand() {
 		margins.top() + heightLimit + margins.bottom());
 	const auto additionalBottom = willBeHeight - height();
 	const auto additional = _specialExpandTopSkip + additionalBottom;
-	const auto additionalTop = _expandDown ? _topAddOnExpand : 0;
+	// LoogriGram: it never expands down, so nothing is added on top (see
+	// the header).
 	if (additionalBottom < 0 || additional <= 0) {
 		return;
-	} else if (additionalBottom > 0 || additionalTop > 0) {
-		setGeometry(
-			x(),
-			y() - additionalTop,
-			width(),
-			height() + additionalTop + additionalBottom);
+	} else if (additionalBottom > 0) {
+		setGeometry(x(), y(), width(), height() + additionalBottom);
 		raise();
-		if (additionalTop > 0) {
-			_outer.translate(0, additionalTop);
-			_outerWithBubble.translate(0, additionalTop);
-			_inner.translate(0, additionalTop);
-			if (_about) {
-				_about->move(_about->x(), _about->y() + additionalTop);
-			}
-		}
 	}
 
 	createList();

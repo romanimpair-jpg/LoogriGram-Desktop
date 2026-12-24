@@ -106,16 +106,16 @@ public:
 
 	void setHideCallback(Fn<void()>);
 	void setRightIcon(RightIcon);
-	void setRightButton(
-		rpl::producer<TextWithEntities> text,
-		Fn<void()> callback);
+	// LoogriGram: no setRightButton(), the gift auction suggestion's (leftover
+	// sweep, 2026-12-24).
 	void setRightBadge(rpl::producer<int> count);
 	void setLeadingWidget(Ui::RpWidget *widget);
 	void setGeometryOverride(TopBarSuggestionGeometry geometry);
 	void setCollapseProgress(rpl::producer<float64> progress);
 	void prepareCollapseSnapshot();
 
-	[[nodiscard]] const style::TextStyle &contentTitleSt() const;
+	// LoogriGram: no contentTitleSt(), the low credits suggestion's (leftover
+	// sweep, 2026-12-24).
 
 protected:
 	void paintEvent(QPaintEvent *) override;

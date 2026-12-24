@@ -375,18 +375,9 @@ public:
 	[[nodiscard]] bool loadedAtTop() const;
 	[[nodiscard]] bool loadedAtBottomKnown() const;
 	[[nodiscard]] bool loadedAtBottom() const;
-	[[nodiscard]] bool appendToEnd(not_null<HistoryItem*> item);
-	struct InjectAfterLookup {
-		HistoryItem *after = nullptr;
-		bool ranOffEnd = false;
-	};
-	[[nodiscard]] InjectAfterLookup lookupInjectAfter(
-		HistoryItem *anchor,
-		int minCount,
-		int minHeight) const;
-	[[nodiscard]] bool insertAfter(
-		not_null<HistoryItem*> after,
-		not_null<HistoryItem*> item);
+	// LoogriGram: no appendToEnd(), InjectAfterLookup, lookupInjectAfter() or
+	// insertAfter(), the sponsored message injection's (leftover sweep,
+	// 2026-12-24).
 	[[nodiscard]] bool insideJumpToEndInsteadOfToUnread() const;
 	void scrollToCurrentVoiceMessage(FullMsgId fromId, FullMsgId toId);
 	[[nodiscard]] bool isEmpty() const;

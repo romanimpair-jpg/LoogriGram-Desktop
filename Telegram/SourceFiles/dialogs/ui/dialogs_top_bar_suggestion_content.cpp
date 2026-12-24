@@ -372,43 +372,7 @@ void TopBarSuggestionContent::setRightIcon(RightIcon icon) {
 	resizeToWidth(width());
 }
 
-void TopBarSuggestionContent::setRightButton(
-		rpl::producer<TextWithEntities> text,
-		Fn<void()> callback) {
-	_rightHide = nullptr;
-	_rightArrow = nullptr;
-	_rightIcon = RightIcon::None;
-	if (!text) {
-		_rightButton = nullptr;
-		return;
-	}
-	using namespace Ui;
-	_rightButton = base::make_unique_q<RoundButton>(
-		this,
-		rpl::single(QString()),
-		st::dialogsTopBarRightButton);
-	_rightButton->setText(std::move(text));
-	const auto &margins = st::dialogsTopBarSuggestionMargins;
-	rpl::combine(
-		sizeValue(),
-		_rightButton->sizeValue()
-	) | rpl::on_next([=](QSize outer, QSize inner) {
-		const auto cardHeight = _geometry.cardInnerHeight
-			? _geometry.cardInnerHeight
-			: (outer.height() - rect::m::sum::v(margins));
-		const auto verticalGap = (cardHeight - inner.height()) / 2;
-		const auto rightInset = _geometry.rightInset
-			? _geometry.rightInset
-			: (margins.right() + verticalGap);
-		_rightButton->moveToRight(
-			rightInset,
-			margins.top() + verticalGap,
-			outer.width());
-	}, _rightButton->lifetime());
-	_rightButton->setFullRadius(true);
-	_rightButton->setClickedCallback(std::move(callback));
-	_rightButton->show();
-}
+// LoogriGram: setRightButton() was here (see the header).
 
 void TopBarSuggestionContent::setRightBadge(rpl::producer<int> count) {
 	_rightButton = nullptr;
@@ -771,9 +735,7 @@ void TopBarSuggestionContent::setGeometryOverride(
 	update();
 }
 
-const style::TextStyle & TopBarSuggestionContent::contentTitleSt() const {
-	return _contentTitleSt;
-}
+// LoogriGram: contentTitleSt() was here (see the header).
 
 void MountTopBarSuggestion(MountTopBarSuggestionArgs args) {
 	const auto scroll = args.scroll;

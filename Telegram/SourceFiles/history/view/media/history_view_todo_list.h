@@ -69,9 +69,8 @@ private:
 	QSize countOptimalSize() override;
 	QSize countCurrentSize(int newWidth) override;
 
-	[[nodiscard]] int countTaskTop(
-		const Task &task,
-		int innerWidth) const;
+	// LoogriGram: no countTaskTop(), the Premium checklist parts' (leftover
+	// sweep, 2026-12-24).
 	[[nodiscard]] int countTaskHeight(
 		const Task &task,
 		int innerWidth) const;

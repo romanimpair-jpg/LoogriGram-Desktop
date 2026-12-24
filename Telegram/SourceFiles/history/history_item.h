@@ -160,7 +160,8 @@ public:
 	[[nodiscard]] MsgId dependencyMsgId() const;
 	[[nodiscard]] bool notificationReady() const;
 	[[nodiscard]] PeerData *specialNotificationPeer() const;
-	void checkBuyButton();
+	// LoogriGram: no checkBuyButton(), whose definition went with paid media
+	// (leftover sweep, 2026-12-24).
 
 	void resolveDependent();
 
@@ -182,7 +183,8 @@ public:
 	[[nodiscard]] bool isUserpicSuggestion() const;
 	[[nodiscard]] bool isSavedMusicItem() const;
 	[[nodiscard]] bool isWelcomeTemplate() const;
-	void setCustomServiceLink(ClickHandlerPtr link);
+	// LoogriGram: no setCustomServiceLink(), the gift messages' (leftover
+	// sweep, 2026-12-24).
 
 	void addLogEntryOriginal(
 		WebPageId localId,
@@ -709,7 +711,8 @@ private:
 
 	[[nodiscard]] PreparedServiceText preparePinnedText();
 	[[nodiscard]] PreparedServiceText prepareGameScoreText();
-	[[nodiscard]] PreparedServiceText preparePaymentSentText();
+	// LoogriGram: no preparePaymentSentText(), whose definition went with the
+	// payments flow (leftover sweep, 2026-12-24).
 	[[nodiscard]] PreparedServiceText prepareInvitedToCallText(
 		const std::vector<not_null<UserData*>> &users,
 		CallId linkCallId);

@@ -2028,10 +2028,7 @@ bool HistoryItem::isWelcomeTemplate() const {
 			|| history()->session().welcomeMessages().owns(this));
 }
 
-void HistoryItem::setCustomServiceLink(ClickHandlerPtr link) {
-	AddComponents(HistoryServiceCustomLink::Bit());
-	Get<HistoryServiceCustomLink>()->link = std::move(link);
-}
+// LoogriGram: setCustomServiceLink() was here (see the header).
 
 void HistoryItem::destroy() {
 	_history->destroyMessage(this);

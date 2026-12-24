@@ -4584,11 +4584,7 @@ bool HistoryInner::canCopySelected() const {
 		|| (hasSelectedText() && !_selectedTextSelection.empty());
 }
 
-bool HistoryInner::canDeleteSelected() const {
-	const auto selectedState = getSelectionState();
-	return (selectedState.count > 0)
-		&& (selectedState.count == selectedState.canDeleteCount);
-}
+// LoogriGram: canDeleteSelected() was here (see the header).
 
 HistoryView::SelectionModeResult HistoryInner::inSelectionMode() const {
 	const auto inSelectionMode = [&] {

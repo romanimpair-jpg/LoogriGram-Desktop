@@ -168,7 +168,8 @@ public:
 	void repaintItem(const Element *view, QRect rect);
 
 	[[nodiscard]] bool canCopySelected() const;
-	[[nodiscard]] bool canDeleteSelected() const;
+	// LoogriGram: no canDeleteSelected(), the macOS and Linux menus' (leftover
+	// sweep, 2026-12-24).
 
 	[[nodiscard]] auto getSelectionState() const
 		-> HistoryView::TopBarWidget::SelectedState;

@@ -167,30 +167,7 @@ QSize TodoList::countOptimalSize() {
 	return { maxWidth, minHeight };
 }
 
-int TodoList::countTaskTop(
-		const Task &task,
-		int innerWidth) const {
-	auto tshift = st::historyPollQuestionTop;
-	if (!isBubbleTop()) {
-		tshift -= st::msgFileTopMinus;
-	}
-	tshift += _title.countHeight(innerWidth) + st::historyPollSubtitleSkip;
-	tshift += st::msgDateFont->height + st::historyPollAnswersSkip;
-	const auto i = ranges::find(
-		_tasks,
-		&task,
-		[](const Task &task) { return &task; });
-	const auto countHeight = [&](const Task &task) {
-		return countTaskHeight(task, innerWidth);
-	};
-	tshift += ranges::accumulate(
-		begin(_tasks),
-		i,
-		0,
-		ranges::plus(),
-		countHeight);
-	return tshift;
-}
+// LoogriGram: countTaskTop() was here (see the header).
 
 int TodoList::countTaskHeight(
 		const Task &task,
