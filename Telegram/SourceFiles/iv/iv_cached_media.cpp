@@ -371,8 +371,9 @@ void CachedPagePhotoRuntime::releaseHeavyData() {
 		&& (document->isVideoFile() || document->isAnimation());
 }
 
+// LoogriGram: no session; only the Premium sticker effect check read it
+// (leftover sweep, 2026-12-24).
 [[nodiscard]] ::Data::MediaFile::Args CachedPageVideoMediaArgs(
-		not_null<Main::Session*> session,
 		not_null<DocumentData*> document,
 		bool spoiler) {
 	const auto video = document->video();
@@ -1366,7 +1367,6 @@ auto CachedPageMediaRuntime::hostedMediaBlockFactory() const
 				host->item(),
 				document,
 				CachedPageVideoMediaArgs(
-					session,
 					document,
 					prepared.media.spoiler));
 
@@ -1547,7 +1547,6 @@ auto CachedPageMediaRuntime::hostedMediaBlockFactory() const
 						host->item(),
 						document,
 						CachedPageVideoMediaArgs(
-							session,
 							document,
 							item.media.spoiler)));
 					auto runtime = std::make_shared<CachedPageDocumentRuntime>(

@@ -2192,7 +2192,7 @@ std::shared_ptr<Main::SessionShow> WebViewInstance::uiShow() {
 				Unexpected("Layers in WebView are not implemented.");
 			} else if (auto box = std::get_if<ObjectBox>(&layer)) {
 				if (panel) {
-					panel->showBox(std::move(*box), options, animated);
+					panel->showBox(std::move(*box));
 				}
 			} else if (panel) {
 				panel->hideLayer(animated);

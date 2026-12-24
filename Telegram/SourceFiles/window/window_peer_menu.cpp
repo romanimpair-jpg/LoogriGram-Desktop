@@ -1369,9 +1369,10 @@ void Filler::addThemeEdit() {
 		&st::menuIconChangeColors);
 }
 
+// LoogriGram: no peer; only the Premium upsell read it (leftover sweep,
+// 2026-12-24).
 void ShowDisableSharingBox(
 		not_null<SessionController*> controller,
-		not_null<PeerData*> peer,
 		Fn<void(bool)> toggleNoForwards) {
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setStyle(st::showOrBox);
@@ -1518,7 +1519,7 @@ void Filler::addToggleNoForwards() {
 		}
 		settings.incrementDisableSharingBoxShown();
 		peer->session().saveSettingsDelayed();
-		ShowDisableSharingBox(controller, peer, toggleNoForwards);
+		ShowDisableSharingBox(controller, toggleNoForwards);
 	}, disabledNow ? &st::menuIconShareOn : &st::menuIconShareOff);
 }
 

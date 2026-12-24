@@ -43,7 +43,8 @@ void OpenSystemSettingsForPermission(PermissionType type);
 bool OpenSystemSettings(SystemSettingsType type);
 void IgnoreApplicationActivationRightNow();
 [[nodiscard]] bool AutostartSupported();
-void AutostartRequestStateFromSystem(Fn<void(bool)> callback);
+// LoogriGram: no AutostartRequestStateFromSystem(); only the Windows
+// Store's startup task answered it (leftover sweep, 2026-12-24).
 void AutostartToggle(bool enabled, Fn<void(bool)> done = nullptr);
 [[nodiscard]] bool AutostartSkip();
 [[nodiscard]] bool TrayIconSupported();

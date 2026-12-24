@@ -259,19 +259,19 @@ public:
 		not_null<Ui::ChatTheme*> theme,
 		not_null<QWidget*> widget,
 		QRect clip);
+	// LoogriGram: no paused; only a gift theme's animated gift read it
+	// (leftover sweep, 2026-12-24).
 	static void PaintBackground(
 		not_null<Ui::ChatTheme*> theme,
 		not_null<QWidget*> widget,
 		int fillHeight,
 		int fromy,
-		QRect clip,
-		bool paused = false);
+		QRect clip);
 	static void PaintBackground(
 		QPainter &p,
 		not_null<Ui::ChatTheme*> theme,
 		QSize fill,
-		QRect clip,
-		bool paused = false);
+		QRect clip);
 
 protected:
 	void paintEvent(QPaintEvent *e) override;

@@ -28,8 +28,6 @@ namespace Ui {
 class FlatLabel;
 class BoxContent;
 class RpWidget;
-enum class LayerOption;
-using LayerOptions = base::flags<LayerOption>;
 } // namespace Ui
 
 namespace Webview {
@@ -166,11 +164,9 @@ public:
 	void requestActivate();
 	void toggleProgress(bool shown);
 
+	// LoogriGram: no showBox() overload with options and animation; only
+	// the external layer read them (leftover sweep, 2026-12-24).
 	void showBox(object_ptr<BoxContent> box);
-	void showBox(
-		object_ptr<BoxContent> box,
-		LayerOptions options,
-		anim::type animated);
 	void hideLayer(anim::type animated);
 	void showToast(TextWithEntities &&text);
 	not_null<QWidget*> toastParent() const;

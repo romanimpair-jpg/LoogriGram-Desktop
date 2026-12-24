@@ -2757,13 +2757,6 @@ void Panel::layoutButtons() {
 }
 
 void Panel::showBox(object_ptr<BoxContent> box) {
-	showBox(std::move(box), LayerOption::KeepOther, anim::type::normal);
-}
-
-void Panel::showBox(
-		object_ptr<BoxContent> box,
-		LayerOptions options,
-		anim::type animated) {
 	if (const auto widget = _webview ? _webview->window.widget() : nullptr) {
 		_layerShown = true;
 		const auto hideNow = !widget->isHidden();

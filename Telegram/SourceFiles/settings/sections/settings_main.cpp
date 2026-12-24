@@ -454,12 +454,11 @@ void BuildInterfaceScale(SectionBuilder &builder) {
 	builder.addSkip();
 }
 
-void BuildHelpSection(SectionBuilder &builder) {
-	// LoogriGram: no Telegram FAQ, Features or Ask a Question rows. They open
-	// Telegram's own support surfaces, which cannot help with this build and
-	// would put its users in front of Telegram's support volunteers. Emptied
-	// rather than early-returned so no unreachable code is left behind.
-}
+// LoogriGram: no BuildHelpSection(), its Telegram FAQ, Features and Ask a
+// Question rows. They open Telegram's own support surfaces, which cannot
+// help with this build and would put its users in front of Telegram's
+// support volunteers (the empty function went in the leftover sweep,
+// 2026-12-24).
 
 void BuildValidationSuggestions(SectionBuilder &builder) {
 	// LoogriGram: the "is this still your number?" nag is dropped. The
@@ -571,7 +570,6 @@ void Main::setupContent() {
 		BuildSectionButtons(builder);
 		builder.addSkip();
 		BuildInterfaceScale(builder);
-		BuildHelpSection(builder);
 
 		std::move(showFinished) | rpl::on_next([=] {
 			for (const auto &[id, entry] : *highlights) {
@@ -643,7 +641,6 @@ const auto kMeta = BuildHelper({
 	builder.addSkip();
 
 	BuildInterfaceScale(builder);
-	BuildHelpSection(builder);
 });
 
 } // namespace

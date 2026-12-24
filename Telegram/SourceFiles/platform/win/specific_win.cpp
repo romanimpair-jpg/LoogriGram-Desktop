@@ -430,8 +430,7 @@ bool AutostartSupported() {
 	return true;
 }
 
-void AutostartRequestStateFromSystem(Fn<void(bool)> callback) {
-}
+// LoogriGram: AutostartRequestStateFromSystem() was here (see the header).
 
 void AutostartToggle(bool enabled, Fn<void(bool)> done) {
 	const auto silent = !done;

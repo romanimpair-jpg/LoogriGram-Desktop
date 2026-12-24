@@ -345,8 +345,7 @@ void SectionWidget::PaintBackground(
 		widget,
 		controller->content()->height(),
 		controller->content()->backgroundFromY(),
-		clip,
-		controller->isGifPausedAtLeastFor(GifPauseReason::Any));
+		clip);
 }
 
 void SectionWidget::PaintBackground(
@@ -354,23 +353,21 @@ void SectionWidget::PaintBackground(
 		not_null<QWidget*> widget,
 		int fillHeight,
 		int fromy,
-		QRect clip,
-		bool paused) {
+		QRect clip) {
 	auto p = QPainter(widget);
 	if (fromy) {
 		p.translate(0, fromy);
 		clip = clip.translated(0, -fromy);
 	}
 	const auto fill = QSize(widget->width(), fillHeight);
-	PaintBackground(p, theme, fill, clip, paused);
+	PaintBackground(p, theme, fill, clip);
 }
 
 void SectionWidget::PaintBackground(
 		QPainter &p,
 		not_null<Ui::ChatTheme*> theme,
 		QSize fill,
-		QRect clip,
-		bool paused) {
+		QRect clip) {
 	const auto &background = theme->background();
 	if (background.colorForFill) {
 		p.fillRect(clip, *background.colorForFill);

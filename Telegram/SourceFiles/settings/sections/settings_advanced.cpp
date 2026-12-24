@@ -578,12 +578,8 @@ void BuildSystemIntegrationSection(SectionBuilder &builder) {
 					}
 				}));
 			}, autostart->lifetime());
-
-			if (controller) {
-				Platform::AutostartRequestStateFromSystem(crl::guard(
-					controller,
-					[=](bool enabled) { autostart->setChecked(enabled); }));
-			}
+			// LoogriGram: no AutostartRequestStateFromSystem() (see
+			// platform/platform_specific.h).
 		}
 
 		if (minimized && controller) {
@@ -1719,10 +1715,8 @@ void SetupSystemIntegrationContent(
 				}
 			}));
 		}, autostart->lifetime());
-
-		Platform::AutostartRequestStateFromSystem(crl::guard(
-			controller,
-			[=](bool enabled) { autostart->setChecked(enabled); }));
+		// LoogriGram: no AutostartRequestStateFromSystem() (see
+		// platform/platform_specific.h).
 
 		minimized->toggleOn(autostart->checkedValue());
 		minimized->entity()->checkedChanges(
