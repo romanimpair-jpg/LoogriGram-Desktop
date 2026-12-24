@@ -568,10 +568,8 @@ ListWidget::ListWidget(
 			refreshItem(view);
 		}
 	}, lifetime());
-	_session->data().itemShowHighlightRequest(
-	) | rpl::on_next([this](auto item) {
-		showItemHighlight(item);
-	}, lifetime());
+	// LoogriGram: no item highlight requests; only message summaries made
+	// them (data_session.h).
 	_session->data().viewLayoutChanged(
 	) | rpl::on_next([this](auto view) {
 		if (view->delegate() == this) {

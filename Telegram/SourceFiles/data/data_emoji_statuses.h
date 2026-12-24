@@ -40,7 +40,8 @@ public:
 	[[nodiscard]] EmojiStatusData parse(const MTPEmojiStatus &status);
 
 	void registerAutomaticClear(not_null<PeerData*> peer, TimeId until);
-	[[nodiscard]] TimeId automaticClearAt(not_null<PeerData*> peer) const;
+	// LoogriGram: no automaticClearAt(), the emoji status setter's (leftover
+	// sweep, 2026-12-24).
 
 	using Groups = std::vector<Ui::EmojiGroup>;
 	[[nodiscard]] rpl::producer<Groups> emojiGroupsValue() const;

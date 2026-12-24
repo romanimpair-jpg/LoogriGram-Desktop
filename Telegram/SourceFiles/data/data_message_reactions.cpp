@@ -348,24 +348,7 @@ void Reactions::setFavorite(const ReactionId &id) {
 	applyFavorite(id);
 }
 
-DocumentData *Reactions::chooseGenericAnimation(
-		not_null<DocumentData*> custom) const {
-	const auto sticker = custom->sticker();
-	const auto i = sticker
-		? ranges::find(
-			_available,
-			ReactionId{ { sticker->alt } },
-			&Reaction::id)
-		: end(_available);
-	if (i != end(_available) && i->aroundAnimation) {
-		const auto view = i->aroundAnimation->createMediaView();
-		view->checkStickerLarge();
-		if (view->loaded()) {
-			return i->aroundAnimation;
-		}
-	}
-	return randomLoadedFrom(_genericAnimations);
-}
+// LoogriGram: chooseGenericAnimation() was here (see the header).
 
 DocumentData *Reactions::randomLoadedFrom(
 		std::vector<not_null<DocumentData*>> list) const {
@@ -1355,12 +1338,7 @@ void MessageReactions::markRead() {
 // then reconciled with the server's count, with a choice of which of your
 // peers it was shown as coming from. All deleted.
 
-bool MessageReactions::clearCloudData() {
-	const auto result = !_list.empty();
-	_recent.clear();
-	_list.clear();
-	return result;
-}
+// LoogriGram: clearCloudData() was here (see the header).
 
 std::vector<ReactionId> MessageReactions::chosen() const {
 	return _list

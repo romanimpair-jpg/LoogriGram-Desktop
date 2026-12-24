@@ -73,7 +73,6 @@ class SavedMessages;
 class BusinessInfo;
 struct ReactionId;
 struct UnavailableReason;
-struct StarsRatingPending;
 
 struct RepliesReadTillUpdate {
 	FullMsgId id;
@@ -323,7 +322,8 @@ public:
 		not_null<bool*> isVisible;
 	};
 	[[nodiscard]] bool queryItemVisibility(not_null<HistoryItem*> item) const;
-	[[nodiscard]] bool queryDocumentVisibility(not_null<DocumentData*> document) const;
+	// LoogriGram: no queryDocumentVisibility(), the speed limit nag's (leftover
+	// sweep, 2026-12-24).
 	[[nodiscard]] rpl::producer<ItemVisibilityQuery> itemVisibilityQueries() const;
 	void itemVisibilitiesUpdated();
 
@@ -355,8 +355,8 @@ public:
 	};
 	void notifyViewHeightAdjusted(not_null<ViewElement*> view, int delta);
 	[[nodiscard]] rpl::producer<ViewHeightAdjusted> viewHeightAdjusted() const;
-	void requestItemShowHighlight(not_null<HistoryItem*> item);
-	[[nodiscard]] rpl::producer<not_null<HistoryItem*>> itemShowHighlightRequest() const;
+	// LoogriGram: no requestItemShowHighlight() or itemShowHighlightRequest(),
+	// the message summaries' (leftover sweep, 2026-12-24).
 	void requestItemViewRefresh(not_null<const HistoryItem*> item);
 	[[nodiscard]] rpl::producer<not_null<const HistoryItem*>> itemViewRefreshRequest() const;
 	void requestItemTextRefresh(not_null<HistoryItem*> item);
@@ -681,8 +681,8 @@ public:
 		const MTPWebDocument &data,
 		const ImageLocation &thumbnailLocation,
 		const ImageLocation &videoThumbnailLocation);
-	[[nodiscard]] not_null<DocumentData*> venueIconDocument(
-		const QString &icon);
+	// LoogriGram: no venueIconDocument(), the location picker's venue list's
+	// (leftover sweep, 2026-12-24).
 
 	[[nodiscard]] not_null<WebPageData*> webpage(WebPageId id);
 	not_null<WebPageData*> processWebpage(const MTPWebPage &data);
@@ -927,8 +927,8 @@ public:
 	[[nodiscard]] rpl::producer<SentFromScheduled> sentFromScheduled() const;
 
 
-	void setPendingStarsRating(StarsRatingPending value);
-	[[nodiscard]] StarsRatingPending pendingStarsRating() const;
+	// LoogriGram: no setPendingStarsRating() or pendingStarsRating(): nothing
+	// keeps the stars rating (data_user.h; leftover sweep, 2026-12-24).
 
 	void addRecentJoinChat(const RecentJoinChat &data);
 	[[nodiscard]] rpl::producer<RecentJoinChat> recentJoinChat() const;
@@ -1125,7 +1125,6 @@ private:
 	rpl::event_stream<not_null<const HistoryItem*>> _itemResizeRequest;
 	rpl::event_stream<not_null<ViewElement*>> _viewResizeRequest;
 	rpl::event_stream<ViewHeightAdjusted> _viewHeightAdjusted;
-	rpl::event_stream<not_null<HistoryItem*>> _itemShowHighlightRequest;
 	rpl::event_stream<not_null<const HistoryItem*>> _itemViewRefreshRequest;
 	rpl::event_stream<not_null<HistoryItem*>> _itemTextRefreshRequest;
 	rpl::event_stream<DrawToReplyRequest> _drawToReplyRequests;
@@ -1326,8 +1325,6 @@ private:
 	const std::unique_ptr<BusinessInfo> _businessInfo;
 
 	MsgId _nonHistoryEntryId = WelcomeMaxMsgId;
-
-	std::unique_ptr<StarsRatingPending> _pendingStarsRating;
 
 	rpl::event_stream<RecentJoinChat> _recentJoinChat;
 

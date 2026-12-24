@@ -648,16 +648,8 @@ HistoryWidget::HistoryWidget(
 		}
 	}, lifetime());
 
-	session().data().itemShowHighlightRequest(
-	) | rpl::on_next([=](not_null<HistoryItem*> item) {
-		const auto history = item->history();
-		if (history == _history || history == _migrated) {
-			if (item->mainView()) {
-				enqueueMessageHighlight({ item });
-				animatedScrollToItem(item->id);
-			}
-		}
-	}, lifetime());
+	// LoogriGram: no item highlight requests; only message summaries made
+	// them (data_session.h).
 
 	session().data().itemDataChanges(
 	) | rpl::filter([=](not_null<HistoryItem*> item) {

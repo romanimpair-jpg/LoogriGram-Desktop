@@ -11,7 +11,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_types.h"
 #include "data/data_flags.h"
 #include "data/data_cloud_file.h"
-#include "data/data_peer_common.h"
 #include "ui/userpic_view.h"
 
 struct BotInfo;
@@ -308,7 +307,8 @@ public:
 	[[nodiscard]] bool canManageWelcomeMessages() const;
 	[[nodiscard]] bool amMonoforumAdmin() const;
 
-	[[nodiscard]] Data::StarsRating starsRating() const;
+	// LoogriGram: no starsRating(), StarsRatingValue()'s (leftover sweep,
+	// 2026-12-24).
 
 	[[nodiscard]] UserData *asBot();
 	[[nodiscard]] const UserData *asBot() const;

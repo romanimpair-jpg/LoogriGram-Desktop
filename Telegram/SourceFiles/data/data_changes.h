@@ -99,7 +99,8 @@ struct PeerUpdate {
 		// these are runtime notification bits, never serialized, so
 		// renumbering the rest would be churn for nothing.
 		// Bit 38 was GiftSettings, deleted with gifts.
-		StarsRating         = (1ULL << 39),
+		// Bit 39 was StarsRating, deleted with the stars rating (leftover
+		// sweep, 2026-12-24).
 
 		// For chats and channels
 		InviteLinks         = (1ULL << 41),

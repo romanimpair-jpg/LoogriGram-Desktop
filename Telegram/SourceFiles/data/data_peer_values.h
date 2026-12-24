@@ -165,8 +165,8 @@ inline auto PeerFullFlagValue(
 [[nodiscard]] bool IsUserOnline(not_null<UserData*> user, TimeId now = 0);
 [[nodiscard]] bool ChannelHasActiveCall(not_null<ChannelData*> channel);
 
-[[nodiscard]] rpl::producer<Data::StarsRating> StarsRatingValue(
-	not_null<PeerData*> peer);
+// LoogriGram: no StarsRatingValue(): the profile's stars rating was its only
+// reader, and nothing else keeps the rating (leftover sweep, 2026-12-24).
 
 [[nodiscard]] rpl::producer<QImage> PeerUserpicImageValue(
 	not_null<PeerData*> peer,

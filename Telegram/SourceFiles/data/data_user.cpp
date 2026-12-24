@@ -67,19 +67,8 @@ bool ApplyBotVerifierSettings(
 	return false;
 }
 
-[[nodiscard]] Data::StarsRating ParseStarsRating(
-		const MTPStarsRating *rating) {
-	if (!rating) {
-		return {};
-	}
-	const auto &data = rating->data();
-	return {
-		.level = data.vlevel().v,
-		.stars = int(data.vstars().v),
-		.thisLevelStars = int(data.vcurrent_level_stars().v),
-		.nextLevelStars = int(data.vnext_level_stars().value_or_empty()),
-	};
-}
+// LoogriGram: no ParseStarsRating(): nothing keeps the stars rating
+// (data_user.h; leftover sweep, 2026-12-24).
 
 } // namespace
 
@@ -614,16 +603,8 @@ void UserData::setNoForwardsFlags(bool myEnabled, bool peerEnabled) {
 	}
 }
 
-void UserData::setStarsRating(Data::StarsRating value) {
-	if (_starsRating != value) {
-		_starsRating = value;
-		session().changes().peerUpdated(this, UpdateFlag::StarsRating);
-	}
-}
-
-Data::StarsRating UserData::starsRating() const {
-	return _starsRating;
-}
+// LoogriGram: setStarsRating() and starsRating() were here (see the
+// header).
 
 QString UserData::username() const {
 	return _username.username();
@@ -874,13 +855,8 @@ void ApplyUserUpdate(not_null<UserData*> user, const MTPDuserFull &update) {
 	user->setBotManagerId(update.vbot_manager_id().value_or_empty());
 	user->setBotVerifyDetails(
 		ParseBotVerifyDetails(update.vbot_verification()));
-	user->setStarsRating(ParseStarsRating(update.vstars_rating()));
-	if (user->isSelf()) {
-		user->owner().setPendingStarsRating({
-			.value = ParseStarsRating(update.vstars_my_pending_rating()),
-			.date = update.vstars_my_pending_rating_date().value_or_empty(),
-		});
-	}
+	// LoogriGram: the stars rating and its pending change are not kept
+	// (data_user.h).
 
 	user->owner().savedMusic().apply(user, update.vsaved_music());
 

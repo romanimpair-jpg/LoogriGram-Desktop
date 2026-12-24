@@ -874,9 +874,7 @@ bool DocumentData::hasThumbnail() const {
 		&& !(_flags & Flag::PossibleCoverThumbnail);
 }
 
-bool DocumentData::thumbnailLoading() const {
-	return _thumbnail.loader != nullptr;
-}
+// LoogriGram: thumbnailLoading() was here (see the header).
 
 bool DocumentData::thumbnailFailed() const {
 	return (_thumbnail.flags & Data::CloudFile::Flag::Failed);
@@ -1847,11 +1845,7 @@ LocationType DocumentData::locationType() const {
 		: DocumentFileLocation;
 }
 
-void DocumentData::forceIsStreamedAnimation() {
-	type = AnimatedDocument;
-	_additional = nullptr;
-	setMaybeSupportsStreaming(true);
-}
+// LoogriGram: forceIsStreamedAnimation() was here (see the header).
 
 bool DocumentData::isMusicForProfile() const {
 	return isSong();

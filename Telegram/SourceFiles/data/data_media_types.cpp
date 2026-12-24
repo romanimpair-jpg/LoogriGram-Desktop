@@ -302,24 +302,8 @@ template <typename MediaType>
 	return (i != end(*existing)) ? *i : ItemPreviewImage();
 }
 
-TextForMimeData WithCaptionClipboardText(
-		const QString &attachType,
-		TextForMimeData &&caption) {
-	auto result = TextForMimeData();
-	if (attachType.isEmpty()) {
-		result.reserve(1 + caption.expanded.size());
-		if (!caption.empty()) {
-			result.append(std::move(caption));
-		}
-	} else {
-		result.reserve(5 + attachType.size() + caption.expanded.size());
-		result.append(u"[ "_q).append(attachType).append(u" ]"_q);
-		if (!caption.empty()) {
-			result.append('\n').append(std::move(caption));
-		}
-	}
-	return result;
-}
+// LoogriGram: no WithCaptionClipboardText(), the story media's (leftover sweep,
+// 2026-12-24).
 
 [[nodiscard]] QString ComputeAlbumCountsString(AlbumCounts counts) {
 	const auto medias = counts.photos + counts.videos;

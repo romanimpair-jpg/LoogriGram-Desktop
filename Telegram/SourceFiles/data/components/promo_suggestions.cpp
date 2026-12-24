@@ -23,7 +23,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Data {
 namespace {
 
-using UserIds = std::vector<UserId>;
+// LoogriGram: no UserIds, the contacts' birthdays' (leftover sweep,
+// 2026-12-24).
 
 constexpr auto kTopPromotionInterval = TimeId(60 * 60);
 constexpr auto kTopPromotionMinDelay = TimeId(10);

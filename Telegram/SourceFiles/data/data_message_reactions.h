@@ -85,8 +85,8 @@ public:
 	[[nodiscard]] ReactionId favoriteId() const;
 	[[nodiscard]] const Reaction *favorite() const;
 	void setFavorite(const ReactionId &id);
-	[[nodiscard]] DocumentData *chooseGenericAnimation(
-		not_null<DocumentData*> custom) const;
+	// LoogriGram: no chooseGenericAnimation(), the reaction burst's (leftover
+	// sweep, 2026-12-24).
 
 	[[nodiscard]] rpl::producer<> topUpdates() const;
 	[[nodiscard]] rpl::producer<> recentUpdates() const;
@@ -271,7 +271,8 @@ public:
 	[[nodiscard]] bool hasUnread() const;
 	void markRead();
 
-	bool clearCloudData();
+	// LoogriGram: no clearCloudData(), the paid reactions' (leftover sweep,
+	// 2026-12-24).
 
 private:
 	const not_null<HistoryItem*> _item;

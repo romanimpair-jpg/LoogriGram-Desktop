@@ -96,9 +96,7 @@ int PremiumLimits::aboutLengthCurrent() const {
 	return appConfigLimit("about_length_limit_default", 70);
 }
 
-int PremiumLimits::contactNoteLengthCurrent() const {
-	return appConfigLimit("contact_note_length_limit", 128);
-}
+// LoogriGram: contactNoteLengthCurrent() was here (see the header).
 
 int PremiumLimits::botsCreateCurrent() const {
 	return appConfigLimit("bots_create_limit_default", 20);

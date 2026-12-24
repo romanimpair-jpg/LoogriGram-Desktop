@@ -142,9 +142,7 @@ StickerType StickersSet::thumbnailType() const {
 	return _thumbnailType;
 }
 
-bool StickersSet::thumbnailLoading() const {
-	return (_thumbnail.loader != nullptr);
-}
+// LoogriGram: thumbnailLoading() was here (see the header).
 
 bool StickersSet::thumbnailFailed() const {
 	return (_thumbnail.flags & Data::CloudFile::Flag::Failed);

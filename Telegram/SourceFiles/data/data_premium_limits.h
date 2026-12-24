@@ -50,7 +50,8 @@ public:
 	[[nodiscard]] int messageLengthCurrent() const;
 	[[nodiscard]] int uploadMaxCurrent() const;
 	[[nodiscard]] int aboutLengthCurrent() const;
-	[[nodiscard]] int contactNoteLengthCurrent() const;
+	// LoogriGram: no contactNoteLengthCurrent(), the contact note editor's
+	// (leftover sweep, 2026-12-24).
 
 
 	[[nodiscard]] int botsCreateCurrent() const;

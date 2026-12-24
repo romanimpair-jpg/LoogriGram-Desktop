@@ -505,22 +505,7 @@ bool ChannelHasActiveCall(not_null<ChannelData*> channel) {
 	return (channel->flags() & ChannelDataFlag::CallNotEmpty);
 }
 
-rpl::producer<Data::StarsRating> StarsRatingValue(
-		not_null<PeerData*> peer) {
-	if (const auto user = peer->asUser()) {
-		return user->session().changes().peerFlagsValue(
-			user,
-			Data::PeerUpdate::Flag::StarsRating
-		) | rpl::map([=] {
-			auto result = user->starsRating();
-			if (!user->isSelf() && result.level < 0) {
-				result.stars = 0;
-			}
-			return result;
-		});
-	}
-	return rpl::single(Data::StarsRating());
-}
+// LoogriGram: StarsRatingValue() was here (see the header).
 
 rpl::producer<QImage> PeerUserpicImageValue(
 		not_null<PeerData*> peer,

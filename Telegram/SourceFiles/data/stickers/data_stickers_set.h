@@ -94,7 +94,8 @@ public:
 
 	[[nodiscard]] bool hasThumbnail() const;
 	[[nodiscard]] StickerType thumbnailType() const;
-	[[nodiscard]] bool thumbnailLoading() const;
+	// LoogriGram: no thumbnailLoading(), the trending sticker sets' (leftover
+	// sweep, 2026-12-24).
 	[[nodiscard]] bool thumbnailFailed() const;
 	void loadThumbnail();
 	[[nodiscard]] const ImageLocation &thumbnailLocation() const;

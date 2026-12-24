@@ -473,22 +473,7 @@ rpl::producer<bool> ChatFilters::tagsEnabledChanges() const {
 	return _tagsEnabled.changes();
 }
 
-void ChatFilters::requestToggleTags(bool value, Fn<void()> fail) {
-	if (_toggleTagsRequestId) {
-		return;
-	}
-	_toggleTagsRequestId = _owner->session().api().request(
-		MTPmessages_ToggleDialogFilterTags(MTP_bool(value))
-	).done([=](const MTPBool &result) {
-		_tagsEnabled = value;
-		_toggleTagsRequestId = 0;
-	}).fail([=](const MTP::Error &error) {
-		const auto message = error.type();
-		_toggleTagsRequestId = 0;
-		LOG(("API Error: Toggle Tags - %1").arg(message));
-		fail();
-	}).send();
-}
+// LoogriGram: requestToggleTags() was here (see the header).
 
 void ChatFilters::received(const QVector<MTPDialogFilter> &list) {
 	auto position = 0;

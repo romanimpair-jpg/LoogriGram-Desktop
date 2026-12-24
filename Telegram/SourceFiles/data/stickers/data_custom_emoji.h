@@ -69,14 +69,8 @@ public:
 	[[nodiscard]] auto resolve(DocumentId documentId)
 		-> rpl::producer<not_null<DocumentData*>, rpl::empty_error>;
 
-	[[nodiscard]] std::unique_ptr<Ui::CustomEmoji::Loader> createLoader(
-		not_null<DocumentData*> document,
-		SizeTag tag,
-		int sizeOverride = 0);
-	[[nodiscard]] std::unique_ptr<Ui::CustomEmoji::Loader> createLoader(
-		DocumentId documentId,
-		SizeTag tag,
-		int sizeOverride = 0);
+	// LoogriGram: no createLoader(), either overload, the Premium sticker
+	// toast's (leftover sweep, 2026-12-24).
 
 	[[nodiscard]] QString lookupSetName(uint64 setId);
 
@@ -88,7 +82,8 @@ public:
 		QMargins padding = {},
 		bool respectSavedRepliesEtc = false);
 
-	[[nodiscard]] uint64 coloredSetId() const;
+	// LoogriGram: no coloredSetId(), the colored emoji pickers' (leftover
+	// sweep, 2026-12-24).
 
 private:
 	static constexpr auto kSizeCount = int(SizeTag::kCount);

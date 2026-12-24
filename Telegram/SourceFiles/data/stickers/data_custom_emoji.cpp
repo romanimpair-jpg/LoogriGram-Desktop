@@ -684,19 +684,7 @@ auto CustomEmojiManager::resolve(DocumentId documentId)
 	};
 }
 
-std::unique_ptr<Ui::CustomEmoji::Loader> CustomEmojiManager::createLoader(
-		not_null<DocumentData*> document,
-		SizeTag tag,
-		int sizeOverride) {
-	return createLoaderWithSetId(document, tag, sizeOverride).loader;
-}
-
-std::unique_ptr<Ui::CustomEmoji::Loader> CustomEmojiManager::createLoader(
-		DocumentId documentId,
-		SizeTag tag,
-		int sizeOverride) {
-	return createLoaderWithSetId(documentId, tag, sizeOverride).loader;
-}
+// LoogriGram: both createLoader() overloads were here (see the header).
 
 auto CustomEmojiManager::createLoaderWithSetId(
 	not_null<DocumentData*> document,
@@ -974,9 +962,7 @@ Session &CustomEmojiManager::owner() const {
 	return *_owner;
 }
 
-uint64 CustomEmojiManager::coloredSetId() const {
-	return _coloredSetId;
-}
+// LoogriGram: coloredSetId() was here (see the header).
 
 [[nodiscard]] QString CustomEmojiManager::peerUserpicEmojiData(
 		not_null<PeerData*> peer,

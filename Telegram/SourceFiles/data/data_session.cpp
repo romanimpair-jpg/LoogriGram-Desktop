@@ -1953,18 +1953,7 @@ bool Session::queryItemVisibility(not_null<HistoryItem*> item) const {
 	return result;
 }
 
-bool Session::queryDocumentVisibility(
-		not_null<DocumentData*> document) const {
-	const auto i = _documentItems.find(document);
-	if (i != end(_documentItems)) {
-		for (const auto &item : i->second) {
-			if (queryItemVisibility(item)) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
+// LoogriGram: queryDocumentVisibility() was here (see the header).
 
 
 [[nodiscard]] auto Session::itemVisibilityQueries() const
@@ -2091,13 +2080,8 @@ rpl::producer<Session::ViewHeightAdjusted> Session::viewHeightAdjusted() const {
 	return _viewHeightAdjusted.events();
 }
 
-void Session::requestItemShowHighlight(not_null<HistoryItem*> item) {
-	_itemShowHighlightRequest.fire_copy(item);
-}
-
-rpl::producer<not_null<HistoryItem*>> Session::itemShowHighlightRequest() const {
-	return _itemShowHighlightRequest.events();
-}
+// LoogriGram: requestItemShowHighlight() and itemShowHighlightRequest()
+// were here (see the header).
 
 void Session::requestItemViewRefresh(not_null<const HistoryItem*> item) {
 	if (const auto view = item->mainView()) {
@@ -3996,21 +3980,7 @@ void Session::documentApplyFields(
 	}
 }
 
-not_null<DocumentData*> Session::venueIconDocument(const QString &icon) {
-	const auto i = _venueIcons.find(icon);
-	if (i != end(_venueIcons)) {
-		return i->second;
-	}
-	const auto result = documentFromWeb(MTP_webDocumentNoProxy(
-		MTP_string(u"https://ss3.4sqi.net/img/categories_v2/"_q
-			+ icon
-			+ u"_64.png"_q),
-		MTP_int(0),
-		MTP_string("image/png"),
-		MTP_vector<MTPDocumentAttribute>()), {}, {});
-	_venueIcons.emplace(icon, result);
-	return result;
-}
+// LoogriGram: venueIconDocument() was here (see the header).
 
 not_null<WebPageData*> Session::webpage(WebPageId id) {
 	auto i = _webpages.find(id);
@@ -5589,15 +5559,8 @@ rpl::producer<SentFromScheduled> Session::sentFromScheduled() const {
 	return _sentFromScheduled.events();
 }
 
-void Session::setPendingStarsRating(StarsRatingPending value) {
-	_pendingStarsRating = value
-		? std::make_unique<StarsRatingPending>(value)
-		: nullptr;
-}
-
-StarsRatingPending Session::pendingStarsRating() const {
-	return _pendingStarsRating ? *_pendingStarsRating : StarsRatingPending();
-}
+// LoogriGram: setPendingStarsRating() and pendingStarsRating() were here
+// (see the header).
 
 void Session::addRecentJoinChat(const RecentJoinChat &data) {
 	_recentJoinChat.fire_copy(data);

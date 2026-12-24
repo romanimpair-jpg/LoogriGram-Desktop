@@ -271,9 +271,8 @@ public:
 	[[nodiscard]] bool viewForumAsMessages() const {
 		return flags() & Flag::ViewAsMessages;
 	}
-	[[nodiscard]] bool stargiftsAvailable() const {
-		return flags() & Flag::StargiftsAvailable;
-	}
+	// LoogriGram: no stargiftsAvailable(), gift sending's (leftover sweep,
+	// 2026-12-24).
 	[[nodiscard]] bool hasWelcomeMessages() const {
 		return flags() & Flag::HasWelcomeMessages;
 	}

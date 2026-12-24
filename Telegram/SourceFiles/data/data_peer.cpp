@@ -1608,12 +1608,7 @@ bool PeerData::amMonoforumAdmin() const {
 	return false;
 }
 
-Data::StarsRating PeerData::starsRating() const {
-	if (const auto user = asUser()) {
-		return user->starsRating();
-	}
-	return {};
-}
+// LoogriGram: starsRating() was here (see the header).
 
 Data::GroupCall *PeerData::groupCall() const {
 	if (const auto chat = asChat()) {

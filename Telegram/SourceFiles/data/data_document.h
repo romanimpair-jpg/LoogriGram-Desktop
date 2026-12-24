@@ -188,7 +188,8 @@ public:
 	[[nodiscard]] VideoData *video();
 	[[nodiscard]] const VideoData *video() const;
 
-	void forceIsStreamedAnimation();
+	// LoogriGram: no forceIsStreamedAnimation(), the payments flow's (leftover
+	// sweep, 2026-12-24).
 	[[nodiscard]] bool isMusicForProfile() const;
 	[[nodiscard]] bool isVoiceMessage() const;
 	[[nodiscard]] bool isVideoMessage() const;
@@ -219,7 +220,8 @@ public:
 	void overrideEmojiUsesTextColor(bool value);
 
 	[[nodiscard]] bool hasThumbnail() const;
-	[[nodiscard]] bool thumbnailLoading() const;
+	// LoogriGram: no thumbnailLoading(), the trending sticker sets' (leftover
+	// sweep, 2026-12-24).
 	[[nodiscard]] bool thumbnailFailed() const;
 	void loadThumbnail(Data::FileOrigin origin);
 	[[nodiscard]] const ImageLocation &thumbnailLocation() const;

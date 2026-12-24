@@ -214,7 +214,8 @@ public:
 	[[nodiscard]] bool tagsEnabled() const;
 	[[nodiscard]] rpl::producer<bool> tagsEnabledValue() const;
 	[[nodiscard]] rpl::producer<bool> tagsEnabledChanges() const;
-	void requestToggleTags(bool value, Fn<void()> fail);
+	// LoogriGram: no requestToggleTags(), the Premium folder tags' (leftover
+	// sweep, 2026-12-24).
 
 private:
 	struct MoreChatsData {
