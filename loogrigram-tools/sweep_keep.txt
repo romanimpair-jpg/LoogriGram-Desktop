@@ -1,5 +1,6 @@
 # Names the sweep verified and keeps on purpose; sweep_desktop.py lists them
 # under "kept" instead of as candidates. One per line: name  # reason
+# A parameter is kept as Qualified::function(parameter).
 panelsParent  # ComposeControlsDescriptor: upstream never set it either
 _sentName  # EditNameBox: write-only at base too (the read was AddContactBox's own)
 SetAnnotationHex  # CrashReports: unused at base too (parser miscount)
@@ -29,3 +30,52 @@ GetSizeTouchbar  # lib_ui: inside the library's untouched #ifdef Q_OS_MAC code
 valueAt  # lib_ui TableLayout: nothing called it upstream either
 _undoAvailable  # MaskedInputField: unused at base too (InputField had its own)
 _redoAvailable  # MaskedInputField: unused at base too (InputField had its own)
+StickerSetBox::StickerSetBox(parent)  # Box<> factory's parent; overloads share the name, unused at base too
+Core::ComputeHash(password)  # the null_t overload: unused at base too
+CrashReports::writeNumberSignAndRemoveIt::call(number)  # template specialisation: unused at base too
+Data::Draft::Draft(saveRequestId)  # the field overload: unused at base too
+Data::ComputeCallData(owner)  # the phone-call overload: unused at base too
+Data::MediaWebPage::createView(realParent)  # virtual override; other overrides read it
+Data::Session::applyDialog(requestFolder)  # the community overload, called through a generic lambda: unused at base too
+Data::LookupOtherQualities(quality)  # the photo overload: unused at base too
+Data::LookupOtherQualities(context)  # the photo overload: unused at base too
+HistoryItem::HistoryItem(data)  # tag-dispatch overload: unused at base too
+HistoryView::Element::adjustSelection(type)  # virtual base default: unused at base too
+HistoryView::TimestampLinkBase(context)  # the web page overload: unused at base too
+HistoryView::Reactions::Selector::Selector(close)  # the delegating overload reads it; unused at base too
+Lang::details::ReplaceUnwrapTuple(tuple)  # template recursion end: unused at base too
+Media::Streaming::Document::Document(otherQualities)  # the photo overload: unused at base too
+Media::View::ComputeContext(session)  # overload set called from a template: unused at base too
+Media::View::ComputeContext(index)  # overload set called from a template: unused at base too
+Media::View::ComputeKey(slice)  # overload set called from a template: unused at base too
+Media::View::Show::processChosenSticker(chosen)  # virtual override of ChatHelpers::Show
+MTP::details::Generator::Part::writeBlock(data)  # overload set: unused at base too
+Ui::GeneratePreview(badge)  # the tabs overload: unused at base too
+Ui::InputField::setMarkdownReplacesEnabled(enabled)  # lib_ui: the bool overload ignored it at base too
+subscriptions  # Api::Context: written through operator[] as rpl lifetimes
+_fadeIn  # BackgroundPreviewBox: an animation, written by start()
+_light  # BackgroundPreviewBox: written through a reference
+_hasSelection  # language box Rows: an event stream, fired
+_centered  # StripPreview: a set, written by emplace()
+badgeCache  # share box Inner::Chat: written by PaintRestrictionBadge through a reference
+_screenActive  # group call members: a set, written by toggleOne()
+outlined  # group call tiles: an animation, written by start()
+subscription  # CloudThemes::LoadingDocument: an rpl lifetime holder
+_locations  # Data::Session: a map, written by emplace()
+_todoLists  # Data::Session: a map, written by emplace()
+_bots  # RecentAppsController: a vector, written by push_back()
+winners  # export GiveawayResults: a vector, written by push_back()
+_expand  # PullToNextChannel: an animation, written by start()
+_card  # UnsupportedNotice: written by setTexts()
+_currentReactionInfo  # Reactions::Manager: handed out by pointer, painters write it
+_suggest  # community requests Row: written by setMarkedText()
+_setFocus  # EmailWidget: an event stream, fired
+_downloadLifetime  # RichMessageHtmlExport: an rpl lifetime holder
+nextFormulaIndex  # NativeIvPrepareState: written by ++
+_samples  # Media::Audio::Track: a vector, written by insert()
+iconActive  # SpeedPoint: a reference, set by positional initialisation
+bottomShadowSkip  # OverlayWidget::ContentGeometry: a shader uniform (see its comment)
+controlsOpacity  # OverlayWidget::ContentGeometry: set by positional initialisation
+particles  # about_cocoon_box State: an optional, written by emplace()
+_random  # DriftingParticles: a random source, its value() advances it
+InlineBots::Show::showOrHideBoxOrLayer(options)  # virtual override of Ui::Show; the WebView panel ignores options

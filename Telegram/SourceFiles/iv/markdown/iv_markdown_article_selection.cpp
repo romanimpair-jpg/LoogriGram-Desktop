@@ -242,46 +242,6 @@ void RefreshBlockSegmentRect(
 	return result;
 }
 
-[[nodiscard]] TextForMimeData CopyTextForTableRange(
-		const LaidOutBlock &block,
-		int rowFrom,
-		int rowTill,
-		int columnFrom,
-		int columnTill) {
-	const auto rowCount = int(block.tableRows.size());
-	const auto columnCount = int(block.tableColumnWidths.size());
-	rowFrom = std::clamp(rowFrom, 0, rowCount);
-	rowTill = std::clamp(rowTill, 0, rowCount);
-	columnFrom = std::clamp(columnFrom, 0, columnCount);
-	columnTill = std::clamp(columnTill, 0, columnCount);
-	if (rowTill <= rowFrom || columnTill <= columnFrom) {
-		return TextForMimeData();
-	}
-	const auto grid = BuildTableCopyGrid(block);
-	auto result = TextForMimeData();
-	auto emitted = std::vector<const LaidOutTableCell*>();
-	for (auto rowIndex = rowFrom; rowIndex != rowTill; ++rowIndex) {
-		if (rowIndex != rowFrom) {
-			result.append(u"\n"_q);
-		}
-		for (auto column = columnFrom; column != columnTill; ++column) {
-			if (column != columnFrom) {
-				result.append(u"\t"_q);
-			}
-			const auto &slot = grid[rowIndex][column];
-			if (slot.cell
-				&& (std::find(
-					emitted.begin(),
-					emitted.end(),
-					slot.cell) == emitted.end())) {
-				result.append(slot.cell->leaf.toTextForMimeData());
-				emitted.push_back(slot.cell);
-			}
-		}
-	}
-	return result;
-}
-
 [[nodiscard]] TextForMimeData CopyTextForMediaBlock(
 		const QString &label,
 		const Ui::Text::String &captionLeaf) {
@@ -580,186 +540,9 @@ void ApplyRichPageSliceEndTrim(TextWithEntities *target, int offset) {
 	return flow && trimmed && block.text.text.text.isEmpty();
 }
 
-[[nodiscard]] bool IndexInRange(int index, int from, int till) {
-	return (index >= from) && (index < till);
-}
-
-[[nodiscard]] bool RangesIntersect(
-		int firstFrom,
-		int firstTill,
-		int secondFrom,
-		int secondTill) {
-	return (firstFrom < secondTill) && (secondFrom < firstTill);
-}
-
-[[nodiscard]] const PreparedEditSelection *StructuralSelection(
-		const PaintSelectionState &selectionState,
-		PreparedEditSelectionKind kind) {
-	if (!selectionState.hasStructuralSelection()) {
-		return nullptr;
-	}
-	const auto selection = selectionState.structuralSelection;
-	return (selection->kind == kind) ? selection : nullptr;
-}
-
-[[nodiscard]] bool ContainerHasPrefix(
-		const PreparedEditBlockContainerPath &path,
-		const PreparedEditBlockContainerPath &prefix) {
-	if (path.steps.size() < prefix.steps.size()) {
-		return false;
-	}
-	return std::equal(
-		prefix.steps.begin(),
-		prefix.steps.end(),
-		path.steps.begin());
-}
-
-[[nodiscard]] bool PathInBlockRange(
-		const PreparedEditBlockPath &path,
-		const PreparedEditBlockRange &range) {
-	if (path.container == range.container) {
-		return IndexInRange(path.index, range.from, range.till);
-	}
-	if (!ContainerHasPrefix(path.container, range.container)
-		|| (path.container.steps.size() <= range.container.steps.size())) {
-		return false;
-	}
-	const auto &step = path.container.steps[range.container.steps.size()];
-	return IndexInRange(step.blockIndex, range.from, range.till);
-}
-
-[[nodiscard]] bool PathInListItemRange(
-		const PreparedEditBlockPath &path,
-		const PreparedEditListItemRange &range) {
-	if (!ContainerHasPrefix(path.container, range.block.container)
-		|| (path.container.steps.size() <= range.block.container.steps.size())) {
-		return false;
-	}
-	const auto &step = path.container.steps[range.block.container.steps.size()];
-	return (step.kind == PreparedEditBlockContainerKind::ListItemChildren)
-		&& (step.blockIndex == range.block.index)
-		&& IndexInRange(step.listItemIndex, range.from, range.till);
-}
-
-[[nodiscard]] bool BlockSourceInStructuralSelection(
-		const PreparedEditBlockSource &source,
-		const PreparedEditSelection &selection) {
-	switch (selection.kind) {
-	case PreparedEditSelectionKind::Blocks:
-		return PathInBlockRange(source.path, selection.blocks);
-	case PreparedEditSelectionKind::ListItems:
-		return PathInListItemRange(source.path, selection.listItems);
-	case PreparedEditSelectionKind::TableRows:
-	case PreparedEditSelectionKind::TableCells:
-	case PreparedEditSelectionKind::None:
-		return false;
-	}
-	return false;
-}
-
-[[nodiscard]] bool ListItemSourceInStructuralSelection(
-		const PreparedEditListItemSource &source,
-		const PreparedEditSelection &selection) {
-	switch (selection.kind) {
-	case PreparedEditSelectionKind::Blocks:
-		return PathInBlockRange(source.block, selection.blocks);
-	case PreparedEditSelectionKind::ListItems:
-		return (source.block == selection.listItems.block)
-			&& IndexInRange(
-				source.listItemIndex,
-				selection.listItems.from,
-				selection.listItems.till);
-	case PreparedEditSelectionKind::TableRows:
-	case PreparedEditSelectionKind::TableCells:
-	case PreparedEditSelectionKind::None:
-		return false;
-	}
-	return false;
-}
-
-[[nodiscard]] bool LeafSourceInStructuralSelection(
-		const PreparedEditLeafSource &source,
-		const PreparedEditSelection &selection) {
-	switch (selection.kind) {
-	case PreparedEditSelectionKind::Blocks:
-		return PathInBlockRange(source.block, selection.blocks);
-	case PreparedEditSelectionKind::ListItems:
-		return (source.kind == PreparedEditLeafKind::ListItemText)
-			&& (source.block == selection.listItems.block)
-			&& IndexInRange(
-				source.listItemIndex,
-				selection.listItems.from,
-				selection.listItems.till);
-	case PreparedEditSelectionKind::TableRows:
-	case PreparedEditSelectionKind::TableCells:
-	case PreparedEditSelectionKind::None:
-		return false;
-	}
-	return false;
-}
-
-[[nodiscard]] bool BlockBelongsToStructuralSelection(
-		const LaidOutBlock &block,
-		const PreparedEditSelection &selection) {
-	return (block.editListItem
-		&& ListItemSourceInStructuralSelection(*block.editListItem, selection))
-		|| (block.editBlock
-			&& BlockSourceInStructuralSelection(*block.editBlock, selection))
-		|| (block.editLeaf
-			&& LeafSourceInStructuralSelection(*block.editLeaf, selection));
-}
-
-[[nodiscard]] bool WholeSegmentStructurallySelected(
-		const SelectableSegment &segment,
-		const PaintSelectionState &selectionState) {
-	if (!selectionState.hasStructuralSelection() || !segment.block) {
-		return false;
-	}
-	switch (segment.kind) {
-	case SelectableSegmentKind::CodeBlock:
-	case SelectableSegmentKind::DisplayMath:
-	case SelectableSegmentKind::Table:
-	case SelectableSegmentKind::Placeholder:
-	case SelectableSegmentKind::Photo:
-	case SelectableSegmentKind::Media:
-	case SelectableSegmentKind::ButtonRow:
-		return BlockBelongsToStructuralSelection(
-			*segment.block,
-			*selectionState.structuralSelection);
-	case SelectableSegmentKind::TextLeaf:
-		return false;
-	}
-	return false;
-}
-
-[[nodiscard]] std::optional<TextSelection> StructuralTextSelectionForSegment(
-		const SelectableSegment &segment,
-		const PaintSelectionState &selectionState) {
-	if (!selectionState.hasStructuralSelection()
-		|| !segment.isTextLeaf()
-		|| !segment.block) {
-		return std::nullopt;
-	}
-	switch (selectionState.structuralSelection->kind) {
-	case PreparedEditSelectionKind::Blocks:
-	case PreparedEditSelectionKind::ListItems:
-		return BlockBelongsToStructuralSelection(
-			*segment.block,
-			*selectionState.structuralSelection)
-			? std::make_optional(AllTextSelection)
-			: std::nullopt;
-	case PreparedEditSelectionKind::TableRows:
-	case PreparedEditSelectionKind::TableCells:
-	case PreparedEditSelectionKind::None:
-		return std::nullopt;
-	}
-	return std::nullopt;
-}
-
 [[nodiscard]] std::optional<TextSelection> ResolveTextSelectionForSegment(
 		const SelectableSegment &segment,
-		const PaintSelectionState &selectionState,
-		bool suppressStructuralSelection) {
+		const PaintSelectionState &selectionState) {
 	if (!selectionState.segments) {
 		return std::nullopt;
 	}
@@ -775,61 +558,7 @@ void ApplyRichPageSliceEndTrim(TextWithEntities *target, int offset) {
 		&& TableSegmentSelected(selectionState, segment.tableSegmentIndex)) {
 		return std::nullopt;
 	}
-	if (const auto structural = StructuralTextSelectionForSegment(
-			segment,
-			selectionState)) {
-		return suppressStructuralSelection ? std::nullopt : structural;
-	}
 	return BaseTextSelectionForSegment(segment, selectionState.selection);
-}
-
-[[nodiscard]] const LaidOutBlock *FindTableBlock(
-		const std::vector<SelectableSegment> &segments,
-		const PreparedEditBlockPath &path) {
-	for (const auto &segment : segments) {
-		if (!segment.block
-			|| (segment.block->kind != PreparedBlockKind::Table)
-			|| !segment.block->editBlock
-			|| (segment.block->editBlock->path != path)) {
-			continue;
-		}
-		return segment.block;
-	}
-	return nullptr;
-}
-
-[[nodiscard]] TextForMimeData TextForStructuralTableSelection(
-		const std::vector<SelectableSegment> &segments,
-		const PreparedEditSelection &selection) {
-	switch (selection.kind) {
-	case PreparedEditSelectionKind::TableRows: {
-		const auto block = FindTableBlock(segments, selection.tableRows.block);
-		return block
-			? CopyTextForTableRange(
-				*block,
-				selection.tableRows.from,
-				selection.tableRows.till,
-				0,
-				int(block->tableColumnWidths.size()))
-			: TextForMimeData();
-	}
-	case PreparedEditSelectionKind::TableCells: {
-		const auto block = FindTableBlock(segments, selection.tableCells.block);
-		return block
-			? CopyTextForTableRange(
-				*block,
-				selection.tableCells.rowFrom,
-				selection.tableCells.rowTill,
-				selection.tableCells.columnFrom,
-				selection.tableCells.columnTill)
-			: TextForMimeData();
-	}
-	case PreparedEditSelectionKind::Blocks:
-	case PreparedEditSelectionKind::ListItems:
-	case PreparedEditSelectionKind::None:
-		return TextForMimeData();
-	}
-	return TextForMimeData();
 }
 
 [[nodiscard]] const style::TextStyle &HeadingTextStyle(
@@ -1239,16 +968,6 @@ bool TableSegmentSelected(
 	if (!selectionState.segments || tableSegmentIndex < 0) {
 		return false;
 	}
-	if (selectionState.hasStructuralSelection()) {
-		if (const auto segment = FindSegment(
-				selectionState.segments,
-				tableSegmentIndex);
-			segment && WholeSegmentStructurallySelected(
-				*segment,
-				selectionState)) {
-			return true;
-		}
-	}
 	if (SingleTableCellSelection(selectionState, tableSegmentIndex)) {
 		return false;
 	}
@@ -1292,85 +1011,10 @@ bool TableSegmentSelected(
 		&& (normalized.to.segment > upper);
 }
 
-bool StructuralBlockSelected(
-		const PaintSelectionState &selectionState,
-		const PreparedEditBlockSource &source) {
-	const auto selection = StructuralSelection(
-		selectionState,
-		PreparedEditSelectionKind::Blocks);
-	if (!selection) {
-		return false;
-	}
-	const auto &range = selection->blocks;
-	return (source.path.container == range.container)
-		&& IndexInRange(source.path.index, range.from, range.till);
-}
-
-bool StructuralListItemSelected(
-		const PaintSelectionState &selectionState,
-		const PreparedEditListItemSource &source) {
-	const auto selection = StructuralSelection(
-		selectionState,
-		PreparedEditSelectionKind::ListItems);
-	if (!selection) {
-		return false;
-	}
-	const auto &range = selection->listItems;
-	return (source.block == range.block)
-		&& IndexInRange(source.listItemIndex, range.from, range.till);
-}
-
-bool StructuralTableRowSelected(
-		const PaintSelectionState &selectionState,
-		const PreparedEditTableRowSource &source) {
-	const auto selection = StructuralSelection(
-		selectionState,
-		PreparedEditSelectionKind::TableRows);
-	if (!selection) {
-		return false;
-	}
-	const auto &range = selection->tableRows;
-	return (source.block == range.block)
-		&& IndexInRange(source.tableRowIndex, range.from, range.till);
-}
-
-bool StructuralTableCellSelected(
-		const PaintSelectionState &selectionState,
-		const PreparedEditTableCellSource &source) {
-	const auto selection = StructuralSelection(
-		selectionState,
-		PreparedEditSelectionKind::TableCells);
-	if (!selection) {
-		return false;
-	}
-	const auto &range = selection->tableCells;
-	if (range.empty()
-		|| source.tableRowIndex < 0
-		|| source.column < 0
-		|| source.colspan <= 0
-		|| source.rowspan <= 0) {
-		return false;
-	}
-	return (source.block == range.block)
-		&& RangesIntersect(
-			source.tableRowIndex,
-			source.tableRowIndex + source.rowspan,
-			range.rowFrom,
-			range.rowTill)
-		&& RangesIntersect(
-			source.column,
-			source.column + source.colspan,
-			range.columnFrom,
-			range.columnTill);
-}
-
 std::optional<TextSelection> TextSelectionForSegment(
 		const SelectableSegment &segment,
 		const PaintSelectionState &selectionState) {
-	return ResolveTextSelectionForSegment(
-		segment,
-		selectionState,
-		false);
+	return ResolveTextSelectionForSegment(segment, selectionState);
 }
 
 std::optional<TextSelection> TextSelectionForSegmentIndex(
@@ -1385,10 +1029,7 @@ std::optional<TextSelection> TextSelectionForSegmentIndex(
 std::optional<TextSelection> PaintTextSelectionForSegment(
 		const SelectableSegment &segment,
 		const PaintSelectionState &selectionState) {
-	return ResolveTextSelectionForSegment(
-		segment,
-		selectionState,
-		true);
+	return ResolveTextSelectionForSegment(segment, selectionState);
 }
 
 std::optional<TextSelection> PaintTextSelectionForSegmentIndex(
@@ -1443,9 +1084,6 @@ bool WholeSegmentSelected(
 		const PaintSelectionState &selectionState) {
 	if (!selectionState.segments || segment.isTextLeaf()) {
 		return false;
-	}
-	if (WholeSegmentStructurallySelected(segment, selectionState)) {
-		return true;
 	}
 	if (segment.kind == SelectableSegmentKind::Table) {
 		return TableSegmentSelected(selectionState, segment.index);
@@ -1505,24 +1143,14 @@ TextForMimeData TextForSegment(
 TextForMimeData TextForSelectedSegments(
 		const std::vector<SelectableSegment> &segments,
 		MarkdownArticleSelection selection,
-		const MarkdownArticleSelectionEndpoints *endpoints,
-		const PreparedEditSelection *structuralSelection) {
-	if (structuralSelection
-		&& !structuralSelection->empty()
-		&& (structuralSelection->kind == PreparedEditSelectionKind::TableRows
-			|| structuralSelection->kind
-				== PreparedEditSelectionKind::TableCells)) {
-		return TextForStructuralTableSelection(segments, *structuralSelection);
-	}
-	if (selection.empty()
-		&& (!structuralSelection || structuralSelection->empty())) {
+		const MarkdownArticleSelectionEndpoints *endpoints) {
+	if (selection.empty()) {
 		return TextForMimeData();
 	}
 	const auto selectionState = PaintSelectionState{
 		.segments = &segments,
 		.selection = selection,
 		.endpoints = endpoints,
-		.structuralSelection = structuralSelection,
 	};
 	auto pieces = std::vector<TextForMimeData>();
 	for (const auto &segment : segments) {

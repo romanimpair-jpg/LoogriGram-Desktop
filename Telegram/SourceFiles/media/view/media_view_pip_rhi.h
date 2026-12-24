@@ -131,7 +131,6 @@ private:
 	quint64 _cacheKey = 0;
 	int _trackFrameIndex = -1;
 	bool _chromaNV12 = false;
-	bool _usingExternalVideoTextures = false;
 
 	QRhiTexture *_yTexture = nullptr;
 	QRhiTexture *_uTexture = nullptr;

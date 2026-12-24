@@ -177,7 +177,8 @@ enum class FrameFormat {
 	ARGB32,
 	YUV420,
 	NV12,
-	NativeTexture,
+	// LoogriGram: no NativeTexture; only macOS's hardware decoder produced
+	// it (leftover sweep, 2026-12-24).
 };
 
 struct FrameChannel {

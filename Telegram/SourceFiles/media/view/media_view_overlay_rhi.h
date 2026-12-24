@@ -171,7 +171,6 @@ private:
 	QSize _lumaSize;
 	QSize _chromaSize;
 	bool _chromaNV12 = false;
-	bool _usingExternalVideoTextures = false;
 	// LoogriGram: -1, so frame 0 uploads too (upstream db28630f6e).
 	int _trackFrameIndex = -1;
 	int _streamedIndex = 0;

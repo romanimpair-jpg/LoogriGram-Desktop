@@ -484,7 +484,6 @@ void Pip::RendererRhi::releaseResources() {
 	_chromaSize = QSize();
 	_trackFrameIndex = -1;
 	_chromaNV12 = false;
-	_usingExternalVideoTextures = false;
 
 	delete _vertexBuffer;
 	_vertexBuffer = nullptr;
@@ -547,103 +546,86 @@ void Pip::RendererRhi::paintTransformedVideoFrame(
 		paintTransformedStaticContent(data.image, geometry);
 		return;
 	}
-	const auto nativeTexture =
-		(data.format == Streaming::FrameFormat::NativeTexture);
-	const auto nv12 = nativeTexture
-		|| (data.format == Streaming::FrameFormat::NV12);
+	// LoogriGram: no native texture or zero-copy frames, macOS's (leftover
+	// sweep, 2026-12-24).
+	const auto nv12 = (data.format == Streaming::FrameFormat::NV12);
 	const auto yuv = data.yuv;
-	const auto nv12changed = !nativeTexture && (_chromaNV12 != nv12);
+	const auto nv12changed = (_chromaNV12 != nv12);
 	const auto upload = (_trackFrameIndex != data.index)
 		|| !_yTexture
 		|| (nv12 ? !_uvTexture : (!_uTexture || !_vTexture));
 
 	if (upload) {
-		auto zeroCopied = false;
-		if (!zeroCopied) {
-			if (_usingExternalVideoTextures) {
-				delete _yTexture;
-				_yTexture = nullptr;
-				delete _uTexture;
-				_uTexture = nullptr;
-				delete _vTexture;
-				_vTexture = nullptr;
-				delete _uvTexture;
-				_uvTexture = nullptr;
-				_lumaSize = QSize();
-				_chromaSize = QSize();
-			}
-			if (!yuv || yuv->size.isEmpty()) {
+		if (!yuv || yuv->size.isEmpty()) {
+			return;
+		}
+		if (!_yTexture || _lumaSize != yuv->size) {
+			delete _yTexture;
+			_yTexture = _rhi->newTexture(QRhiTexture::R8, yuv->size);
+			if (!_yTexture->create()) {
+				_initialized = false;
 				return;
 			}
-			if (!_yTexture || _lumaSize != yuv->size) {
-				delete _yTexture;
-				_yTexture = _rhi->newTexture(QRhiTexture::R8, yuv->size);
-				if (!_yTexture->create()) {
+			_lumaSize = yuv->size;
+		}
+		auto yDesc = QRhiTextureSubresourceUploadDescription(
+			yuv->y.data, yuv->y.stride * yuv->size.height());
+		yDesc.setDataStride(yuv->y.stride);
+		_rub->uploadTexture(_yTexture,
+			QRhiTextureUploadDescription(
+				QRhiTextureUploadEntry(0, 0, yDesc)));
+
+		if (nv12) {
+			if (!_uvTexture || nv12changed
+				|| _chromaSize != yuv->chromaSize) {
+				delete _uvTexture;
+				_uvTexture = _rhi->newTexture(
+					QRhiTexture::RG8, yuv->chromaSize);
+				if (!_uvTexture->create()) {
 					_initialized = false;
 					return;
 				}
-				_lumaSize = yuv->size;
+				_chromaSize = yuv->chromaSize;
 			}
-			auto yDesc = QRhiTextureSubresourceUploadDescription(
-				yuv->y.data, yuv->y.stride * yuv->size.height());
-			yDesc.setDataStride(yuv->y.stride);
-			_rub->uploadTexture(_yTexture,
+			auto uvDesc = QRhiTextureSubresourceUploadDescription(
+				yuv->u.data, yuv->u.stride * yuv->chromaSize.height());
+			uvDesc.setDataStride(yuv->u.stride);
+			_rub->uploadTexture(_uvTexture,
 				QRhiTextureUploadDescription(
-					QRhiTextureUploadEntry(0, 0, yDesc)));
-
-			if (nv12) {
-				if (!_uvTexture || nv12changed
-					|| _chromaSize != yuv->chromaSize) {
-					delete _uvTexture;
-					_uvTexture = _rhi->newTexture(
-						QRhiTexture::RG8, yuv->chromaSize);
-					if (!_uvTexture->create()) {
-						_initialized = false;
-						return;
-					}
-					_chromaSize = yuv->chromaSize;
+					QRhiTextureUploadEntry(0, 0, uvDesc)));
+		} else {
+			if (!_uTexture || nv12changed
+				|| _chromaSize != yuv->chromaSize) {
+				delete _uTexture;
+				_uTexture = _rhi->newTexture(
+					QRhiTexture::R8, yuv->chromaSize);
+				if (!_uTexture->create()) {
+					_initialized = false;
+					return;
 				}
-				auto uvDesc = QRhiTextureSubresourceUploadDescription(
-					yuv->u.data, yuv->u.stride * yuv->chromaSize.height());
-				uvDesc.setDataStride(yuv->u.stride);
-				_rub->uploadTexture(_uvTexture,
-					QRhiTextureUploadDescription(
-						QRhiTextureUploadEntry(0, 0, uvDesc)));
-			} else {
-				if (!_uTexture || nv12changed
-					|| _chromaSize != yuv->chromaSize) {
-					delete _uTexture;
-					_uTexture = _rhi->newTexture(
-						QRhiTexture::R8, yuv->chromaSize);
-					if (!_uTexture->create()) {
-						_initialized = false;
-						return;
-					}
-					delete _vTexture;
-					_vTexture = _rhi->newTexture(
-						QRhiTexture::R8, yuv->chromaSize);
-					if (!_vTexture->create()) {
-						_initialized = false;
-						return;
-					}
-					_chromaSize = yuv->chromaSize;
+				delete _vTexture;
+				_vTexture = _rhi->newTexture(
+					QRhiTexture::R8, yuv->chromaSize);
+				if (!_vTexture->create()) {
+					_initialized = false;
+					return;
 				}
-				auto uDesc = QRhiTextureSubresourceUploadDescription(
-					yuv->u.data, yuv->u.stride * yuv->chromaSize.height());
-				uDesc.setDataStride(yuv->u.stride);
-				_rub->uploadTexture(_uTexture,
-					QRhiTextureUploadDescription(
-						QRhiTextureUploadEntry(0, 0, uDesc)));
-				auto vDesc = QRhiTextureSubresourceUploadDescription(
-					yuv->v.data, yuv->v.stride * yuv->chromaSize.height());
-				vDesc.setDataStride(yuv->v.stride);
-				_rub->uploadTexture(_vTexture,
-					QRhiTextureUploadDescription(
-						QRhiTextureUploadEntry(0, 0, vDesc)));
+				_chromaSize = yuv->chromaSize;
 			}
-		} // !zeroCopied
+			auto uDesc = QRhiTextureSubresourceUploadDescription(
+				yuv->u.data, yuv->u.stride * yuv->chromaSize.height());
+			uDesc.setDataStride(yuv->u.stride);
+			_rub->uploadTexture(_uTexture,
+				QRhiTextureUploadDescription(
+					QRhiTextureUploadEntry(0, 0, uDesc)));
+			auto vDesc = QRhiTextureSubresourceUploadDescription(
+				yuv->v.data, yuv->v.stride * yuv->chromaSize.height());
+			vDesc.setDataStride(yuv->v.stride);
+			_rub->uploadTexture(_vTexture,
+				QRhiTextureUploadDescription(
+					QRhiTextureUploadEntry(0, 0, vDesc)));
+		}
 		_chromaNV12 = nv12;
-		_usingExternalVideoTextures = zeroCopied;
 		_trackFrameIndex = data.index;
 	}
 

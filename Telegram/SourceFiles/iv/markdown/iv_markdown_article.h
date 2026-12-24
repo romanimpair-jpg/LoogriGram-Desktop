@@ -127,13 +127,10 @@ struct PaintSelectionState {
 	const std::vector<SelectableSegment> *segments = nullptr;
 	MarkdownArticleSelection selection;
 	const MarkdownArticleSelectionEndpoints *endpoints = nullptr;
-	const PreparedEditSelection *structuralSelection = nullptr;
+	// LoogriGram: no structuralSelection (see TableSegmentSelected()).
 
 	[[nodiscard]] bool empty() const {
 		return !segments || selection.empty();
-	}
-	[[nodiscard]] bool hasStructuralSelection() const {
-		return structuralSelection && !structuralSelection->empty();
 	}
 };
 
@@ -519,8 +516,7 @@ public:
 		const MarkdownArticleHitTestResult &result) const;
 	[[nodiscard]] TextForMimeData textForSelection(
 		MarkdownArticleSelection selection,
-		const MarkdownArticleSelectionEndpoints *endpoints,
-		const PreparedEditSelection *structuralSelection = nullptr) const;
+		const MarkdownArticleSelectionEndpoints *endpoints) const;
 	[[nodiscard]] std::vector<RichPage::Block> richPageSliceForSelection(
 		MarkdownArticleSelection selection) const;
 	[[nodiscard]] bool richPageRtl() const;

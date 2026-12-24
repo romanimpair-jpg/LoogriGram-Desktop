@@ -119,26 +119,15 @@ void CollectAnchors(
 [[nodiscard]] bool TableSegmentSelected(
 	const PaintSelectionState &selectionState,
 	int tableSegmentIndex);
-[[nodiscard]] bool StructuralBlockSelected(
-	const PaintSelectionState &selectionState,
-	const PreparedEditBlockSource &source);
-[[nodiscard]] bool StructuralListItemSelected(
-	const PaintSelectionState &selectionState,
-	const PreparedEditListItemSource &source);
-[[nodiscard]] bool StructuralTableRowSelected(
-	const PaintSelectionState &selectionState,
-	const PreparedEditTableRowSource &source);
-[[nodiscard]] bool StructuralTableCellSelected(
-	const PaintSelectionState &selectionState,
-	const PreparedEditTableCellSource &source);
+// LoogriGram: no structural (block, list item and table) selection; only
+// the article editor made one (leftover sweep, 2026-12-24).
 [[nodiscard]] TextForMimeData TextForSegment(
 	const SelectableSegment &segment,
 	TextSelection selection = AllTextSelection);
 [[nodiscard]] TextForMimeData TextForSelectedSegments(
 	const std::vector<SelectableSegment> &segments,
 	MarkdownArticleSelection selection,
-	const MarkdownArticleSelectionEndpoints *endpoints,
-	const PreparedEditSelection *structuralSelection = nullptr);
+	const MarkdownArticleSelectionEndpoints *endpoints);
 [[nodiscard]] std::vector<RichPage::Block> RichPageBlocksForSelectedSegments(
 	const RichPage &page,
 	const std::vector<SelectableSegment> &segments,

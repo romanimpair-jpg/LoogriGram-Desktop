@@ -1346,8 +1346,7 @@ bool VideoTrack::IsRasterized(not_null<const Frame*> frame) {
 	return IsDecoded(frame)
 		&& (!frame->original.isNull()
 			|| frame->format == FrameFormat::YUV420
-			|| frame->format == FrameFormat::NV12
-			|| frame->format == FrameFormat::NativeTexture);
+			|| frame->format == FrameFormat::NV12);
 }
 
 bool VideoTrack::IsStale(not_null<const Frame*> frame, crl::time trackTime) {

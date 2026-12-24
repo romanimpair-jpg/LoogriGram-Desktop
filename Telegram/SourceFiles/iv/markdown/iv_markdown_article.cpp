@@ -3976,8 +3976,7 @@ public:
 
 	[[nodiscard]] TextForMimeData textForSelection(
 		MarkdownArticleSelection selection,
-		const MarkdownArticleSelectionEndpoints *endpoints,
-		const PreparedEditSelection *structuralSelection) const;
+		const MarkdownArticleSelectionEndpoints *endpoints) const;
 
 	[[nodiscard]] std::vector<RichPage::Block> richPageSliceForSelection(
 		MarkdownArticleSelection selection) const;
@@ -5295,13 +5294,8 @@ TextForMimeData MarkdownArticle::Impl::textForContext(
 
 TextForMimeData MarkdownArticle::Impl::textForSelection(
 		MarkdownArticleSelection selection,
-		const MarkdownArticleSelectionEndpoints *endpoints,
-		const PreparedEditSelection *structuralSelection) const {
-	return TextForSelectedSegments(
-		_segments,
-		selection,
-		endpoints,
-		structuralSelection);
+		const MarkdownArticleSelectionEndpoints *endpoints) const {
+	return TextForSelectedSegments(_segments, selection, endpoints);
 }
 
 std::vector<RichPage::Block> MarkdownArticle::Impl::richPageSliceForSelection(
@@ -7226,12 +7220,8 @@ TextForMimeData MarkdownArticle::textForContext(
 
 TextForMimeData MarkdownArticle::textForSelection(
 		MarkdownArticleSelection selection,
-		const MarkdownArticleSelectionEndpoints *endpoints,
-		const PreparedEditSelection *structuralSelection) const {
-	return _impl->textForSelection(
-		selection,
-		endpoints,
-		structuralSelection);
+		const MarkdownArticleSelectionEndpoints *endpoints) const {
+	return _impl->textForSelection(selection, endpoints);
 }
 
 std::vector<RichPage::Block> MarkdownArticle::richPageSliceForSelection(

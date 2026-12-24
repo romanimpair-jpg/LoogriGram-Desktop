@@ -460,7 +460,7 @@ def report(cur, base, out):
         if not ours(path) or q is None:
             continue
         for p, cnt in plist:
-            if cnt:
+            if cnt or '%s(%s)' % (q, p) in KEEP:
                 continue
             same = [bp for bpath, bp in basefuncs.get(q, ()) if bpath == path]
             hits = [bp for bp in (same or ([] if path in base['files']

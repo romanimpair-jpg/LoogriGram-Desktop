@@ -702,7 +702,6 @@ void OverlayWidget::RendererRhi::releaseResources() {
 	_lumaSize = QSize();
 	_chromaSize = QSize();
 	_chromaNV12 = false;
-	_usingExternalVideoTextures = false;
 	_trackFrameIndex = -1;
 	_streamedIndex = 0;
 
@@ -1095,12 +1094,11 @@ void OverlayWidget::RendererRhi::paintTransformedVideoFrame(
 			data.alpha);
 		return;
 	}
-	const auto nativeTexture =
-		(data.format == Streaming::FrameFormat::NativeTexture);
-	const auto nv12 = nativeTexture
-		|| (data.format == Streaming::FrameFormat::NV12);
+	// LoogriGram: no native texture or zero-copy frames, macOS's (leftover
+	// sweep, 2026-12-24).
+	const auto nv12 = (data.format == Streaming::FrameFormat::NV12);
 	const auto yuv = data.yuv;
-	const auto nv12changed = !nativeTexture && (_chromaNV12 != nv12);
+	const auto nv12changed = (_chromaNV12 != nv12);
 
 	const auto upload = (_trackFrameIndex != data.index)
 		|| (_streamedIndex != _owner->streamedIndex())
@@ -1108,20 +1106,6 @@ void OverlayWidget::RendererRhi::paintTransformedVideoFrame(
 		|| (nv12 ? !_uvTexture : (!_uTexture || !_vTexture));
 
 	if (upload) {
-		auto zeroCopied = false;
-		if (!zeroCopied) {
-		if (_usingExternalVideoTextures) {
-			delete _yTexture;
-			_yTexture = nullptr;
-			delete _uTexture;
-			_uTexture = nullptr;
-			delete _vTexture;
-			_vTexture = nullptr;
-			delete _uvTexture;
-			_uvTexture = nullptr;
-			_lumaSize = QSize();
-			_chromaSize = QSize();
-		}
 		if (!yuv || yuv->size.isEmpty()) {
 			return;
 		}
@@ -1203,8 +1187,6 @@ void OverlayWidget::RendererRhi::paintTransformedVideoFrame(
 					QRhiTextureUploadEntry(0, 0, vDesc)));
 		}
 		_chromaNV12 = nv12;
-		} // if (!zeroCopied)
-		_usingExternalVideoTextures = zeroCopied;
 		_trackFrameIndex = data.index;
 		_streamedIndex = _owner->streamedIndex();
 	}
