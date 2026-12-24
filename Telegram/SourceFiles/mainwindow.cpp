@@ -485,7 +485,9 @@ void MainWindow::showOrHideBoxOrLayer(
 		anim::type animated) {
 	using UniqueLayer = std::unique_ptr<Ui::LayerWidget>;
 	using ObjectBox = object_ptr<Ui::BoxContent>;
-	if (auto layerWidget = std::get_if<UniqueLayer>(&layer)) {
+	if (_passcodeLock && !std::holds_alternative<v::null_t>(layer)) {
+		refuseOverPasscodeLock(std::move(layer));
+	} else if (auto layerWidget = std::get_if<UniqueLayer>(&layer)) {
 		ensureLayerCreated();
 		_layer->showLayer(std::move(*layerWidget), options, animated);
 	} else if (auto box = std::get_if<ObjectBox>(&layer)) {
@@ -502,6 +504,71 @@ void MainWindow::showOrHideBoxOrLayer(
 		}
 		Core::App().hideMediaView();
 	}
+}
+
+// LoogriGram: nothing opens over the passcode lock. Upstream lets a box that
+// a late callback shows after locking (a request finishing, a server notice)
+// draw over the lock screen, and fixes such call sites one at a time; here
+// every box and layer is refused while the lock is up, as locking already
+// closes the ones that were open (setupPasscodeLock). The lock screen's own
+// Log out confirmation is the one box let through (showBoxOverPasscodeLock);
+// the terms box, a forced logout's explanation and a server popup wait for
+// the unlock (Controller::clearPasscodeLock, Application::afterPasscodeUnlock).
+//
+// A caller may still be setting up what it just showed, through the pointer
+// show() returned, so a refused box gets a real layer stack, inside a hidden
+// widget, and is destroyed on the next pass of the event loop.
+void MainWindow::refuseOverPasscodeLock(
+		std::variant<
+			v::null_t,
+			object_ptr<Ui::BoxContent>,
+			std::unique_ptr<Ui::LayerWidget>> &&layer) {
+	if (!_refusedLayers) {
+		_refusedLayers = base::make_unique_q<Ui::RpWidget>(bodyWidget());
+		_refusedLayers->hide();
+		_refusedLayers->setGeometry(bodyWidget()->rect());
+		InvokeQueued(this, [=] {
+			if (!_refusedLayers) {
+				return;
+			}
+			const auto resetFocus = Ui::InFocusChain(_refusedLayers.get());
+			if (resetFocus) {
+				setFocus();
+			}
+			_refusedLayers = nullptr;
+			if (resetFocus) {
+				setInnerFocus();
+			}
+		});
+	}
+	const auto stack = Ui::CreateChild<Ui::LayerStackWidget>(
+		_refusedLayers.get(),
+		crl::guard(this, [=] { return controller().uiShow(); }));
+	using UniqueLayer = std::unique_ptr<Ui::LayerWidget>;
+	using ObjectBox = object_ptr<Ui::BoxContent>;
+	if (auto layerWidget = std::get_if<UniqueLayer>(&layer)) {
+		stack->showLayer(
+			std::move(*layerWidget),
+			Ui::LayerOption::KeepOther,
+			anim::type::instant);
+	} else if (auto box = std::get_if<ObjectBox>(&layer)) {
+		stack->showBox(
+			std::move(*box),
+			Ui::LayerOption::KeepOther,
+			anim::type::instant);
+	}
+	if (Ui::InFocusChain(_refusedLayers.get())) {
+		setFocus();
+		setInnerFocus();
+	}
+}
+
+void MainWindow::showBoxOverPasscodeLock(object_ptr<Ui::BoxContent> box) {
+	ensureLayerCreated();
+	_layer->showBox(
+		std::move(box),
+		Ui::LayerOption::KeepOther,
+		anim::type::normal);
 }
 
 bool MainWindow::ui_isLayerShown() const {

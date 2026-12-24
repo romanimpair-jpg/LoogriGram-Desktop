@@ -989,6 +989,18 @@ void Application::logoutWithChecks(Main::Account *account) {
 void Application::forceLogOut(
 		not_null<Main::Account*> account,
 		const TextWithEntities &explanation) {
+	if (passcodeLocked()) {
+		// LoogriGram: no box opens over the passcode lock (see
+		// MainWindow::refuseOverPasscodeLock), so the explanation - and the
+		// logout, which waits for it to be closed - come after the unlock.
+		const auto weak = base::make_weak(account);
+		afterPasscodeUnlock([=] {
+			if (const auto strong = weak.get()) {
+				forceLogOut(strong, explanation);
+			}
+		});
+		return;
+	}
 	const auto box = Ui::show(Ui::MakeConfirmBox({
 		.text = explanation,
 		.confirmText = tr::lng_passcode_logout(tr::now),
@@ -1302,6 +1314,23 @@ void Application::unlockPasscode() {
 void Application::clearPasscodeLock() {
 	cSetPasscodeBadTries(0);
 	_passcodeLock = false;
+}
+
+// LoogriGram: for what has to show a box once the passcode lock is gone (see
+// MainWindow::refuseOverPasscodeLock). The windows drop their lock screens
+// only after the value changes (unlockPasscode), so the callback waits one
+// more pass of the event loop.
+void Application::afterPasscodeUnlock(Fn<void()> callback) {
+	if (!passcodeLocked()) {
+		callback();
+		return;
+	}
+	passcodeLockChanges(
+	) | rpl::filter([](bool locked) {
+		return !locked;
+	}) | rpl::take(1) | rpl::on_next([=] {
+		crl::on_main(this, callback);
+	}, _lifetime);
 }
 
 bool Application::passcodeLocked() const {

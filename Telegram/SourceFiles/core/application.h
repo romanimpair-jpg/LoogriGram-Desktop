@@ -311,6 +311,7 @@ public:
 	void lockByPasscode();
 	void maybeLockByPasscode();
 	void unlockPasscode();
+	void afterPasscodeUnlock(Fn<void()> callback);
 	[[nodiscard]] bool passcodeLocked() const;
 	rpl::producer<bool> passcodeLockChanges() const;
 	rpl::producer<bool> passcodeLockValue() const;

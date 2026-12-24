@@ -2370,10 +2370,15 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 		} else if (IsWithdrawalNotification(d)) {
 			return;
 		} else if (d.is_popup()) {
-			const auto &windows = session().windows();
-			if (!windows.empty()) {
-				windows.front()->window().show(Ui::MakeInformBox(text));
-			}
+			// LoogriGram: no box opens over the passcode lock (see
+			// MainWindow::refuseOverPasscodeLock), so a popup, shown nowhere
+			// else, waits for the unlock.
+			Core::App().afterPasscodeUnlock(crl::guard(&session(), [=] {
+				const auto &windows = session().windows();
+				if (!windows.empty()) {
+					windows.front()->window().show(Ui::MakeInformBox(text));
+				}
+			}));
 		} else {
 			session().data().serviceNotification(
 				text,

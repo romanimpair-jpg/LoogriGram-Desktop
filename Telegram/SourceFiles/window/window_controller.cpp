@@ -262,6 +262,12 @@ void Controller::checkLockByTerms() {
 			_termsBox->closeBox();
 		}
 		return;
+	} else if (Core::App().passcodeLocked()) {
+		// LoogriGram: no box opens over the passcode lock (see
+		// MainWindow::refuseOverPasscodeLock), and a refused terms box would
+		// come straight back through its destroyed() below.
+		// clearPasscodeLock() asks again after the unlock.
+		return;
 	}
 	hideSettingsAndLayer(anim::type::instant);
 	const auto box = show(Box<TermsBox>(
@@ -386,6 +392,9 @@ void Controller::clearPasscodeLock() {
 		showAccount(&Core::App().activeAccount());
 	} else {
 		_widget.clearPasscodeLock();
+
+		// LoogriGram: the terms box waited for the unlock (checkLockByTerms).
+		checkLockByTerms();
 	}
 }
 
@@ -581,12 +590,19 @@ void Controller::showLogoutConfirmation() {
 			close();
 		}
 	};
-	show(Ui::MakeConfirmBox({
+	auto box = Ui::MakeConfirmBox({
 		.text = tr::lng_sure_logout(),
 		.confirmed = callback,
 		.confirmText = tr::lng_settings_logout(),
 		.confirmStyle = &st::attentionBoxButton,
-	}));
+	});
+	if (Core::App().passcodeLocked()) {
+		// LoogriGram: the lock screen's own Log out is the one box let over
+		// the passcode lock (see MainWindow::refuseOverPasscodeLock).
+		_widget.showBoxOverPasscodeLock(std::move(box));
+	} else {
+		show(std::move(box));
+	}
 }
 
 Window::Adaptive &Controller::adaptive() const {
