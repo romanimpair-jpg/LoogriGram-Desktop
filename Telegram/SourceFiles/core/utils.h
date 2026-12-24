@@ -114,9 +114,8 @@ inline std::array<char, 32> hashMd5Hex(const void *data, int size) {
 QString translitRusEng(const QString &rus);
 QString rusKeyboardLayoutSwitch(const QString &from);
 
-inline int rowscount(int fullCount, int countPerRow) {
-	return (fullCount + countPerRow - 1) / countPerRow;
-}
+// LoogriGram: no rowscount(), the sticker suggestions' (leftover sweep,
+// 2026-12-24).
 inline int floorclamp(int value, int step, int lowest, int highest) {
 	return std::clamp(value / step, lowest, highest);
 }

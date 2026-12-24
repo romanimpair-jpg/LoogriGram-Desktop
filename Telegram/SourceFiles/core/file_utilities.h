@@ -62,8 +62,8 @@ inline QString UrlToLocalDefault(const QUrl &url) {
 }
 
 void UnsafeOpenUrlDefault(const QString &url);
-void UnsafeOpenEmailLinkDefault(const QString &email);
-void UnsafeLaunchDefault(const QString &filepath);
+// LoogriGram: no UnsafeOpenEmailLinkDefault() or UnsafeLaunchDefault(), macOS's
+// and Linux's fallbacks (leftover sweep, 2026-12-24).
 
 } // namespace internal
 } // namespace File
@@ -105,8 +105,8 @@ void GetFolder(
 [[nodiscard]] QString AllOrImagesFilter();
 [[nodiscard]] QString ImagesOrAllFilter();
 [[nodiscard]] QString PhotoVideoFilesFilter();
-[[nodiscard]] QString PhotoVideoAudioFilesFilter();
-[[nodiscard]] QString AudioFilesFilter();
+// LoogriGram: no PhotoVideoAudioFilesFilter() or AudioFilesFilter(), the
+// article editor's (leftover sweep, 2026-12-24).
 [[nodiscard]] QString MusicFilesFilter();
 [[nodiscard]] const QString &Tmp();
 
@@ -119,16 +119,8 @@ enum class Type {
 	WriteFile,
 };
 
-void InitLastPathDefault();
-
-bool GetDefault(
-	QPointer<QWidget> parent,
-	QStringList &files,
-	QByteArray &remoteContent,
-	const QString &caption,
-	const QString &filter,
-	::FileDialog::internal::Type type,
-	QString startFile);
+// LoogriGram: no InitLastPathDefault() or GetDefault(), macOS's and Linux's
+// fallbacks (leftover sweep, 2026-12-24).
 
 } // namespace internal
 } // namespace FileDialog

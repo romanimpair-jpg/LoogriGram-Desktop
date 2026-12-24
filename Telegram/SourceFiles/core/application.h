@@ -465,11 +465,8 @@ private:
 
 	std::optional<base::Timer> _saveSettingsTimer;
 
-	struct LeaveFilter {
-		std::vector<QPointer<QWidget>> registered;
-		QPointer<QObject> filter;
-	};
-	base::flat_map<not_null<QWidget*>, LeaveFilter> _leaveFilters;
+	// LoogriGram: no LeaveFilter or _leaveFilters, the macOS leave-event
+	// workaround's (leftover sweep, 2026-12-24).
 
 	rpl::event_stream<Media::View::OpenRequest> _openInMediaViewRequests;
 

@@ -466,12 +466,8 @@ public:
 	[[nodiscard]] rpl::producer<bool> replaceEmojiChanges() const {
 		return _replaceEmoji.changes();
 	}
-	void setSystemTextReplace(bool value) {
-		_systemTextReplace = value;
-	}
-	[[nodiscard]] bool systemTextReplace() const {
-		return _systemTextReplace.current();
-	}
+	// LoogriGram: no setSystemTextReplace() or systemTextReplace(), macOS's;
+	// the value is still stored (leftover sweep, 2026-12-24).
 	[[nodiscard]] rpl::producer<bool> systemTextReplaceValue() const {
 		return _systemTextReplace.value();
 	}
@@ -761,9 +757,8 @@ public:
 	void hideRecentEmoji(RecentEmojiId id);
 	void resetRecentEmoji();
 	void setLegacyRecentEmojiPreload(QVector<QPair<QString, ushort>> data);
-	[[nodiscard]] rpl::producer<> recentEmojiUpdated() const {
-		return _recentEmojiUpdated.events();
-	}
+	// LoogriGram: no recentEmojiUpdated(), macOS's touch bar's (leftover sweep,
+	// 2026-12-24).
 
 	[[nodiscard]] const base::flat_map<QString, uint8> &emojiVariants() const {
 		return _emojiVariants;
@@ -858,12 +853,8 @@ public:
 		_hardwareAcceleratedVideo = value;
 	}
 
-	void setMacWarnBeforeQuit(bool value) {
-		_macWarnBeforeQuit = value;
-	}
-	[[nodiscard]] bool macWarnBeforeQuit() const {
-		return _macWarnBeforeQuit;
-	}
+	// LoogriGram: no setMacWarnBeforeQuit() or macWarnBeforeQuit(); the value
+	// is still stored (leftover sweep, 2026-12-24).
 	void setChatQuickAction(HistoryView::DoubleClickQuickAction value) {
 		_chatQuickAction = value;
 	}
@@ -875,8 +866,9 @@ public:
 	[[nodiscard]] bool translateButtonEnabled() const;
 	void setUsePlatformTranslation(bool value);
 	[[nodiscard]] bool usePlatformTranslation() const;
-	void setTranslateChatEnabled(bool value);
-	[[nodiscard]] bool translateChatEnabled() const;
+	// LoogriGram: no setTranslateChatEnabled() or translateChatEnabled(): only
+	// the Premium chat translation set and read it (leftover sweep,
+	// 2026-12-24).
 	[[nodiscard]] rpl::producer<bool> translateChatEnabledValue() const;
 	void setTranslateTo(LanguageId id);
 	[[nodiscard]] LanguageId translateTo() const;
@@ -904,12 +896,8 @@ public:
 	void setIgnoreBatterySavingValue(bool value) {
 		_ignoreBatterySaving = value;
 	}
-	void setMacRoundIconDigest(std::optional<uint64> value) {
-		_macRoundIconDigest = value;
-	}
-	[[nodiscard]] std::optional<uint64> macRoundIconDigest() const {
-		return _macRoundIconDigest;
-	}
+	// LoogriGram: no setMacRoundIconDigest() or macRoundIconDigest(); the value
+	// is still stored (leftover sweep, 2026-12-24).
 	[[nodiscard]] bool ttlVoiceClickTooltipHidden() const {
 		return _ttlVoiceClickTooltipHidden.current();
 	}
@@ -947,12 +935,9 @@ public:
 		_systemUnlockEnabled = enabled;
 	}
 
-	[[nodiscard]] std::optional<bool> weatherInCelsius() const {
-		return _weatherInCelsius;
-	}
-	void setWeatherInCelsius(bool value) {
-		_weatherInCelsius = value;
-	}
+	// LoogriGram: no weatherInCelsius() or setWeatherInCelsius(), the story
+	// viewer's weather area's; the value is still stored (leftover sweep,
+	// 2026-12-24).
 
 
 	[[nodiscard]] int ivZoom() const;
@@ -1131,7 +1116,6 @@ private:
 	base::flat_set<QString> _recentEmojiSkip;
 	mutable bool _recentEmojiResolved = false;
 	base::flat_map<QString, uint8> _emojiVariants;
-	rpl::event_stream<> _recentEmojiUpdated;
 	bool _tabbedSelectorSectionEnabled = false; // per-window
 	Window::Column _floatPlayerColumn = Window::Column(); // per-window
 	RectPart _floatPlayerCorner = RectPart(); // per-window

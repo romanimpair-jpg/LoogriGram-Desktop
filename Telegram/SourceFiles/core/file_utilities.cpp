@@ -293,14 +293,8 @@ void UnsafeOpenUrlDefault(const QString &url) {
 	QDesktopServices::openUrl(parsed);
 }
 
-void UnsafeOpenEmailLinkDefault(const QString &email) {
-	auto url = QUrl(u"mailto:"_q + email);
-	QDesktopServices::openUrl(url);
-}
-
-void UnsafeLaunchDefault(const QString &filepath) {
-	QDesktopServices::openUrl(QUrl::fromLocalFile(filepath));
-}
+// LoogriGram: UnsafeOpenEmailLinkDefault() and UnsafeLaunchDefault() were
+// here (see the header).
 
 } // namespace internal
 } // namespace File
@@ -441,17 +435,8 @@ QString PhotoVideoFilesFilter() {
 		+ AllFilesFilter();
 }
 
-QString PhotoVideoAudioFilesFilter() {
-	return u"Image, Video and Audio Files (*"_q
-		+ Ui::ImageExtensions().join(u" *"_q)
-		+ u" *.mp4 *.mov *.m4v *.webm"_q
-		+ u" *.mp3 *.m4a *.aac *.ogg *.flac *.opus *.oga)"_q;
-}
-
-QString AudioFilesFilter() {
-	return u"Audio Files (*.mp3 *.m4a *.aac *.ogg *.flac *.opus *.oga);;"_q
-		+ AllFilesFilter();
-}
+// LoogriGram: PhotoVideoAudioFilesFilter() and AudioFilesFilter() were
+// here (see the header).
 
 QString MusicFilesFilter() {
 	return u"Audio files (*.mp3 *.m4a *.flac *.ogg *.wav *.aac *.opus);;"_q
@@ -465,66 +450,8 @@ const QString &Tmp() {
 
 namespace internal {
 
-void InitLastPathDefault() {
-	cSetDialogLastPath(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
-}
-
-bool GetDefault(
-		QPointer<QWidget> parent,
-		QStringList &files,
-		QByteArray &remoteContent,
-		const QString &caption,
-		const QString &filter,
-		FileDialog::internal::Type type,
-		QString startFile = QString()) {
-	if (cDialogLastPath().isEmpty()) {
-		Platform::FileDialog::InitLastPath();
-	}
-
-	remoteContent = QByteArray();
-	if (startFile.isEmpty() || startFile.at(0) != '/') {
-		startFile = cDialogLastPath() + '/' + startFile;
-	}
-	QString file;
-
-	const auto resolvedParent = (parent && parent->window()->isVisible())
-		? parent->window()
-		: Core::App().getFileDialogParent();
-	Core::App().notifyFileDialogShown(true);
-	const auto guard = gsl::finally([] {
-		Core::App().notifyFileDialogShown(false);
-	});
-	if (type == Type::ReadFiles) {
-		files = QFileDialog::getOpenFileNames(resolvedParent, caption, startFile, filter);
-		QString path = files.isEmpty() ? QString() : QFileInfo(files.back()).absoluteDir().absolutePath();
-		if (!path.isEmpty() && path != cDialogLastPath()) {
-			cSetDialogLastPath(path);
-			Local::writeSettings();
-		}
-		return !files.isEmpty();
-	} else if (type == Type::ReadFolder) {
-		file = QFileDialog::getExistingDirectory(resolvedParent, caption, startFile);
-	} else if (type == Type::WriteFile) {
-		file = QFileDialog::getSaveFileName(resolvedParent, caption, startFile, filter);
-	} else {
-		file = QFileDialog::getOpenFileName(resolvedParent, caption, startFile, filter);
-	}
-
-	if (file.isEmpty()) {
-		files = QStringList();
-		return false;
-	}
-	if (type != Type::ReadFolder) {
-		// Save last used directory for all queries except directory choosing.
-		auto path = QFileInfo(file).absoluteDir().absolutePath();
-		if (!path.isEmpty() && path != cDialogLastPath()) {
-			cSetDialogLastPath(path);
-			Local::writeSettings();
-		}
-	}
-	files = QStringList(file);
-	return true;
-}
+// LoogriGram: InitLastPathDefault() and GetDefault() were here (see the
+// header).
 
 } // namespace internal
 } // namespace FileDialog

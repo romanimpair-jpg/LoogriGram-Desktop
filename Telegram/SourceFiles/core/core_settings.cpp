@@ -1582,7 +1582,7 @@ void Settings::incrementRecentEmoji(RecentEmojiId id) {
 			_recentEmoji.pop_back();
 		}
 	}
-	_recentEmojiUpdated.fire({});
+	// LoogriGram: no recent emoji update event (see the header).
 	_saveDelayed.fire({});
 }
 
@@ -1600,7 +1600,7 @@ void Settings::hideRecentEmoji(RecentEmojiId id) {
 			}
 		}
 	}
-	_recentEmojiUpdated.fire({});
+	// LoogriGram: no recent emoji update event (see the header).
 	_saveDelayed.fire({});
 }
 
@@ -1612,7 +1612,7 @@ void Settings::resetRecentEmoji() {
 	_recentEmojiPreload.clear();
 	_recentEmojiResolved = false;
 
-	_recentEmojiUpdated.fire({});
+	// LoogriGram: no recent emoji update event (see the header).
 	_saveDelayed.fire({});
 }
 
@@ -1839,13 +1839,8 @@ bool Settings::usePlatformTranslation() const {
 	return _usePlatformTranslation;
 }
 
-void Settings::setTranslateChatEnabled(bool value) {
-	_translateChatEnabled = value;
-}
-
-bool Settings::translateChatEnabled() const {
-	return _translateChatEnabled.current();
-}
+// LoogriGram: setTranslateChatEnabled() and translateChatEnabled() were
+// here (see the header).
 
 rpl::producer<bool> Settings::translateChatEnabledValue() const {
 	return _translateChatEnabled.value();
