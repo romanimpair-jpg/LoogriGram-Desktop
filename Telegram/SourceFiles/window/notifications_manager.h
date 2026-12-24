@@ -320,9 +320,9 @@ public:
 		NotificationId id,
 		ActivateOptions &&options = {});
 	void notificationReplied(NotificationId id, const TextWithTags &reply);
-	void notificationActionActivated(
-		NotificationId id,
-		const QString &actionId);
+	// LoogriGram: no notificationActionActivated(), macOS's and Linux's native
+	// notification actions', with its port of upstream c67d345ae2 (leftover
+	// sweep, 2026-12-24).
 
 	struct DisplayOptions {
 		bool hideNameAndPhoto : 1 = false;

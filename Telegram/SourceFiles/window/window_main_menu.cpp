@@ -213,9 +213,8 @@ public:
 	[[nodiscard]] int rightSkip() const {
 		return _rightSkip.current();
 	}
-	[[nodiscard]] rpl::producer<int> rightSkipValue() const {
-		return _rightSkip.value();
-	}
+	// LoogriGram: no rightSkipValue(), the emoji status' (leftover sweep,
+	// 2026-12-24).
 
 private:
 	void paintEvent(QPaintEvent *e) override;

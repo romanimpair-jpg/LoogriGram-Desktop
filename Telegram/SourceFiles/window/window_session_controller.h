@@ -660,8 +660,8 @@ public:
 		return _authedName;
 	}
 
-	void setPremiumRef(const QString &ref);
-	[[nodiscard]] QString premiumRef() const;
+	// LoogriGram: no setPremiumRef() or premiumRef(), the Premium promotion's
+	// referral source (leftover sweep, 2026-12-24).
 
 	bool showChatPreview(
 		Dialogs::RowDescriptor row,
@@ -845,7 +845,6 @@ private:
 	} _pendingOpenPhoto;
 
 
-	QString _premiumRef;
 	std::unique_ptr<HistoryView::SubsectionTabs> _savedSubsectionTabs;
 	rpl::lifetime _savedSubsectionTabsLifetime;
 

@@ -37,7 +37,8 @@ struct SeparateId;
 
 [[nodiscard]] const QImage &Logo();
 [[nodiscard]] const QImage &LogoNoMargin();
-void OverrideApplicationIcon(QImage image);
+// LoogriGram: no OverrideApplicationIcon(), macOS's and Linux's; the icon is
+// always the default one (leftover sweep, 2026-12-24).
 [[nodiscard]] QIcon CreateIcon(
 	Main::Session *session = nullptr,
 	bool returnNullIfDefault = false);
@@ -76,7 +77,8 @@ public:
 	bool hideNoQuit();
 
 	void showFromTray();
-	void quitFromTray();
+	// LoogriGram: no quitFromTray(), macOS's and Linux's tray menus' (leftover
+	// sweep, 2026-12-24).
 	void activate();
 
 	[[nodiscard]] QRect desktopRect() const;
@@ -233,7 +235,8 @@ private:
 
 };
 
-[[nodiscard]] int32 DefaultScreenNameChecksum(const QString &name);
+// LoogriGram: no DefaultScreenNameChecksum(), macOS's and Linux's (leftover
+// sweep, 2026-12-24).
 
 [[nodiscard]] Core::WindowPosition PositionWithScreen(
 	Core::WindowPosition position,

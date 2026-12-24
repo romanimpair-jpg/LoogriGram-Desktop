@@ -80,10 +80,8 @@ using Core::WindowPosition;
 	return { skipx, skipy };
 }
 
-[[nodiscard]] QImage &OverridenIcon() {
-	static auto result = QImage();
-	return result;
-}
+// LoogriGram: no OverridenIcon(); only OverrideApplicationIcon() set it (see
+// the header).
 
 base::options::toggle OptionNewWindowsSizeAsFirst({
 	.id = kOptionNewWindowsSizeAsFirst,
@@ -184,19 +182,16 @@ void ConvertIconToBlack(QImage &image) {
 	}
 }
 
-void OverrideApplicationIcon(QImage image) {
-	OverridenIcon() = std::move(image);
-}
+// LoogriGram: OverrideApplicationIcon() was here (see the header).
 
 QIcon CreateSupportIcon(Main::Session *session) {
 	const auto support = (session && session->supportMode());
 	if (!support) {
 		return QIcon();
 	}
-	auto overriden = OverridenIcon();
-	auto image = overriden.isNull()
-		? Platform::DefaultApplicationIcon()
-		: overriden;
+	// LoogriGram: never overridden (see OverrideApplicationIcon() in the
+	// header).
+	auto image = Platform::DefaultApplicationIcon();
 	ConvertIconToBlack(image);
 	return QIcon(Ui::PixmapFromImage(std::move(image)));
 }
@@ -611,9 +606,7 @@ void MainWindow::showFromTray() {
 	Core::App().tray().updateIconCounters();
 }
 
-void MainWindow::quitFromTray() {
-	Core::Quit();
-}
+// LoogriGram: quitFromTray() was here (see the header).
 
 void MainWindow::activate() {
 	bool wasHidden = !isVisible();
@@ -1149,10 +1142,7 @@ MainWindow::~MainWindow() {
 	hide();
 }
 
-int32 DefaultScreenNameChecksum(const QString &name) {
-	const auto bytes = name.toUtf8();
-	return base::crc32(bytes.constData(), bytes.size());
-}
+// LoogriGram: DefaultScreenNameChecksum() was here (see the header).
 
 WindowPosition PositionWithScreen(
 		WindowPosition position,

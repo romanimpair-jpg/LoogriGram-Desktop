@@ -172,14 +172,8 @@ private:
 
 };
 
-[[nodiscard]] bool DownloadingDocument(not_null<DocumentData*> document) {
-	for (const auto id : Core::App().downloadManager().loadingList()) {
-		if (id->object.document == document.get()) {
-			return true;
-		}
-	}
-	return false;
-}
+// LoogriGram: no DownloadingDocument(), the speed limit nag's (leftover sweep,
+// 2026-12-24).
 
 MainWindowShow::MainWindowShow(not_null<SessionController*> controller)
 : _window(base::make_weak(controller)) {
@@ -3426,13 +3420,7 @@ HistoryView::PaintContext SessionController::preparePaintContext(
 		isGifPausedAtLeastFor(GifPauseReason::Any));
 }
 
-void SessionController::setPremiumRef(const QString &ref) {
-	_premiumRef = ref;
-}
-
-QString SessionController::premiumRef() const {
-	return _premiumRef;
-}
+// LoogriGram: setPremiumRef() and premiumRef() were here (see the header).
 
 bool SessionController::showChatPreview(
 		Dialogs::RowDescriptor row,

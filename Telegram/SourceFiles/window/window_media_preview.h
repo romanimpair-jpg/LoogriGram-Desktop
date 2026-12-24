@@ -41,8 +41,8 @@ public:
 	void setCustomPadding(const QMargins &padding = QMargins());
 	void setBackgroundMargins(const QMargins &margins = QMargins());
 	void setCustomRadius(int radius);
-	void setMaxContentSize(int size);
-	void setPaintBackground(bool paint);
+	// LoogriGram: no setMaxContentSize() or setPaintBackground(), the big
+	// animated reaction and emoji previews' (leftover sweep, 2026-12-24).
 	void setCustomDuration(crl::time duration);
 	void setHideEmoji(bool hide);
 	void setContentShift(int y);
@@ -97,8 +97,6 @@ private:
 	QMargins _customPadding;
 	QMargins _backgroundMargins;
 	int _customRadius = 0;
-	int _maxContentSize = 0;
-	bool _paintBackground = true;
 	crl::time _customDuration = 0;
 	bool _hideEmoji = false;
 	int _contentShiftY = 0;

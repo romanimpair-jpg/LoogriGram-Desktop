@@ -107,7 +107,7 @@ void MediaPreviewWidget::paintEvent(QPaintEvent *e) {
 //			+ ((1. - st::stickerPreviewMin) * shown)) / 2.) * 2
 //			+ int(h % 2), 1);
 	}
-	if (_paintBackground) {
+	{ // LoogriGram: the background is always painted (see the header).
 		const auto bg = _backgroundMargins.isNull()
 			? r
 			: (rect() - _backgroundMargins);
@@ -275,16 +275,8 @@ void MediaPreviewWidget::setCustomRadius(int radius) {
 	update();
 }
 
-void MediaPreviewWidget::setMaxContentSize(int size) {
-	_maxContentSize = size;
-	_cachedSize = QSize();
-	update();
-}
-
-void MediaPreviewWidget::setPaintBackground(bool paint) {
-	_paintBackground = paint;
-	update();
-}
+// LoogriGram: setMaxContentSize() and setPaintBackground() were here (see
+// the header).
 
 void MediaPreviewWidget::setCustomDuration(crl::time duration) {
 	_customDuration = duration;
@@ -334,9 +326,7 @@ QSize MediaPreviewWidget::currentDimensions() const {
 				result = QSize(gif->width(), gif->height());
 			}
 		}
-		const auto max = _maxContentSize
-			? _maxContentSize
-			: st::maxStickerSize;
+		const auto max = st::maxStickerSize; // LoogriGram: see the header.
 		if (_document->sticker()) {
 			box = QSize(max, max);
 		} else {
