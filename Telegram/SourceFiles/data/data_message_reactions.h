@@ -162,8 +162,8 @@ private:
 	void resolveReactionImages();
 	void downloadTaskFinished();
 
-	[[nodiscard]] DocumentData *randomLoadedFrom(
-		std::vector<not_null<DocumentData*>> list) const;
+	// LoogriGram: no randomLoadedFrom(), chooseGenericAnimation()'s, the
+	// reaction burst's (leftover sweep, 2026-12-24).
 
 	void repaintCollected();
 	void pollCollected();

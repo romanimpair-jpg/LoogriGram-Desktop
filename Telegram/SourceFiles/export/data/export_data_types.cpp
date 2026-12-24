@@ -2144,16 +2144,8 @@ Chat EmptyChat(ChatId chatId) {
 	return ParseChat(MTP_chatEmpty(MTP_long(chatId.bare)));
 }
 
-Peer EmptyPeer(PeerId peerId) {
-	if (peerIsUser(peerId)) {
-		return Peer{ EmptyUser(peerToUser(peerId)) };
-	} else if (peerIsChat(peerId)) {
-		return Peer{ EmptyChat(peerToChat(peerId)) };
-	} else if (peerIsChannel(peerId)) {
-		return Peer{ EmptyChat(peerToChat(peerId)) };
-	}
-	Unexpected("PeerId in EmptyPeer.");
-}
+// LoogriGram: no EmptyPeer(), the exported contacts' (leftover sweep,
+// 2026-12-24).
 
 File &Media::file() {
 	return v::match(content, [](Photo &data) -> File& {

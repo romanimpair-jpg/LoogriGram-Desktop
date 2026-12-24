@@ -22,7 +22,8 @@ namespace Ui {
 namespace {
 
 constexpr auto kSelectAnimationDuration = crl::time(150);
-constexpr auto kProfileColorIndexCount = uint8(8);
+// LoogriGram: no kProfileColorIndexCount, ColorSelector's (leftover sweep,
+// 2026-12-24).
 
 } // namespace
 

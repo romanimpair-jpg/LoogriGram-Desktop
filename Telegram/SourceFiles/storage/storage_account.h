@@ -167,7 +167,8 @@ public:
 	[[nodiscard]] bool isPeerTrustedOpenGame(PeerId peerId);
 	// LoogriGram: no markPeerTrustedPayment(), the payments flow's (leftover
 	// sweep, 2026-12-24).
-	[[nodiscard]] bool isPeerTrustedPayment(PeerId peerId);
+	// LoogriGram: no isPeerTrustedPayment(), the payments flow's; the stored
+	// flag is kept (leftover sweep, 2026-12-24).
 	void markPeerTrustedOpenWebView(PeerId peerId);
 	[[nodiscard]] bool isPeerTrustedOpenWebView(PeerId peerId);
 

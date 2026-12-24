@@ -52,7 +52,6 @@ bool ApplyBotVerifierSettings(
 	const auto &data = settings->data();
 	const auto parsed = BotVerifierSettings{
 		.iconId = DocumentId(data.vicon().v),
-		.company = qs(data.vcompany()),
 		.customDescription = qs(data.vcustom_description().value_or_empty()),
 		.canModifyDescription = data.is_can_modify_custom_description(),
 	};

@@ -524,15 +524,8 @@ void AccumulateBlockMetrics(
 	}
 }
 
-[[nodiscard]] RichMessageMetrics ComputeRichMessageMetrics(
-		const RichPage &page,
-		const RichMessageLimits &limits) {
-	auto result = RichMessageMetrics();
-	result.tableColumnMeasurementLimit = TableColumnMeasurementLimit(
-		limits.maxTableCols);
-	AccumulateBlockMetrics(&result, page.blocks, 1);
-	return result;
-}
+// LoogriGram: no ComputeRichMessageMetrics(), the article editor's (leftover
+// sweep, 2026-12-24).
 
 [[nodiscard]] QString DateText(TimeId date) {
 	return langDateTimeFull(base::unixtime::parse(date));

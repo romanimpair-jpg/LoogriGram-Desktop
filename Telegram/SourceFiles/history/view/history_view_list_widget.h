@@ -187,7 +187,8 @@ public:
 		QWidget *wheelEventsTarget,
 		Fn<void(QRect)> update) = 0;
 	virtual void listVisibleAreaUpdated() = 0;
-	virtual std::shared_ptr<Ui::Show> listUiShow() = 0;
+	// LoogriGram: no listUiShow(); only the protected content toast asked for
+	// it (leftover sweep, 2026-12-24).
 	virtual void listShowPollResults(
 		not_null<PollData*> poll,
 		FullMsgId context) = 0;
@@ -229,7 +230,6 @@ public:
 		QWidget *wheelEventsTarget,
 		Fn<void(QRect)> update) override;
 	void listVisibleAreaUpdated() override;
-	std::shared_ptr<Ui::Show> listUiShow() override;
 	void listShowPollResults(
 		not_null<PollData*> poll,
 		FullMsgId context) override;
@@ -649,7 +649,8 @@ private:
 	void updateAroundPositionFromNearest(int nearestIndex);
 	void refreshRows(const Data::MessagesSlice &old);
 	ScrollTopState countScrollState() const;
-	void rememberScrollAnchor();
+	// LoogriGram: no rememberScrollAnchor(), the sponsored message injection's
+	// (leftover sweep, 2026-12-24).
 	void saveScrollState();
 	void restoreScrollState();
 
@@ -690,7 +691,8 @@ private:
 	void resizeItem(not_null<Element*> view);
 	void refreshItem(not_null<const Element*> view);
 	void viewHeightAdjusted(not_null<Element*> view);
-	void showItemHighlight(not_null<HistoryItem*> item);
+	// LoogriGram: no showItemHighlight(), the message summaries' highlight
+	// requests' (leftover sweep, 2026-12-24).
 	void itemRemoved(not_null<const HistoryItem*> item);
 	QPoint mapPointToItem(QPoint point, const Element *view) const;
 

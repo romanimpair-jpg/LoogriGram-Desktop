@@ -651,18 +651,8 @@ void FillNativeSharedPanelMenu(
 	return image;
 }
 
-[[nodiscard]] QImage RasterizeVerifiedBadge() {
-	const auto size = st::infoVerifiedStar.size() + QSize(0, st::lineWidth);
-	const auto ratio = style::DevicePixelRatio();
-	auto image = QImage(size * ratio, QImage::Format_ARGB32_Premultiplied);
-	image.setDevicePixelRatio(ratio);
-	image.fill(Qt::transparent);
-	auto painter = Painter(&image);
-	const auto width = size.width();
-	st::infoVerifiedStar.paint(painter, st::lineWidth, 0, width);
-	st::infoPeerBadge.verifiedCheck.paint(painter, st::lineWidth, 0, width);
-	return image;
-}
+// LoogriGram: no RasterizeVerifiedBadge(), SerializeVerifiedBadgeAsset()'s
+// (leftover sweep, 2026-12-24).
 
 [[nodiscard]] QString PngDataUrl(const QImage &image) {
 	auto bytes = QByteArray();

@@ -161,7 +161,7 @@ private:
 			QWidget *wheelEventsTarget,
 			Fn<void(QRect)> update) override;
 	void listVisibleAreaUpdated() override;
-	std::shared_ptr<Ui::Show> listUiShow() override;
+	// LoogriGram: no listUiShow() (history_view_list_widget.h).
 	void listShowPollResults(
 		not_null<PollData*> poll,
 		FullMsgId context) override;
@@ -758,10 +758,6 @@ ListWidget::Inner::listMakeReactionsManager(
 }
 
 void ListWidget::Inner::listVisibleAreaUpdated() {
-}
-
-std::shared_ptr<Ui::Show> ListWidget::Inner::listUiShow() {
-	return _controller->parentController()->uiShow();
 }
 
 void ListWidget::Inner::listShowPollResults(

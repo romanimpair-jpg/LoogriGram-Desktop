@@ -102,25 +102,8 @@ constexpr auto kProlongTimeout = 60 * crl::time(1000);
 constexpr auto kRefreshBotsTimeout = 60 * 60 * crl::time(1000);
 constexpr auto kPopularAppBotsLimit = 100;
 
-[[nodiscard]] QImage PaintButtonEmojiFrame(
-		Ui::Text::CustomEmoji &emoji,
-		const QColor &textColor,
-		int size) {
-	const auto ratio = style::DevicePixelRatio();
-	auto image = QImage(
-		QSize(size, size) * ratio,
-		QImage::Format_ARGB32_Premultiplied);
-	image.setDevicePixelRatio(ratio);
-	image.fill(Qt::transparent);
-	auto painter = Painter(&image);
-	emoji.paint(painter, Ui::Text::CustomEmoji::Context{
-		.textColor = textColor,
-		.size = QSize(size, size),
-		.now = crl::now(),
-		.position = QPoint(0, 0),
-	});
-	return image;
-}
+// LoogriGram: no PaintButtonEmojiFrame(), botResolveButtonEmoji()'s (leftover
+// sweep, 2026-12-24).
 
 [[nodiscard]] DocumentData *ResolveIcon(
 		not_null<Main::Session*> session,

@@ -20,11 +20,7 @@ struct NativeIvPreparedLeafFormulaRange {
 	const Iv::RichPage &page,
 	std::vector<PreparedBlock> *result,
 	NativeIvPrepareState *state);
-[[nodiscard]] NativeInstantViewLeafUpdateResult UpdatePreparedNativeIvLeaf(
-	std::vector<PreparedBlock> *blocks,
-	const Iv::RichPage &page,
-	const PreparedEditLeafSource &source,
-	NativeIvPrepareState *state,
-	NativeIvPreparedLeafFormulaRange *formulaRange);
+// LoogriGram: no UpdatePreparedNativeIvLeaf(), the article editor's (leftover
+// sweep, 2026-12-24).
 
 } // namespace Iv::Markdown

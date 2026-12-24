@@ -29,7 +29,8 @@ struct BusinessDetails;
 
 struct BotVerifierSettings {
 	DocumentId iconId = 0;
-	QString company;
+	// LoogriGram: no company, only the bot verifier box showed it (leftover
+	// sweep, 2026-12-24).
 	QString customDescription;
 	bool canModifyDescription = false;
 
@@ -91,7 +92,8 @@ struct BotInfo {
 	bool cantJoinGroups : 1 = false;
 	bool supportsAttachMenu : 1 = false;
 	bool canEditInformation : 1 = false;
-	bool supportsBusiness : 1 = false;
+	// LoogriGram: no supportsBusiness, Telegram Business' (leftover sweep,
+	// 2026-12-24).
 	bool hasMainApp : 1 = false;
 	bool userCreatesTopics : 1 = false;
 	bool setBotPhotoHidden : 1 = false;

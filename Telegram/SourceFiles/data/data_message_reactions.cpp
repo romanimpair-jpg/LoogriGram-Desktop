@@ -350,23 +350,7 @@ void Reactions::setFavorite(const ReactionId &id) {
 
 // LoogriGram: chooseGenericAnimation() was here (see the header).
 
-DocumentData *Reactions::randomLoadedFrom(
-		std::vector<not_null<DocumentData*>> list) const {
-	if (list.empty()) {
-		return nullptr;
-	}
-	ranges::shuffle(list);
-	const auto first = list.front();
-	const auto view = first->createMediaView();
-	view->checkStickerLarge();
-	if (view->loaded()) {
-		return first;
-	}
-	const auto k = ranges::find_if(list, [&](not_null<DocumentData*> value) {
-		return value->createMediaView()->loaded();
-	});
-	return (k != end(list)) ? (*k) : first;
-}
+// LoogriGram: randomLoadedFrom() was here (see the header).
 
 void Reactions::applyFavorite(const ReactionId &id) {
 	if (_favoriteId != id) {

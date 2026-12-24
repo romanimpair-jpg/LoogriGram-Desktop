@@ -624,7 +624,6 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 					info->inlinePlaceholder = QString();
 				}
 				info->supportsAttachMenu = data.is_bot_attach_menu();
-				info->supportsBusiness = data.is_bot_business();
 				const auto canEditInformation = data.is_bot_can_edit();
 				if (info->canEditInformation != canEditInformation) {
 					info->canEditInformation = canEditInformation;

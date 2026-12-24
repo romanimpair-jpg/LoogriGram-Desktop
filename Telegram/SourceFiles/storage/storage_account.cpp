@@ -3292,12 +3292,7 @@ bool Account::isPeerTrustedOpenGame(PeerId peerId) {
 
 // LoogriGram: markPeerTrustedPayment() was here (see the header).
 
-bool Account::isPeerTrustedPayment(PeerId peerId) {
-	readTrustedPeers();
-	const auto i = _trustedPeers.find(peerId);
-	return (i != end(_trustedPeers))
-		&& ((i->second & PeerTrustFlag::Payment) != 0);
-}
+// LoogriGram: isPeerTrustedPayment() was here (see the header).
 
 void Account::markPeerTrustedOpenWebView(PeerId peerId) {
 	if (isPeerTrustedOpenWebView(peerId)) {

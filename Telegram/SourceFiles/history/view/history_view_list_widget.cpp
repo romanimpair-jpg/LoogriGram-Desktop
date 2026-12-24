@@ -147,10 +147,6 @@ void WindowListDelegate::listVisibleAreaUpdated() {
 	_window->floatPlayerAreaUpdated();
 }
 
-std::shared_ptr<Ui::Show> WindowListDelegate::listUiShow() {
-	return _window->uiShow();
-}
-
 void WindowListDelegate::listShowPollResults(
 		not_null<PollData*> poll,
 		FullMsgId context) {
@@ -872,13 +868,7 @@ void ListWidget::refreshRows(const Data::MessagesSlice &old) {
 	_delegate->listContentRefreshed();
 }
 
-void ListWidget::rememberScrollAnchor() {
-	if (!_scrollTopState.item && !_items.empty()) {
-		const auto top = findItemByY(_visibleTop);
-		_scrollTopState.item = top->data()->position();
-		_scrollTopState.shift = _visibleTop - itemTop(top);
-	}
-}
+// LoogriGram: rememberScrollAnchor() was here (see the header).
 
 // LoogriGram: appendToEnd(), insertAfter() and lookupInjectAfter() were
 // here (see the header).
@@ -5340,24 +5330,7 @@ void ListWidget::refreshItem(not_null<const Element*> view) {
 	}
 }
 
-void ListWidget::showItemHighlight(not_null<HistoryItem*> item) {
-	const auto history = _delegate->listTranslateHistory();
-	if (history && item->history() != history) {
-		return;
-	} else if (!history && !viewForItem(item)) {
-		return;
-	}
-	const auto position = item->position();
-	auto params = Window::SectionShow{
-		Window::SectionShow::Way::Forward
-	};
-	params.animated = anim::type::normal;
-	if (!showAtPositionNow(position, params, nullptr)) {
-		showAroundPosition(position, [=, this] {
-			return showAtPositionNow(position, params, nullptr);
-		});
-	}
-}
+// LoogriGram: showItemHighlight() was here (see the header).
 
 void ListWidget::aboutViewReplaced(const Element *was) {
 	if (was) {
