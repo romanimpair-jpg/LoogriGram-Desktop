@@ -22,7 +22,7 @@ Work has moved to Android; see `loogrigram-android/LOOGRIGRAM.md`.
 | Diff against `dev` | 2,150 files, +7,913 / −279,303 lines |
 | Behavioural diff | 481 `LoogriGram:` comments; `grep -rn "LoogriGram:"` lists them |
 | Platforms | Windows x64 only; macOS and Linux code deleted |
-| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters). Upstream's RHI renderer recovery (`db28630f6e`) and the Thanos effect's two fixes (`f0aa39cb1c`, `34a86ed1a5`) ported 2026-12-23, not yet built |
+| Qt | **Qt 6.12.1 since 2026-12-16, attempt 1 - passed the white-flash test on the user's PC, released as `g515799d` (2026-12-17)** - the official client's since 7.3.2; Qt 5.15.19 before, while the official client shipped it (see "Qt 5, not Qt 6" - this matters). Upstream's RHI renderer recovery (`db28630f6e`) and the Thanos effect's two fixes (`f0aa39cb1c`, `34a86ed1a5`) ported 2026-12-23, released in `g8a24b57` (2026-12-24) |
 | Updates | Ours, from this repository's releases |
 
 Open items are in "Open and known" below. None of them block anything.
@@ -66,9 +66,9 @@ build 50014400295 (dry run) green on its first compile of our Qt 6 code,
 and **no white flash** in the user's test (2026-12-17). The test and the
 fallback ladder are in "Qt 5, not Qt 6". Upstream's RHI renderer recovery
 (`db28630f6e`), owed since the pass, followed on 2026-12-23 (`45c4efff2b`,
-not yet built - the user takes the next full build as its test, so long
+released in `g8a24b57` - the user takes that build as its test, so long
 as nothing obviously breaks in photos and videos); what it left out is in
-"Qt 5, not Qt 6". The same day, also unbuilt: the two Thanos fixes the
+"Qt 5, not Qt 6". The same day: the two Thanos fixes the
 port showed were missing (`23a6710c50`), the group call viewport's
 dead borrowed and VideoStream modes, deleted (`63016cad0e`), three
 leftovers of the same host after them: the video stream registry and
@@ -80,7 +80,8 @@ compose controls' stream support (`4fb98f029c`, lib_ui `25dbe89d`), the
 `CustomEmojiTextBadge` (`5d044fb8ba`, lib_ui `63f691b6`) and a stale
 style include (`39e58b3155`), and after it the story viewer's like
 button beside the field (`5c2e4c5a9b`, 2026-12-24) - see "Removed":
-Stories.
+Stories. All of it, with the leftover sweep, released as **`g8a24b57`**
+(full build 51560104303, green on its first try, 2026-12-24).
 
 **Reopened 2026-10-03 for parity work.** The user made desktop-Android parity
 two-way (see "Settled rules"). Done since: **free suggested posts restored**,
@@ -409,6 +410,11 @@ the page that is left, every "Update" button runs our own update check ("Our own
 a Mini App's share-to-story and QR scan say LoogriGram's own words. Released as **`g20ba232`**
 (full build 51287821232, green on its first try, 2026-12-23).
 
+**Then, 2026-12-23/24** (`45c4efff2b`..`8a24b57fdd`): upstream's RHI renderer recovery and the
+Thanos effect's two fixes (see "Qt 5, not Qt 6"), the last of the live video stream and the story
+viewer's like button (see "Removed": Stories), and the leftover sweep (see "Removed"). Released as
+**`g8a24b57`** (full build 51560104303, green on its first try, 2026-12-24).
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -482,7 +488,7 @@ stubs for its new functions, so lib_webview links on Windows only now);
 nothing to take.
 
 `lib_ui` `11a8ee43` -> `90ac6d99` (2026-12-23, pinned in `94980cb7df`,
-not yet built), a second commit of ours and a deletion rather than a
+released in `g8a24b57`), a second commit of ours and a deletion rather than a
 pick: `Rhi::Renderer` loses `renderOffscreen()` and `renderOnscreen()`,
 which upstream `6d1596e6` added for a host owning the on-screen pass
 and which only the live video stream's borrowed group call viewport
@@ -490,7 +496,7 @@ used (see "Removed": Stories). Upstream still has them, so a later pick
 that touches `ui/rhi/rhi_renderer.h` may need them left out by hand.
 
 `lib_ui` `90ac6d99` -> `25dbe89d` -> `63f691b6` (2026-12-23, pinned in
-`4fb98f029c` and `5d044fb8ba`, not yet built), two more deletions of
+`4fb98f029c` and `5d044fb8ba`, released in `g8a24b57`), two more deletions of
 ours, the last of the live video stream in the library:
 `25dbe89d` drops `InputField::setMode` (upstream `0cd69520`), which
 only the compose controls called, to switch their field to
@@ -506,7 +512,7 @@ or that part of `ui/widgets/widgets.style` may need them left out by
 hand.
 
 `lib_ui` `63f691b6` -> `f2d829f5` -> `db60f79c` (2026-12-24, pinned in
-`8006d49e47` and `a9e32b2ca5`, not yet built), two more deletions of
+`8006d49e47` and `a9e32b2ca5`, released in `g8a24b57`), two more deletions of
 ours from the leftover sweep (see "Removed"): about forty APIs only
 removed features called, and the HTML block and table import only the
 article editor reached. Upstream keeps them, so a pick touching
@@ -1732,7 +1738,7 @@ can reach Windows' per-process limit - upstream ships the same, harmless)
 and one `QObject::connect(QWindow, Unknown): invalid nullptr parameter` at
 startup (Qt warnings reach log.txt only since `461159a703`, so whether it
 is new is unknown). Owed after the pass and **ported 2026-12-23** in
-`45c4efff2b`, not yet built: upstream `db28630f6e` (RHI renderers recover
+`45c4efff2b`, released in `g8a24b57`: upstream `db28630f6e` (RHI renderers recover
 after resource creation fails - each buffer, texture, sampler, binding set
 and pipeline is checked, a failure leaves the renderer uninitialized, and
 the next frame initializes it again). The viewer's 11 rejecting hunks went
@@ -1751,7 +1757,7 @@ as `85ca8c7f` and `ea45b82a` (pinned in `d20a8fdb06`), so the pin stayed
 `11a8ee43` (it moved later that day, to `90ac6d99` and then `63f691b6` -
 "Our library forks").
 Found on the way and **ported the same day** in `23a6710c50`,
-not yet built: the Thanos delete effect, RHI-only and so live only since
+released in `g8a24b57`: the Thanos delete effect, RHI-only and so live only since
 Qt 6, lacked upstream `f0aa39cb1c` (a failed effect turns itself off for
 the session and stops the deleted messages' collapse animation) and the
 Thanos half of `34a86ed1a5` (R32F state textures, for D3D11 GPUs that
