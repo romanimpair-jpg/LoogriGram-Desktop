@@ -40,7 +40,7 @@ One switch in the main menu, next to Night Mode.
 
 ### Changed defaults
 
-- **Your location is used only when you ask for it.** The app asks Windows where you are only right after you click something that needs it: the map's locate button, a bot's location button, or a Mini App that asks. Windows 10 has no prompt of its own for this, so LoogriGram does the asking: clicking the map's locate button is your answer, and a bot, a Mini App or a web page inside one gets a question every time. The location is read once and nothing remembers it.
+- **Your location is used only when you ask for it.** The app asks Windows where you are only right after you click something that needs it: the map's locate button, a bot's location button, an inline bot that wants it for its results, or a Mini App that asks. Windows 10 has no prompt of its own for this, so LoogriGram does the asking: clicking the map's locate button is your answer, and a bot, a Mini App or a web page inside one gets a question every time - an inline bot at the start of every search with it, the answer lasting only for that search. The location is read once and nothing remembers it.
 - **The window is drawn on the GPU**, through Direct3D 11 and Qt 6, as in Telegram's own app since 7.3.2. Experimental settings has "Use Qt RHI renderer" to switch back to drawing on the CPU. Text is drawn by Windows' DirectWrite, so it looks slightly different from earlier builds, and deleting messages plays a short "disintegrate" animation, as on Android.
 - Media auto-download: photos and GIFs only.
 - Muted chats don't count toward the unread badge (folder counters still include them).
@@ -53,7 +53,11 @@ One switch in the main menu, next to Night Mode.
 - Holding the mouse button on a sticker in a chat shows it enlarged, as holding one in the sticker panel does, until you let go. Clicking it still opens its pack, and right-clicking still opens the message menu.
 - Pinned messages show as a small pill at the top right of a chat (a pin and how many messages are pinned) instead of a bar with the message text across the top. Clicking it jumps to each pinned message in turn, newest first. Right-clicking it can hide it until something new is pinned, or open the list of all pinned messages. The chat's own menu (⋮) has "Pinned messages" too, so the list stays reachable after the pill is hidden.
 - Requests to join show outside the chat. A group or channel where you can approve them gets a green badge in the chat list, a person with a plus, while anyone is waiting (grey if the chat is muted), and each new request brings a notification ("Alice requested to join", or how many are waiting), even from a muted chat. Clicking it opens the chat, whose bar at the top lists the requests. Telegram shows them only in that bar, so you see them only when you happen to open the chat.
-- **A map to pick a place on**, drawn from OpenStreetMap: the attach menu's Location item sends any place, and a poll answer can carry one. Move the map under the pin, or search for places around it. A search runs only when you start one, through Telegram's venue bot, which then sees the area you searched; the app never looks up places around you by itself, and it shows a point's coordinates rather than sending it anywhere to be named. Map tiles come straight from openstreetmap.org, not through your proxy.
+- **A map to pick a place on**, drawn from OpenStreetMap: the attach menu's Location item sends any place, and a poll answer can carry one, replaced from its preview. Move the map under the pin, or search for places around it. A search runs only when you start one, through Telegram's venue bot, which then sees the area you searched; the app never looks up places around you by itself, and it shows a point's coordinates rather than sending it anywhere to be named. Map tiles come straight from openstreetmap.org, not through your proxy.
+
+### Fixed
+
+- Pressing Enter or Space on a focused button acts once. With the pointer also over the button, it acted twice.
 
 ### Kept on purpose
 
@@ -80,8 +84,9 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - Video and audio are decoded by FFmpeg 8.1.4, the version the Android app uses, with 51 security fixes that no FFmpeg release has yet, the same set as the Android app's. One more audio format plays: xHE-AAC. IAMF, a newer immersive-audio format in MP4 files, is left out, as before.
 - Web pages in Mini Apps, Instant View and embeds can't download files on their own; a Mini App's own download button, which asks first, still works. Camera and microphone are asked in LoogriGram's own box every time and never remembered, like location; anything else a page asks for (notifications, sensors, file access and the like) is refused. Answers that earlier versions saved are forgotten.
 - A Mini App's alert, confirmation or prompt closes when the app locks with your passcode, instead of staying usable above the lock.
+- Nothing opens above the passcode lock. A window or notice that arrives while the app is locked, such as the result of something you started before locking, is closed at once, as locking closes those already open. The terms of service, the explanation of a forced logout and Telegram's own popups wait until you unlock; the lock screen's own Log out still asks first.
 - The placeholder windows shown while separate chat windows reopen at startup are titled "LoogriGram" while the app is locked, and with a passcode set, chat names aren't saved for them at all. Those of an account that logs out close.
-- In a group, a reply meant privately for a bot (to its private message, or with one of its private commands) is never posted to the whole group if the bot's message disappears first: it isn't sent, or Send is refused.
+- In a group, a reply meant privately for a bot (to its private message, or with one of its private commands) is never posted to the whole group if the bot's message disappears first: it isn't sent, or Send is refused. That includes an album still uploading.
 - A bot start link (`t.me/somebot?start=…`) clicked anywhere but the bot's own chat opens the chat with its Start button instead of starting the bot for you.
 - A trimmed video's cover, the picture others see before playing, is always a frame you kept.
 - A link to a look-alike address under a non-Latin ending (`.рф` and the like) asks before opening and shows the address encoded, as Latin ones already did.
