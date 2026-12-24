@@ -1113,16 +1113,37 @@ Kept on purpose (`sweep_keep.txt`): RHI uniform-block fields (shaders read
 them by layout), lifetimes and the field's `ChatStyle` (holders), what the
 generated `tr::` phrases call (`Lang::details::Producer::Combine`), the
 complete `colorIndex*` set, lib_ui's untouched macOS code, and names whose
-base "use" was another class's. Not done, for a successor: the scanner's
-50 unused parameters (signature and caller changes; overrides and platform
-interfaces among them), its never-set and style-include lists (name
-collisions, each needs its struct), `InputField::ContextMenuRequest::
-customizePopupMenu` with the setups it feeds, lib_ui folds of values now
-constant (SeparatePanel's anchor geometry and transient parent,
-ElasticScroll's bottom-content request, InputField's instant-view editor
-tags), the never-produced `FrameFormat::NativeTexture` branches, and the
-empty leave-subscription stubs (still called from eight places and
-lib_ui's integration).
+base "use" was another class's.
+
+Second pass (2026-12-24, the rest of the first pass's findings, with the
+other pinned libraries fetched): `d7d8b0227d` (58 style headers included
+for nothing, each checked against the using-closure of what stays),
+`c1d0d64ff6` and `a79d66ecd3` (parameters only removed features read,
+every caller changed; the empty leave subscriptions, Store autostart
+query and help section went whole), `7d1eb08724` (fields nothing sets,
+folded to their defaults per struct: the frozen-account style override,
+the article editor's field and link options, gift media's descriptor
+options, drifting particles' Premium options and more; with them the
+rich-message metrics helpers), `1be23690c4` (`FrameFormat::NativeTexture`
+and the RHI zero-copy leftovers, the article viewer's structural
+selection), lib_ui `2bfad2bf` (leave subscriptions, `customizePopupMenu`,
+the instant-view editor tags and HTML rich formatting, never-set toast,
+scroll, box, label and image fields). `sweep_keep.txt` now takes
+parameters as `Qualified::function(parameter)`; overload, override and
+template false positives and fields written through methods,
+references or positional initialisation are listed there. Kept:
+SeparatePanel's anchor geometry and transient parent (lib_webview's
+Linux popups set them). Not done, for a successor: the article editor's
+API left on `Iv::Markdown::MarkdownArticle`. Its public methods forward
+to `Impl` under the same names, so the scanner's name counts see them as
+used; 39 have no user outside `iv_markdown_article.{h,cpp}`
+(`editHitTest`, `editDropTarget`, `editBlockDropTarget`,
+`editStructuralDropTarget`, `editControlHitTest`,
+`buttonRowButtonHitTest`, `addTaskMarkerRipple`, the editable and
+text-leaf override setters and lookups, `updatePreparedLeaf` and more),
+and the `PreparedEdit*` selection model only they reach is why the
+scanner still lists `PreparedEditTableCellRange`'s fields and
+`tableCells` as never set.
 
 ### Paid messages
 
