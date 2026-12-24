@@ -22,12 +22,6 @@ std::optional<QColor> MaybeColorFromSerialized(quint32 serialized) {
 		: std::make_optional(ColorFromSerialized(serialized));
 }
 
-QColor Color32FromSerialized(quint32 serialized) {
-	return QColor(
-		int(serialized & 0xFFU),
-		int((serialized >> 8) & 0xFFU),
-		int((serialized >> 16) & 0xFFU),
-		int((serialized >> 24) & 0xFFU));
-}
+// LoogriGram: Color32FromSerialized() was here (see the header).
 
 } // namespace Ui

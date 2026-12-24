@@ -280,10 +280,8 @@ struct ColorIndicesCompressed {
 	std::shared_ptr<std::array<ColorIndexData, kColorIndexCount>> colors;
 };
 
-[[nodiscard]] int ColorPatternIndex(
-	const ColorIndicesCompressed &indices,
-	uint8 colorIndex,
-	bool dark);
+// LoogriGram: no ColorPatternIndex(), the story viewer's and boosts' (leftover
+// sweep, 2026-12-24).
 
 struct ColorIndexValues {
 	std::array<QColor, kColorPatternsCount> outlines;

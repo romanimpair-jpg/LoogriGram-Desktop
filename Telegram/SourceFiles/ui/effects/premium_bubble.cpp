@@ -68,9 +68,7 @@ Bubble::Bubble(
 	}
 }
 
-crl::time Bubble::SlideNoDeflectionDuration() {
-	return kSlideDuration * kStepBeforeDeflection;
-}
+// LoogriGram: SlideNoDeflectionDuration() was here (see the header).
 
 std::optional<int> Bubble::counter() const {
 	return _counter;

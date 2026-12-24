@@ -22,9 +22,8 @@ public:
 	[[nodiscard]] float64 value(float64 from, float64 till) {
 		return from + value() * (till - from);
 	}
-	[[nodiscard]] bool chance(int one) {
-		return !index(one);
-	}
+	// LoogriGram: no chance(), the gift crafting animation's (leftover sweep,
+	// 2026-12-24).
 
 private:
 	[[nodiscard]] uint32 next() {

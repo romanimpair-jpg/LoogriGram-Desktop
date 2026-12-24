@@ -18,8 +18,7 @@ namespace Ui::NewBadge {
 	rpl::producer<QString> text);
 
 void AddToRight(not_null<Ui::RpWidget*> parent);
-void AddAfterLabel(
-	not_null<Ui::RpWidget*> parent,
-	not_null<Ui::RpWidget*> label);
+// LoogriGram: no AddAfterLabel(), the Premium, Business and affiliate settings
+// rows' (leftover sweep, 2026-12-24).
 
 } // namespace Ui::NewBadge

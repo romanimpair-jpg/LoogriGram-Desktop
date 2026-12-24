@@ -12,6 +12,7 @@ namespace Ui {
 [[nodiscard]] QColor ColorFromSerialized(quint32 serialized);
 [[nodiscard]] std::optional<QColor> MaybeColorFromSerialized(
 	quint32 serialized);
-[[nodiscard]] QColor Color32FromSerialized(quint32 serialized);
+// LoogriGram: no Color32FromSerialized(), the story data layer's (leftover
+// sweep, 2026-12-24).
 
 } // namespace Ui

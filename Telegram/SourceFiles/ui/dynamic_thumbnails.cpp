@@ -1005,9 +1005,7 @@ std::shared_ptr<DynamicImage> MakeRepliesThumbnail() {
 	return std::make_shared<RepliesUserpic>();
 }
 
-std::shared_ptr<DynamicImage> MakeHiddenAuthorThumbnail() {
-	return std::make_shared<HiddenAuthorUserpic>();
-}
+// LoogriGram: MakeHiddenAuthorThumbnail() was here (see the header).
 
 std::shared_ptr<DynamicImage> MakeIconThumbnail(const style::icon &icon) {
 	return std::make_shared<IconThumbnail>(icon);

@@ -1682,16 +1682,12 @@ PRIVATE
     ui/chat/choose_theme_controller.h
     ui/controls/compose_text_helpers.cpp
     ui/controls/compose_text_helpers.h
-    ui/controls/custom_emoji_toast_icon.cpp
-    ui/controls/custom_emoji_toast_icon.h
     ui/controls/emoji_button_factory.cpp
     ui/controls/emoji_button_factory.h
     ui/controls/location_picker.cpp
     ui/controls/location_picker.h
     ui/controls/silent_toggle.cpp
     ui/controls/silent_toggle.h
-    ui/controls/table_rows.cpp
-    ui/controls/table_rows.h
     ui/controls/userpic_button.cpp
     ui/controls/userpic_button.h
     ui/controls/warning_tooltip.cpp

@@ -50,7 +50,8 @@ public:
 		const style::icon *icon,
 		bool hasTail);
 
-	[[nodiscard]] static crl::time SlideNoDeflectionDuration();
+	// LoogriGram: no SlideNoDeflectionDuration(), the Premium graphics'
+	// (leftover sweep, 2026-12-24).
 
 	[[nodiscard]] std::optional<int> counter() const;
 	[[nodiscard]] int height() const;

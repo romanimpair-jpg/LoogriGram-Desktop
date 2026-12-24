@@ -43,10 +43,8 @@ struct ConfirmBoxArgs {
 
 void ConfirmBox(not_null<GenericBox*> box, ConfirmBoxArgs &&args);
 
-inline void InformBox(not_null<GenericBox*> box, ConfirmBoxArgs &&args) {
-	args.inform = true;
-	ConfirmBox(box, std::move(args));
-}
+// LoogriGram: no InformBox(), the boost box's; MakeInformBox() stays (leftover
+// sweep, 2026-12-24).
 
 [[nodiscard]] object_ptr<GenericBox> MakeConfirmBox(ConfirmBoxArgs &&args);
 

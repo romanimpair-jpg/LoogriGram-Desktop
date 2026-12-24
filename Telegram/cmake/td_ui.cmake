@@ -368,8 +368,6 @@ PRIVATE
     ui/chat/attach/attach_bot_downloads.h
     ui/chat/attach/attach_bot_webview.cpp
     ui/chat/attach/attach_bot_webview.h
-    ui/layers/standalone_layer_stack.cpp
-    ui/layers/standalone_layer_stack.h
     ui/chat/attach/attach_controls.cpp
     ui/chat/attach/attach_controls.h
     ui/chat/attach/attach_extensions.cpp
@@ -530,8 +528,6 @@ PRIVATE
     ui/widgets/continuous_sliders.h
     ui/widgets/discrete_sliders.cpp
     ui/widgets/discrete_sliders.h
-    ui/widgets/gradient_round_button.cpp
-    ui/widgets/gradient_round_button.h
     ui/widgets/horizontal_fit_container.cpp
     ui/widgets/horizontal_fit_container.h
     ui/widgets/level_meter.cpp
@@ -548,9 +544,6 @@ PRIVATE
     ui/widgets/sent_code_field.h
     ui/widgets/participants_check_view.cpp
     ui/widgets/participants_check_view.h
-    ui/widgets/slider_natural_width.h
-    ui/widgets/sliding_tabs.cpp
-    ui/widgets/sliding_tabs.h
     ui/widgets/vertical_drum_picker.cpp
     ui/widgets/vertical_drum_picker.h
 

@@ -34,7 +34,8 @@ struct PatternPoint {
 	QPoint offset = QPoint());
 
 [[nodiscard]] const std::vector<PatternPoint> &PatternBgPoints();
-[[nodiscard]] const std::vector<PatternPoint> &PatternBgPointsSmall();
+// LoogriGram: no PatternBgPointsSmall(), the gift and boost previews' (leftover
+// sweep, 2026-12-24).
 
 void PaintBgPoints(
 	QPainter &p,

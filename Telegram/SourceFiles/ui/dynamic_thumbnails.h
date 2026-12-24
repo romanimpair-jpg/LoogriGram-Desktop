@@ -30,7 +30,8 @@ class DynamicImage;
 	bool forceRound = false);
 [[nodiscard]] std::shared_ptr<DynamicImage> MakeSavedMessagesThumbnail();
 [[nodiscard]] std::shared_ptr<DynamicImage> MakeRepliesThumbnail();
-[[nodiscard]] std::shared_ptr<DynamicImage> MakeHiddenAuthorThumbnail();
+// LoogriGram: no MakeHiddenAuthorThumbnail(), the paid reactions' and gifts'
+// (leftover sweep, 2026-12-24).
 [[nodiscard]] std::shared_ptr<DynamicImage> MakeIconThumbnail(
 	const style::icon &icon);
 [[nodiscard]] std::shared_ptr<DynamicImage> MakeEmojiThumbnail(

@@ -14,8 +14,8 @@ enum class UnreadBadgeSize {
 	MainMenu,
 	HistoryToDown,
 	StickersPanel,
-	// LoogriGram: StickersBox was the Trending tab's unread counter.
-	TouchBar,
+	// LoogriGram: StickersBox was the Trending tab's unread counter, and
+	// TouchBar the macOS touch bar's (leftover sweep, 2026-12-24).
 	ReactionInDialogs,
 	PollInDialogs,
 

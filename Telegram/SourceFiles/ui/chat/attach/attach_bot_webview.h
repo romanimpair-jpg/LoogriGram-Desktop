@@ -181,7 +181,8 @@ public:
 
 	void updateThemeParams(const Webview::ThemeParams &params);
 
-	void hideForPayment();
+	// LoogriGram: no hideForPayment(), the payment form's (leftover sweep,
+	// 2026-12-24).
 	void invoiceClosed(const QString &slug, const QString &status);
 
 	[[nodiscard]] rpl::lifetime &lifetime();
@@ -304,7 +305,6 @@ private:
 	bool _layerShown : 1 = false;
 	bool _webviewProgress : 1 = false;
 	bool _themeUpdateScheduled : 1 = false;
-	bool _hiddenForPayment : 1 = false;
 	bool _closeWithConfirmationScheduled : 1 = false;
 	bool _allowClipboardRead : 1 = false;
 	bool _sameOrigin : 1 = false;

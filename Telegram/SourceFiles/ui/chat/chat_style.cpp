@@ -162,20 +162,7 @@ int BackgroundEmojiData::CacheIndex(
 	return (base * 2) + (selected ? 1 : 0);
 };
 
-int ColorPatternIndex(
-		const ColorIndicesCompressed &indices,
-		uint8 colorIndex,
-		bool dark) {
-	Expects(colorIndex >= 0 && colorIndex < kColorIndexCount);
-
-	if (!indices.colors
-		|| colorIndex < kSimpleColorIndexCount) {
-		return 0;
-	}
-	auto &data = (*indices.colors)[colorIndex];
-	const auto &colors = dark ? data.dark : data.light;
-	return colors[2] ? 2 : colors[1] ? 1 : 0;
-}
+// LoogriGram: ColorPatternIndex() was here (see the header).
 
 ChatStyle::ColoredPalette::ColoredPalette() = default;
 ChatStyle::ColoredPalette::ColoredPalette(const ColoredPalette &other)

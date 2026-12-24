@@ -40,8 +40,9 @@ public:
 	[[nodiscard]] uint8 index() const;
 
 	void setSelected(bool selected);
-	void setCutoutPadding(int padding);
-	void setForceCircle(bool force);
+	// LoogriGram: no setCutoutPadding() or setForceCircle(), and no
+	// ColorSelector below: only the level-locked appearance options used them
+	// (leftover sweep, 2026-12-24).
 	void setSelectionCutout(bool cutout);
 
 private:
@@ -54,41 +55,7 @@ private:
 	bool _selected = false;
 	bool _simple = false;
 	Fn<Data::ColorProfileSet(uint8)> _profileProvider;
-	int _cutoutPadding = 0;
-	bool _forceCircle = false;
 	bool _selectionCutout = false;
-
-};
-
-class ColorSelector final : public RpWidget {
-public:
-	ColorSelector(
-		not_null<QWidget*> parent,
-		std::shared_ptr<ChatStyle> style,
-		rpl::producer<std::vector<uint8>> indices,
-		rpl::producer<uint8> index,
-		Fn<void(uint8)> callback);
-	ColorSelector(
-		not_null<QWidget*> parent,
-		const std::vector<uint8> &indices,
-		uint8 index,
-		Fn<void(uint8)> callback,
-		Fn<Data::ColorProfileSet(uint8)> profileProvider);
-
-	void updateSelection(uint8 newIndex);
-
-private:
-	void fillFrom(std::vector<uint8> indices);
-	void setupSelectionTracking();
-
-	int resizeGetHeight(int newWidth) override;
-
-	std::shared_ptr<ChatStyle> _style;
-	std::vector<std::unique_ptr<ColorSample>> _samples;
-	Fn<void(uint8)> _callback;
-	rpl::variable<uint8> _index;
-	Fn<Data::ColorProfileSet(uint8)> _profileProvider;
-	bool _isProfileMode = false;
 
 };
 

@@ -12,7 +12,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/ripple_animation.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/layers/box_content.h"
-#include "ui/layers/standalone_layer_stack.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/round_rect.h"
 #include "ui/style/style_core_palette.h"
@@ -263,11 +262,8 @@ void LogNativeMessageRejected(
 	};
 }
 
-[[nodiscard]] QJsonObject ThemeChangedPayload(
-		const Webview::ThemeParams &params) {
-	const auto parsed = QJsonDocument::fromJson(params.json);
-	return { { u"theme_params"_q, parsed.object() } };
-}
+// LoogriGram: no ThemeChangedPayload(), macOS's and Linux's native panel's
+// (leftover sweep, 2026-12-24).
 
 enum class SharedPanelMenuAction {
 	None,
@@ -695,13 +691,8 @@ void FillNativeSharedPanelMenu(
 	return SerializeRasterAsset(RasterizeStyleIcon(icon), icon.size());
 }
 
-[[nodiscard]] QJsonObject SerializeVerifiedBadgeAsset() {
-	const auto size = st::infoVerifiedStar.size() + QSize(0, st::lineWidth);
-	return SerializeRasterAsset(
-		RasterizeVerifiedBadge(),
-		size,
-		tr::lng_sr_verified_badge(tr::now));
-}
+// LoogriGram: no SerializeVerifiedBadgeAsset() or SerializeSharedPanelMenu(),
+// macOS's and Linux's native panel's (leftover sweep, 2026-12-24).
 
 void CollectSharedPanelMenuIcons(
 		const std::vector<SharedPanelMenuItem> &items,
@@ -744,15 +735,6 @@ void CollectSharedPanelMenuIcons(
 			children.push_back(SerializeSharedPanelMenuItem(child));
 		}
 		result.insert(u"children"_q, children);
-	}
-	return result;
-}
-
-[[nodiscard]] QJsonArray SerializeSharedPanelMenu(
-		const std::vector<SharedPanelMenuItem> &items) {
-	auto result = QJsonArray();
-	for (const auto &item : items) {
-		result.push_back(SerializeSharedPanelMenuItem(item));
 	}
 	return result;
 }
@@ -1117,10 +1099,10 @@ Panel::Panel(Args &&args)
 		}
 	}, _widget->lifetime());
 
+	// LoogriGram: never hidden for a payment (see hideForPayment() in the
+	// header), so every close event closes.
 	_widget->closeEvents(
-	) | rpl::filter([=] {
-		return !_hiddenForPayment;
-	}) | rpl::on_next([=] {
+	) | rpl::on_next([=] {
 		requestClose();
 	}, _widget->lifetime());
 
@@ -2926,16 +2908,11 @@ void Panel::invoiceClosed(const QString &slug, const QString &status) {
 		{ u"slug"_q, slug },
 		{ u"status"_q, status },
 	});
-	if (_hiddenForPayment) {
-		_hiddenForPayment = false;
-		_widget->showAndActivate();
-	}
+	// LoogriGram: nothing to show again, the panel never hides for a
+	// payment (see the header).
 }
 
-void Panel::hideForPayment() {
-	_hiddenForPayment = true;
-	_widget->hideGetDuration();
-}
+// LoogriGram: hideForPayment() was here (see the header).
 
 void Panel::postEvent(const QString &event) {
 	postEvent(event, {});

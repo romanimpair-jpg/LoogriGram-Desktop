@@ -50,18 +50,6 @@ void AddToRight(not_null<Ui::RpWidget*> parent) {
 	}, badge->lifetime());
 }
 
-void AddAfterLabel(
-		not_null<Ui::RpWidget*> parent,
-		not_null<Ui::RpWidget*> label) {
-	const auto badge = CreateNewBadge(
-		parent,
-		tr::lng_premium_summary_new_badge());
-
-	label->geometryValue(
-	) | rpl::on_next([=](QRect geometry) {
-		badge->move(st::settingsPremiumNewBadgePosition
-			+ QPoint(label->x() + label->width(), label->y()));
-	}, badge->lifetime());
-}
+// LoogriGram: AddAfterLabel() was here (see the header).
 
 } // namespace Ui::NewBadge

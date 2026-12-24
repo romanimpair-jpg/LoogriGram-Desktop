@@ -141,7 +141,8 @@ void ColorSample::paintEvent(QPaintEvent *e) {
 	}
 
 	const auto colors = _style->coloredValues(false, _index);
-	if (!_forceCircle && !_simple && !colors.outlines[1].alpha()) {
+	// LoogriGram: never forced to a circle, never cut out (see the header).
+	if (!_simple && !colors.outlines[1].alpha()) {
 		const auto radius = height() / 2;
 		p.setPen(Qt::NoPen);
 		p.setBrush(colors.bg);
@@ -166,54 +167,12 @@ void ColorSample::paintEvent(QPaintEvent *e) {
 		p.translate(size / 2., size / 2.);
 		p.setPen(Qt::NoPen);
 
-		auto combinedClip = QPainterPath();
-		if (_cutoutPadding > 0) {
-			combinedClip.addRect(QRectF(-half, -half, size, size));
-			auto cutout = QPainterPath();
-			const auto cutoutRadius = half;
-			const auto cutoutX = -half - _cutoutPadding;
-			const auto cutoutY = 0.0;
-			if (colors.outlines[1].alpha()) {
-				const auto angle = M_PI / (180. / 45.);
-				const auto rotatedX = cutoutX * std::cos(angle)
-					- cutoutY * std::sin(angle);
-				const auto rotatedY = cutoutX * std::sin(angle)
-					+ cutoutY * std::cos(angle);
-				cutout.addEllipse(
-					QPointF(rotatedX, rotatedY),
-					cutoutRadius,
-					cutoutRadius);
-			} else {
-				cutout.addEllipse(
-					QPointF(cutoutX, cutoutY),
-					cutoutRadius,
-					cutoutRadius);
-			}
-			combinedClip = combinedClip.subtracted(cutout);
-		}
-
 		if (colors.outlines[1].alpha()) {
 			p.rotate(-45.);
-			if (_cutoutPadding > 0) {
-				auto rectPath = QPainterPath();
-				rectPath.addRect(QRectF(-size, 0, 3 * size, size));
-				auto clipRect = combinedClip.intersected(rectPath);
-				p.setClipPath(clipRect);
-			} else {
-				p.setClipRect(-size, 0, 3 * size, size);
-			}
+			p.setClipRect(-size, 0, 3 * size, size);
 			p.setBrush(colors.outlines[1]);
 			p.drawEllipse(full);
-			if (_cutoutPadding > 0) {
-				auto rectPath = QPainterPath();
-				rectPath.addRect(QRectF(-size, -size, 3 * size, size));
-				auto clipRect = combinedClip.intersected(rectPath);
-				p.setClipPath(clipRect);
-			} else {
-				p.setClipRect(-size, -size, 3 * size, size);
-			}
-		} else if (_cutoutPadding > 0) {
-			p.setClipPath(combinedClip);
+			p.setClipRect(-size, -size, 3 * size, size);
 		}
 		p.setBrush(colors.outlines[0]);
 		p.drawEllipse(full);
@@ -258,21 +217,8 @@ uint8 ColorSample::index() const {
 	return _index;
 }
 
-void ColorSample::setCutoutPadding(int padding) {
-	if (_cutoutPadding == padding) {
-		return;
-	}
-	_cutoutPadding = padding;
-	update();
-}
-
-void ColorSample::setForceCircle(bool force) {
-	if (_forceCircle == force) {
-		return;
-	}
-	_forceCircle = force;
-	update();
-}
+// LoogriGram: setCutoutPadding() and setForceCircle() were here (see
+// the header).
 
 void ColorSample::setSelectionCutout(bool cutout) {
 	if (_selectionCutout == cutout) {
@@ -283,144 +229,6 @@ void ColorSample::setSelectionCutout(bool cutout) {
 	update();
 }
 
-ColorSelector::ColorSelector(
-	not_null<QWidget*> parent,
-	std::shared_ptr<ChatStyle> style,
-	rpl::producer<std::vector<uint8>> indices,
-	rpl::producer<uint8> index,
-	Fn<void(uint8)> callback)
-: RpWidget(parent)
-, _style(style)
-, _callback(std::move(callback))
-, _index(std::move(index))
-, _isProfileMode(false) {
-	std::move(
-		indices
-	) | rpl::on_next([=](std::vector<uint8> indices) {
-		fillFrom(std::move(indices));
-	}, lifetime());
-	setupSelectionTracking();
-}
-
-ColorSelector::ColorSelector(
-	not_null<QWidget*> parent,
-	const std::vector<uint8> &indices,
-	uint8 index,
-	Fn<void(uint8)> callback,
-	Fn<Data::ColorProfileSet(uint8)> profileProvider)
-: RpWidget(parent)
-, _callback(std::move(callback))
-, _index(index)
-, _profileProvider(std::move(profileProvider))
-, _isProfileMode(true) {
-	fillFrom(indices);
-}
-
-void ColorSelector::updateSelection(uint8 newIndex) {
-	if (_index.current() == newIndex) {
-		return;
-	}
-	for (const auto &sample : _samples) {
-		if (sample->index() == _index.current()) {
-			sample->setSelected(false);
-			break;
-		}
-	}
-	for (const auto &sample : _samples) {
-		if (sample->index() == newIndex) {
-			sample->setSelected(true);
-			break;
-		}
-	}
-	_index = newIndex;
-}
-
-void ColorSelector::fillFrom(std::vector<uint8> indices) {
-	auto samples = std::vector<std::unique_ptr<ColorSample>>();
-	const auto initial = _index.current();
-	const auto add = [&](uint8 index) {
-		auto i = ranges::find(_samples, index, &ColorSample::index);
-		if (i != end(_samples)) {
-			samples.push_back(std::move(*i));
-			_samples.erase(i);
-		} else {
-			if (_isProfileMode) {
-				samples.push_back(std::make_unique<ColorSample>(
-					this,
-					_profileProvider,
-					index,
-					index == initial));
-			} else {
-				samples.push_back(std::make_unique<ColorSample>(
-					this,
-					_style,
-					index,
-					index == initial));
-			}
-			samples.back()->show();
-			samples.back()->setClickedCallback([=] {
-				if (_isProfileMode) {
-					updateSelection(index);
-				}
-				_callback(index);
-			});
-		}
-	};
-	for (const auto index : indices) {
-		add(index);
-	}
-	if (!_isProfileMode
-			&& initial != 0xFF
-			&& !ranges::contains(indices, initial)) {
-		add(initial);
-	}
-	_samples = std::move(samples);
-	if (width() > 0) {
-		resizeToWidth(width());
-	}
-}
-
-void ColorSelector::setupSelectionTracking() {
-	if (_isProfileMode) {
-		return;
-	}
-	_index.value(
-	) | rpl::combine_previous(
-	) | rpl::on_next([=](uint8 was, uint8 now) {
-		const auto i = ranges::find(_samples, was, &ColorSample::index);
-		if (i != end(_samples)) {
-			i->get()->setSelected(false);
-		}
-		const auto j = ranges::find(_samples, now, &ColorSample::index);
-		if (j != end(_samples)) {
-			j->get()->setSelected(true);
-		}
-	}, lifetime());
-}
-
-int ColorSelector::resizeGetHeight(int newWidth) {
-	if (newWidth <= 0) {
-		return 0;
-	}
-	const auto count = int(_samples.size());
-	const auto columns = _isProfileMode
-		? kProfileColorIndexCount
-		: kSimpleColorIndexCount;
-	const auto skip = st::settingsColorRadioSkip;
-	const auto size = (newWidth - skip * (columns - 1)) / float64(columns);
-	const auto isize = int(base::SafeRound(size));
-	auto top = 0;
-	auto left = 0.;
-	for (auto i = 0; i != count; ++i) {
-		_samples[i]->resize(isize, isize);
-		_samples[i]->move(int(base::SafeRound(left)), top);
-		left += size + skip;
-		if (!((i + 1) % columns)) {
-			top += isize + skip;
-			left = 0.;
-		}
-	}
-	return (top - skip) + ((count % columns) ? (isize + skip) : 0);
-}
+// LoogriGram: ColorSelector was here (see the header).
 
 } // namespace Ui
