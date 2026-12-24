@@ -1,0 +1,31 @@
+# Names the sweep verified and keeps on purpose; sweep_desktop.py lists them
+# under "kept" instead of as candidates. One per line: name  # reason
+panelsParent  # ComposeControlsDescriptor: upstream never set it either
+_sentName  # EditNameBox: write-only at base too (the read was AddContactBox's own)
+SetAnnotationHex  # CrashReports: unused at base too (parser miscount)
+apiLifetime  # an rpl::lifetime holder: assigning it keeps the subscription
+requestLifetime  # GlobalTTLState: unused at base too
+_fieldChatStyle  # HistoryWidget: owns the ChatStyle the field draws with
+thumbnailHeight  # Location's Live: write-only at base too
+_premiumIcon  # Reactions::Strip: unused at base too
+Combine  # Lang::details::Producer: the generated tr:: phrases call it
+systemTextReplaceChanges  # Core::Settings: unused at base too
+g_opacity  # RHI uniform block field: the shader reads it by layout
+texelOffset  # RHI uniform block field: the shader reads it by layout
+transparentSize  # RHI uniform block field: the shader reads it by layout
+o_opacity  # RHI uniform block field: the shader reads it by layout
+styleKey  # CachedTextLeafSourceSignature: read by its defaulted operator==
+issued  # update_verify: write-only at base too
+separable  # test_ink: write-only at base too
+Share  # InviteLinkAction::Type::Share (two local enums): unused at base too
+joining  # calls_group_common: unused at base too
+Fast  # localstorage WriteMapWhen::Fast: unused at base too
+examined  # test probe: unused at base too
+TabIndexToType  # Info::Media: unused at base too (only its own Unexpected string)
+colorIndexOrange  # color_indices.style: a complete [[maybe_unused]] set of eight indices
+colorIndexGreen  # color_indices.style: a complete [[maybe_unused]] set of eight indices
+colorIndexSea  # color_indices.style: a complete [[maybe_unused]] set of eight indices
+GetSizeTouchbar  # lib_ui: inside the library's untouched #ifdef Q_OS_MAC code
+valueAt  # lib_ui TableLayout: nothing called it upstream either
+_undoAvailable  # MaskedInputField: unused at base too (InputField had its own)
+_redoAvailable  # MaskedInputField: unused at base too (InputField had its own)

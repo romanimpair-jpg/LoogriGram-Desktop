@@ -505,6 +505,16 @@ Upstream still has both, so a pick touching
 or that part of `ui/widgets/widgets.style` may need them left out by
 hand.
 
+`lib_ui` `63f691b6` -> `f2d829f5` -> `db60f79c` (2026-12-24, pinned in
+`8006d49e47` and `a9e32b2ca5`, not yet built), two more deletions of
+ours from the leftover sweep (see "Removed"): about forty APIs only
+removed features called, and the HTML block and table import only the
+article editor reached. Upstream keeps them, so a pick touching
+`ui/text/text_html_tags.*`, `ui/widgets/fields/input_field.*`,
+`ui/widgets/elastic_scroll.*`, `ui/widgets/separate_panel.*`,
+`ui/widgets/buttons.*`, `ui/emoji_config.*` or `ui/rp_widget.h` may need
+them left out by hand.
+
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
 last - the only way to fix the Qt 5.15 CVEs we can reach
@@ -822,13 +832,13 @@ All deleted, not gated. Roughly in the order they were done.
   the `chat/input_like` icons. **Nothing serving the story like is
   left.** What stays is live: `hasSendableContent()` (the record and
   bot command buttons read it), lib_ui's `IconButton::setIconOverride()`
-  and the Premium-required notice. Dead too, the viewer's reply area's,
-  and not taken: the compose controls' `focusedValue()`,
+  and the Premium-required notice. The viewer's reply area's last
+  leftovers - the compose controls' `focusedValue()`,
   `tabbedPanelShownValue()`, `recordingActiveValue()`,
-  `fieldMenuShownValue()` and `isRecordingPressed()`, which nothing
-  outside them calls, and the descriptor's `panelsParent`,
-  `panelsLevel`, `voiceCustomCancelText` and `voiceLockFromBottom`,
-  which no caller sets.
+  `fieldMenuShownValue()`, `isRecordingPressed()` and the descriptor's
+  `panelsLevel`, `voiceCustomCancelText` and `voiceLockFromBottom` -
+  went in the leftover sweep (`9a85fc6138`, below). `panelsParent`
+  stays: upstream never set it either.
 - **Suggestion popups**: the emoji suggestion controller, the emoji panel's
   `:shortcode:` tooltip and the sticker half of field autocomplete (a lone
   emoji offered stickers even with the setting forced off), with their three
@@ -1045,6 +1055,46 @@ Left: story links (`/s/`, `/a/`, `?story=`, `?album=`) open the peer;
 `data/storage/clear-cache` still has its button; `internal:common_groups/`
 lost its only generator with the new-user card but still opens a list that
 exists, and server text links can carry it.
+
+**The leftover sweep** (2026-12-24, the user's request: find it all
+once). Criterion: a declaration nothing in our tree uses, but upstream's
+code at our base (app `80158983db`, lib_ui `74bc7775c`) did; what upstream
+never used is its own and stays. The scanner is
+`loogrigram-tools/sweep_desktop.py` (lexer `sweep_cppscan.py`, lookups
+`sweep_query.py`, names kept on purpose in `sweep_keep.txt` with the
+reason); it also lists write-only and never-set fields, unused
+parameters, unreachable styles and struct fields, unnamed icons, dead
+modules and style headers included for nothing, all heuristic, each
+verified by reading. The other pinned libraries count as users of lib_ui
+(fetch them into its work directory, see its docstring). Passes until
+nothing unused was left: `9a85fc6138` (compose controls), `bf7be78c7c`
+(api, boxes, calls, chat helpers), `76e38e4e49` (core), `2cbf485fae`
+(data; the stars rating, kept nowhere visible, to its end), `ce2e388ef8`
+(dialogs, export, history), `fc843ccdfd` (info, iv, media and the rest),
+`f4ef2b8839` (ui), `4f6a782954` (window), `92ebb5de36`, `9af8da3250`
+(styles), `e0c51b2ba8`, `b34da0653f`, and lib_ui `f2d829f5` and
+`db60f79c` (pinned in `8006d49e47` and `a9e32b2ca5`; the article editor's
+HTML import, about 1,500 lines, among them). 24 files went (the
+`api_filter_updates`, `peer_list_widgets`, `iv_markdown_article_scroll_forwarder`,
+`menu_dock`, Windows Store `windows_autostart_task`, `custom_emoji_toast_icon`,
+`table_rows`, `standalone_layer_stack`, `gradient_round_button`,
+`slider_natural_width`, `sliding_tabs` and `data_peer_common` modules,
+`icons/menu/earn`). `notificationActionActivated()` went with its port of
+upstream `c67d345ae2`: only macOS's and Linux's notifications called it.
+Kept on purpose (`sweep_keep.txt`): RHI uniform-block fields (shaders read
+them by layout), lifetimes and the field's `ChatStyle` (holders), what the
+generated `tr::` phrases call (`Lang::details::Producer::Combine`), the
+complete `colorIndex*` set, lib_ui's untouched macOS code, and names whose
+base "use" was another class's. Not done, for a successor: the scanner's
+50 unused parameters (signature and caller changes; overrides and platform
+interfaces among them), its never-set and style-include lists (name
+collisions, each needs its struct), `InputField::ContextMenuRequest::
+customizePopupMenu` with the setups it feeds, lib_ui folds of values now
+constant (SeparatePanel's anchor geometry and transient parent,
+ElasticScroll's bottom-content request, InputField's instant-view editor
+tags), the never-produced `FrameFormat::NativeTexture` branches, and the
+empty leave-subscription stubs (still called from eight places and
+lib_ui's integration).
 
 ### Paid messages
 
@@ -1947,6 +1997,7 @@ whole tree for anything deleted since `<base>`; run it before a build.
 | `drop_styles.py <file.style> <names...>` | removes named definitions, brace-checked |
 | `unused_icons.py` | icon files nothing names. `tray_monochrome.svg` and `poll/*.tgs` are known false positives |
 | `removal_defs.py` | brace-aware helpers for scripted C++ removals |
+| `sweep_desktop.py` | the leftover sweep's scanner: declarations nothing uses that the base used (see "Removed"); `sweep_query.py <names>` shows each one's occurrences and base users |
 
 ---
 
