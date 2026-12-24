@@ -23,6 +23,7 @@ struct SendOptions;
 } // namespace Api
 
 namespace Ui {
+class BoxContent;
 class ScrollArea;
 class IconButton;
 class LinkButton;
@@ -123,6 +124,7 @@ private:
 	void recountContentMaxHeight();
 	bool refreshInlineRows(int *added = nullptr);
 	void inlineResultsDone(const MTPmessages_BotResults &result);
+	void askInlineGeo();
 
 	const not_null<Window::SessionController*> _controller;
 	MTP::Sender _api;
@@ -154,6 +156,19 @@ private:
 	PeerData *_inlineQueryPeer = nullptr;
 	QString _inlineQuery, _inlineNextQuery, _inlineNextOffset;
 	mtpRequestId _inlineRequestId = 0;
+
+	// LoogriGram: a bot_inline_geo bot's location, asked for at the start of
+	// every search with it and kept only while that search lasts.
+	enum class InlineGeo : uchar {
+		Unasked,
+		Asking,
+		Shared,
+		Refused,
+	};
+	InlineGeo _inlineGeo = InlineGeo::Unasked;
+	QPointF _inlineGeoPoint;
+	int _inlineGeoSearch = 0;
+	base::weak_qptr<Ui::BoxContent> _inlineGeoBox;
 
 	rpl::event_stream<bool> _requesting;
 

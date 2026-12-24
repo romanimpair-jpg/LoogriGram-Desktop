@@ -7,12 +7,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "inline_bots/inline_results_widget.h"
 
+#include "core/current_geo_location.h"
+#include "core/loogrigram_lang.h"
 #include "data/data_user.h"
 #include "data/data_session.h"
 #include "inline_bots/inline_bot_result.h"
 #include "inline_bots/inline_results_inner.h"
 #include "main/main_session.h"
 #include "window/window_session_controller.h"
+#include "lang/lang_keys.h"
+#include "ui/boxes/confirm_box.h"
+#include "ui/text/text_utilities.h"
 #include "ui/widgets/shadow.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/image/image_prepare.h"
@@ -362,6 +367,15 @@ void Widget::inlineBotChanged() {
 	_inlineQuery = _inlineNextQuery = _inlineNextOffset = QString();
 	_inlineBot = nullptr;
 	_inlineCache.clear();
+
+	// LoogriGram: the location shared for a search ends with it.
+	++_inlineGeoSearch;
+	_inlineGeo = InlineGeo::Unasked;
+	_inlineGeoPoint = QPointF();
+	if (const auto box = base::take(_inlineGeoBox).get()) {
+		box->closeBox();
+	}
+
 	_inner->inlineBotChanged();
 	_inner->hideInlineRowsPanel();
 
@@ -455,6 +469,14 @@ void Widget::queryInlineBot(UserData *bot, PeerData *peer, QString query) {
 
 void Widget::onInlineRequest() {
 	if (_inlineRequestId || !_inlineBot || !_inlineQueryPeer) return;
+	if (_inlineBot->isBotInlineGeo()) {
+		if (_inlineGeo == InlineGeo::Unasked) {
+			askInlineGeo();
+			return;
+		} else if (_inlineGeo == InlineGeo::Asking) {
+			return;
+		}
+	}
 	_inlineQuery = _inlineNextQuery;
 
 	QString nextOffset;
@@ -466,11 +488,19 @@ void Widget::onInlineRequest() {
 		}
 	}
 	_requesting.fire(true);
+	using Flag = MTPmessages_GetInlineBotResults::Flag;
+	const auto geo = (_inlineGeo == InlineGeo::Shared);
 	_inlineRequestId = _api.request(MTPmessages_GetInlineBotResults(
-		MTP_flags(0),
+		MTP_flags(geo ? Flag::f_geo_point : Flag()),
 		_inlineBot->inputUser(),
 		_inlineQueryPeer->input(),
-		MTPInputGeoPoint(),
+		(geo
+			? MTP_inputGeoPoint(
+				MTP_flags(0),
+				MTP_double(_inlineGeoPoint.x()),
+				MTP_double(_inlineGeoPoint.y()),
+				MTP_int(0)) // accuracy_radius
+			: MTPInputGeoPoint()),
 		MTP_string(_inlineQuery),
 		MTP_string(nextOffset)
 	)).done([=](const MTPmessages_BotResults &result) {
@@ -480,6 +510,62 @@ void Widget::onInlineRequest() {
 		_requesting.fire(false);
 		_inlineRequestId = 0;
 	}).handleAllErrors().send();
+}
+
+// LoogriGram: a bot that wants the location for its inline results
+// (bot_inline_geo) is asked about at the start of every search with it, as on
+// Android: Windows is asked for the location once, right after the user
+// agrees, the point is kept only while that search lasts, and nothing keeps
+// the answer (the user, 2026-12-13 and 2026-12-24). Upstream sent such a bot
+// no location at all. Until the answer, the search waits; a refusal, a box
+// closed unanswered or a location not found searches without one.
+void Widget::askInlineGeo() {
+	Expects(_inlineBot != nullptr);
+
+	_inlineGeo = InlineGeo::Asking;
+	const auto search = _inlineGeoSearch;
+	const auto finish = crl::guard(this, [=](std::optional<QPointF> point) {
+		if (_inlineGeoSearch != search || _inlineGeo != InlineGeo::Asking) {
+			return;
+		}
+		_inlineGeo = point ? InlineGeo::Shared : InlineGeo::Refused;
+		_inlineGeoPoint = point.value_or(QPointF());
+		onInlineRequest();
+	});
+	const auto confirmed = std::make_shared<bool>(false);
+	const auto box = _controller->show(Ui::MakeConfirmBox({
+		.text = LoogriGram::Lang::LocationAsk(
+			Ui::Text::Bold(_inlineBot->name())),
+		.confirmed = [=](Fn<void()> close) {
+			*confirmed = true;
+			Core::ResolveCurrentGeoLocation(crl::guard(this, [=](
+					Core::GeoLocation location) {
+				if (location.exact()) {
+					finish(location.point);
+				} else {
+					finish(std::nullopt);
+					_controller->showToast(
+						LoogriGram::Lang::MapLocationNotFound());
+				}
+			}));
+			close();
+		},
+		.cancelled = [=](Fn<void()> close) {
+			finish(std::nullopt);
+			close();
+		},
+		.confirmText = tr::lng_allow_bot(),
+	}));
+	if (const auto strong = box.get()) {
+		// Destroyed without an answer - by a new search, or refused over
+		// the passcode lock - the search goes on without a location.
+		QObject::connect(strong, &QObject::destroyed, [=] {
+			if (!*confirmed) {
+				finish(std::nullopt);
+			}
+		});
+	}
+	_inlineGeoBox = box;
 }
 
 bool Widget::refreshInlineRows(int *added) {
