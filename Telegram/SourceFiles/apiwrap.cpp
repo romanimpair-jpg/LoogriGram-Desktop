@@ -4761,6 +4761,24 @@ void ApiWrap::sendAlbumIfReady(not_null<SendingAlbum*> album) {
 			_session->ephemeralMessages().sendMedia(partItem, media);
 		}
 		return;
+	} else if (album->options.groupEphemeralFileReply) {
+		// LoogriGram: an album sent as a private reply to a bot in a group,
+		// whose reply vanished while it uploaded, is dropped as a single
+		// file is (sendMedia; upstream 223a15d0ce) - it fell through to the
+		// group's public album below, or sendMediaWithRandomId for one part.
+		album->sent = true;
+		auto ids = std::vector<FullMsgId>();
+		ids.reserve(album->items.size());
+		for (const auto &part : album->items) {
+			ids.push_back(part.msgId);
+		}
+		_sendingAlbums.remove(groupId);
+		for (const auto &id : ids) {
+			if (const auto partItem = _session->data().message(id)) {
+				_session->data().destroyMessageWithCacheCleanup(partItem);
+			}
+		}
+		return;
 	}
 	if (medias.size() < 2) {
 		const auto &single = medias.front().data();
