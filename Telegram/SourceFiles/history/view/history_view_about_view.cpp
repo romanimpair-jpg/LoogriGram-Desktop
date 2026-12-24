@@ -44,7 +44,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/top_background_gradient.h"
 #include "window/window_session_controller.h"
 #include "styles/style_chat.h"
-#include "styles/style_credits.h"
 #include "styles/style_history_view_about_view.h"
 #include "styles/style_menu_icons.h"
 

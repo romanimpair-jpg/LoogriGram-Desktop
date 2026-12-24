@@ -37,7 +37,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "ui/top_background_gradient.h"
 #include "styles/style_boxes.h"
-#include "styles/style_credits.h"
 #include "styles/style_premium.h"
 
 // LoogriGram: the boost-reassignment machinery lived here - a peer list of

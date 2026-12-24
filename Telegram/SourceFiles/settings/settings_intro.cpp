@@ -22,7 +22,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "boxes/abstract_box.h"
 #include "window/window_controller.h"
-#include "styles/style_settings.h"
 #include "styles/style_layers.h"
 #include "styles/style_info.h"
 

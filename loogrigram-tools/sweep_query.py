@@ -1,8 +1,9 @@
 """Query names for verification: every current occurrence (raw text, comments
 included) and the base files that used each.
 
-Usage: python -I loogrigram-tools/sweep_query.py [-n MAX] name [name...]
-(reads the base index sweep_desktop.py cached in <temp>/loogrigram-sweep)
+Usage: python -I loogrigram-tools/sweep_query.py [-n MAX] [--work DIR] name...
+(reads the base index sweep_desktop.py cached in its work directory,
+default <temp>/loogrigram-sweep)
 """
 import os
 import pickle
@@ -17,10 +18,13 @@ TG = 'C:/LoogriProjects/LoogriGram/loogrigram-desktop/Telegram'
 def main():
     args = sys.argv[1:]
     limit = 12
-    if args and args[0] == '-n':
-        limit = int(args[1])
-        args = args[2:]
     work = os.path.join(tempfile.gettempdir(), 'loogrigram-sweep')
+    while args and args[0] in ('-n', '--work'):
+        if args[0] == '-n':
+            limit = int(args[1])
+        else:
+            work = args[1]
+        args = args[2:]
     base = pickle.load(open(os.path.join(work, 'base_index.pickle'), 'rb'))['idx']
     rx = re.compile(r'\b(' + '|'.join(re.escape(a) for a in args) + r')\b')
     hits = {a: [] for a in args}

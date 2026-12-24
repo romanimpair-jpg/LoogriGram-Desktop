@@ -56,7 +56,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_bot.h"
 #include "support/support_helper.h"
 #include "styles/style_chat.h"
-#include "styles/style_credits.h"
 #include "styles/style_dialogs.h"
 #include "styles/style_widgets.h"
 

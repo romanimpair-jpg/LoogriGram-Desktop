@@ -14,7 +14,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "styles/style_chat_helpers.h"
-#include "styles/style_credits.h"
 #include "lang/lang_keys.h"
 #include "ui/text/format_values.h"
 

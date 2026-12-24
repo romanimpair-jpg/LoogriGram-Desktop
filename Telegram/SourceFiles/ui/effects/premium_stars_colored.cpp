@@ -13,8 +13,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 #include "ui/rp_widget.h"
 
-#include "styles/style_basic.h"
-
 namespace Ui::Premium {
 
 ColoredMiniStars::ColoredMiniStars(

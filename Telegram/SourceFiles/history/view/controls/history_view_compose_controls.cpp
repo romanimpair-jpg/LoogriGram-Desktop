@@ -126,9 +126,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 // every st:: name left here is still reached through the headers below.
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
-#include "styles/style_credits.h"
-#include "styles/style_iv.h"
-#include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 
 namespace HistoryView {

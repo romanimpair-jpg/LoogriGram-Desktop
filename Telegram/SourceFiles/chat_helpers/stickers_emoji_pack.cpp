@@ -25,7 +25,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "chat_helpers/stickers_lottie.h"
 #include "apiwrap.h"
-#include "styles/style_chat.h"
 
 #include <QtCore/QBuffer>
 

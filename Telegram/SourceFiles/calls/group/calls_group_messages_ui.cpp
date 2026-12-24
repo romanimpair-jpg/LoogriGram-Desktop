@@ -38,9 +38,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_calls.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_chat.h"
-#include "styles/style_credits.h"
 #include "styles/style_media_view.h"
-#include "styles/style_premium.h"
 
 // LoogriGram: base/unixtime.h, ui/boxes/confirm_box.h,
 // ui/layers/generic_box.h, ui/text/custom_emoji_text_badge.h,
