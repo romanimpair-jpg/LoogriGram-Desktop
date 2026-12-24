@@ -381,18 +381,32 @@ Visible, each the user's call (2026-12-21/22), all taken:
   bot's message vanishes - text, files, voice, location, captions with a
   private command, quotes of a private version (`a8d653a352`..
   `7e50158345`, twelve upstream commits from `8df1472f3b` to
-  `d8b000dc4c`; the porter's log lists each).
+  `d8b000dc4c`; the porter's log lists each). Albums too since
+  `84dd9eeb0a` (2026-12-24, ours): one whose reply vanished mid-upload
+  fell through to the group's public album; now it is dropped, as a
+  single file is.
 - Start links send at once only from the bot's own chat (`98de72f87c`,
   `52fbd0f1c1`).
 - A trimmed video's cover is always a kept frame (`0b7c2a8fed`,
   `f0c4b7d868` and `941a6add53` by hand).
 - Look-alike domains under non-Latin endings are suspicious (`c5370ddaae`,
   lib_ui `70a2db3d`).
-Not taken, plain bugs a user can only trigger themselves: a focused
-button's double activation (lib_ui `a8328500`), painting with a failed
-painter (`35205a2b`). Seen, not ours: a box opened by a late callback
-after locking draws over the passcode lock (`showOrHideBoxOrLayer` has no
-lock check); upstream patches only call sites, all in deleted gift code.
+First not taken, then taken on 2026-12-24 (the user): a focused button's
+double activation (lib_ui `a8328500`) and painting with a failed painter
+(`35205a2b`, merged by hand: no `_batch` here) - lib_ui `d98b3675` and
+`70282824`, pinned in `a0ce51721b`. Seen, then fixed in general on
+2026-12-24 (`72fe2a9fc7`, the user's call): a box opened by a late
+callback after locking drew over the passcode lock (`showOrHideBoxOrLayer`
+had no lock check; upstream patches only call sites, all in deleted gift
+code). Now **nothing opens over the passcode lock**: a box or layer shown
+while it is up is built in a hidden layer stack, so its caller can finish
+setting it up, and destroyed on the next event-loop pass, as locking
+destroys the open ones. Let through: the lock screen's own Log out
+(`showBoxOverPasscodeLock`). Deferred to the unlock: the terms box (which
+could open over the lock before, "decline and delete" included), a forced
+logout's explanation and a server popup (`Application::afterPasscodeUnlock`,
+one pass after the windows drop their lock screens). Toasts still can draw
+over the lock: they go through lib_ui's non-virtual `Show::showToast`.
 Android's counterparts: see its notes. **The first build compiled all of
 it** - these were the porter's least certain spots (no compile mode here),
 kept as the places to look if a later change breaks them:
@@ -520,6 +534,10 @@ article editor reached. Upstream keeps them, so a pick touching
 `ui/widgets/elastic_scroll.*`, `ui/widgets/separate_panel.*`,
 `ui/widgets/buttons.*`, `ui/emoji_config.*` or `ui/rp_widget.h` may need
 them left out by hand.
+
+`lib_ui` `db60f79c` -> `d98b3675` -> `70282824` (2026-12-24, pinned in
+`a0ce51721b`, not yet built): upstream `a8328500` and `35205a2b` (see the
+hardening's "First not taken, then taken" above), the second merged by hand.
 
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
 2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
@@ -919,9 +937,13 @@ All deleted, not gated. Roughly in the order they were done.
     only Mini Apps and its in-app browser (BotWebViewContainer) ask, and
     desktop has no in-app browser - links open in Windows' browser.
   Android's step 3 (the chooser lists the phone's maps apps) has no
-  counterpart here: Windows has no maps apps to hand a pick to. Owed for
-  parity, small: inline bots that want the user's location (bot_inline_geo)
-  still get none here, where Android asks at every search.
+  counterpart here: Windows has no maps apps to hand a pick to. Inline bots
+  that want the user's location (bot_inline_geo) are asked about at every
+  search, as on Android (`3b540d23e9`, 2026-12-24): the search waits for the
+  box, Allow reads Windows' location once for that search, anything else
+  searches without one; upstream sent them none. A place attached to a
+  poll answer can be replaced from its preview, on our map (`d27c73c6fa`;
+  upstream offered only Remove - Android's poll attach fix is its side).
 - **Telegram's updater** (`DESKTOP_APP_DISABLE_AUTOUPDATE=ON`, which also
   drops the `Updater.exe` target) and **crash-report uploads**
   (`DESKTOP_APP_DISABLE_CRASH_REPORTS=ON`; Windows still writes a local dump).
