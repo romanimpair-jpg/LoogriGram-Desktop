@@ -25,17 +25,8 @@ PremiumBubble {
 	subtextStyle: TextStyle;
 	subtextPadding: margins;
 }
-PremiumCover {
-	bg: color;
-	starSize: size;
-	starTopSkip: pixels;
-	titlePadding: margins;
-	titleFont: font;
-	titleFg: color;
-	about: FlatLabel;
-	aboutMaxWidth: pixels;
-	additionalShadowForDarkThemes: bool;
-}
+// LoogriGram: no PremiumCover, the Premium cover boxes' (leftover sweep,
+// 2026-12-24).
 defaultPremiumBoxLabel: FlatLabel(defaultFlatLabel) {
 	minWidth: 220px;
 	align: align(topleft);
@@ -45,9 +36,6 @@ defaultPremiumBoxLabel: FlatLabel(defaultFlatLabel) {
 }
 defaultPremiumLimits: PremiumLimits {
 	boxLabel: defaultPremiumBoxLabel;
-	nonPremiumBg: windowBgOver;
-	nonPremiumFg: windowFg;
-	gradientFromLeft: false;
 }
 
 // Preview.

@@ -542,8 +542,6 @@ storiesAttachEmoji: EmojiButton(historyAttachEmoji) {
 }
 storiesComposePremium: PremiumLimits(defaultPremiumLimits) {
 	boxLabel: storiesBoxLabel;
-	nonPremiumBg: storiesComposeBgOver;
-	nonPremiumFg: storiesComposeWhiteText;
 }
 storiesEmojiTabbedSearch: TabbedSearch(defaultTabbedSearch) {
 	outer: storiesComposeBg;
@@ -653,7 +651,6 @@ storiesEmojiPan: EmojiPan(defaultEmojiPan) {
 		menuQualityHigh: icon {{ "menu/quality_hd", storiesComposeWhiteText }};
 		menuCover: icon {{ "menu/edit", storiesComposeWhiteText }};
 		menuCoverRemove: icon {{ "menu/cancel", storiesComposeWhiteText }};
-		menuPrice: icon {{ "menu/earn", storiesComposeWhiteText }};
 
 		stripBubble: icon{
 			{ "chat/reactions_bubble_shadow", windowShadowFg },

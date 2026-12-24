@@ -23,15 +23,6 @@ giveawayGiftCodeStartButton: RoundButton(defaultActiveButton) {
 	radius: 6px;
 }
 
-giveawayGiftCodeLabelMargin: margins(13px, 10px, 13px, 10px);
-giveawayGiftCodeValueMargin: margins(13px, 9px, 13px, 9px);
-giveawayGiftCodePeerMargin: margins(11px, 6px, 11px, 4px);
-giveawayGiftCodeUserpic: UserpicButton(defaultUserpicButton) {
-	size: size(24px, 24px);
-	photoSize: 24px;
-	photoPosition: point(-1px, -1px);
-}
-giveawayGiftCodeNamePosition: point(32px, 4px);
 giveawayGiftCodeBoxButton: RoundButton(defaultActiveButton) {
 	height: 42px;
 	textTop: 12px;

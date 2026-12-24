@@ -9,9 +9,8 @@ using "ui/widgets/widgets.style";
 
 PremiumLimits {
 	boxLabel: FlatLabel;
-	nonPremiumBg: color;
-	nonPremiumFg: color;
-	gradientFromLeft: bool;
+	// LoogriGram: no nonPremiumBg, nonPremiumFg or gradientFromLeft, the
+	// Premium limit bars' (leftover sweep, 2026-12-24).
 }
 ComposePremiumRequired {
 	label: FlatLabel;

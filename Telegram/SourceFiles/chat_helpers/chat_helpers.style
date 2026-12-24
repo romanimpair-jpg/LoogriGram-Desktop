@@ -82,7 +82,8 @@ ComposeIcons {
 	menuQualityHigh: icon;
 	menuCover: icon;
 	menuCoverRemove: icon;
-	menuPrice: icon;
+	// LoogriGram: no menuPrice, the paid media price item's (leftover sweep,
+	// 2026-12-24).
 
 	stripBubble: icon;
 	stripExpandPanel: icon;
@@ -106,8 +107,8 @@ EmojiPan {
 	verticalSizeSub: pixels;
 	header: pixels;
 	headerLeft: pixels;
-	headerLockLeft: pixels;
-	headerLockedLeft: pixels;
+	// LoogriGram: no headerLockLeft or headerLockedLeft, the Premium sets'
+	// header locks (leftover sweep, 2026-12-24).
 	headerTop: pixels;
 	footer: pixels;
 	iconSkip: pixels;
@@ -721,7 +722,6 @@ defaultComposeIcons: ComposeIcons {
 	menuQualityHigh: menuIconQualityHigh;
 	menuCover: menuIconEdit;
 	menuCoverRemove: menuIconCancel;
-	menuPrice: menuIconEarn;
 
 	stripBubble: icon{
 		{ "chat/reactions_bubble_shadow", windowShadowFg },
@@ -752,8 +752,6 @@ defaultEmojiPan: EmojiPan {
 	verticalSizeSub: 1px;
 	header: 33px;
 	headerLeft: 14px;
-	headerLockLeft: 7px;
-	headerLockedLeft: 26px;
 	headerTop: 10px;
 	footer: 36px;
 	iconSkip: 3px;

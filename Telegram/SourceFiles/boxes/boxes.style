@@ -428,8 +428,6 @@ ringtonesBoxButton: SettingsButton(defaultSettingsButton) {
 }
 ringtonesBoxSkip: 7px;
 
-gradientButtonGlareDuration: 700;
-gradientButtonGlareTimeout: 2000;
 gradientButtonGlareWidth: 100px;
 
 infoLabeledOneLine: FlatLabel(defaultFlatLabel) {
