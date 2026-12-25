@@ -1169,17 +1169,34 @@ parameters as `Qualified::function(parameter)`; overload, override and
 template false positives and fields written through methods,
 references or positional initialisation are listed there. Kept:
 SeparatePanel's anchor geometry and transient parent (lib_webview's
-Linux popups set them). Not done, for a successor: the article editor's
-API left on `Iv::Markdown::MarkdownArticle`. Its public methods forward
-to `Impl` under the same names, so the scanner's name counts see them as
-used; 39 have no user outside `iv_markdown_article.{h,cpp}`
-(`editHitTest`, `editDropTarget`, `editBlockDropTarget`,
-`editStructuralDropTarget`, `editControlHitTest`,
-`buttonRowButtonHitTest`, `addTaskMarkerRipple`, the editable and
-text-leaf override setters and lookups, `updatePreparedLeaf` and more),
-and the `PreparedEdit*` selection model only they reach is why the
-scanner still lists `PreparedEditTableCellRange`'s fields and
-`tableCells` as never set.
+Linux popups set them).
+
+Third pass (2026-12-25), the article editor's API left on
+`Iv::Markdown::MarkdownArticle`: its public methods forward to `Impl`
+under the same names, so the scanner's name counts saw them as used.
+`08ded40393` removed the 32 that only the editor called (and
+`history_view_message`'s control hit test at base), with about 90
+helpers, the hit, drop and media-geometry types, the editable max-width
+and text-empty overrides, the task marker ripple runtime and
+`MediaBlock::itemRects()` / `activeItemIndex()` /
+`setActiveItemIndex()`; `705ab29d5c` the edit ranges, selection, hits,
+drop targets and the table rows' edit sources. The scanner then found
+nothing. Kept, unused by upstream too: `setRenderer()`,
+`setEditableHeightOverride()`, `setTextLeafHeightOverride()`,
+`segmentLength()`, `firstTextSegmentIndex()`,
+`textLeafIndexForSegment()`, `segmentIndexForTextLeafIndex()`,
+`textLeafStyleForSegment()` (with the height override they reach); the
+other edit sources stay because text leaf caching, scroll state and
+rich page slicing key on them. Not done, for a successor, and invisible
+to the scanner because the flag is copied through several structs:
+the editor's edit mode. `PrepareRequest::editMode` is never set (only
+`iv_editor_state.cpp` set it at base), so `state.editMode`,
+`MarkdownArticleContent::editMode`, `LayoutContext::editMode`,
+`InlineButtonPaintState::editMode` and the media data and descriptor
+`editMode` are always false; folding them makes `editPlaceholderText`
+never set, and with it the edit placeholder leaves in layout and paint
+(about 300 references across prepare, layout, paint and the history
+view media blocks).
 
 ### Paid messages
 
