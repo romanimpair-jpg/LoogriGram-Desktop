@@ -1853,7 +1853,13 @@ that is still null in the helper's constructor, so its state handler
 (un-maximizing fixed-size windows, translucent windows' corner rounding)
 never ran. Fixed 2026-12-25 in lib_ui `6a0a3074` (pinned in
 `0a30e16e9a`, not yet built): connected from `winIdValue()` once the native
-window exists. Owed after the pass and **ported 2026-12-23** in
+window exists. The precise-timer warnings came in bursts (475 in three
+seconds of scrolling on 2026-12-25): `HistoryWidget::skipItemRepaint()`
+re-armed one timer on every skipped repaint, each re-arm a new multimedia
+timer that 0005 frees an interval late, until the pool (about 16) ran out
+(Qt 6.12.1 only added the warning; 5.15 and the official client did the
+same silently). Fixed in `1839aa749e` (not yet built): armed only when not
+already running. Owed after the pass and **ported 2026-12-23** in
 `45c4efff2b`, released in `g8a24b57`: upstream `db28630f6e` (RHI renderers recover
 after resource creation fails - each buffer, texture, sampler, binding set
 and pipeline is checked, a failure leaves the renderer uninitialized, and
