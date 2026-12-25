@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_cloud_password.h"
 #include "apiwrap.h"
 #include "boxes/passcode_box.h"
+#include "boxes/premium_limits_box.h"
 #include "core/core_cloud_password.h"
 #include "data/data_user.h"
 #include "lang/lang_keys.h"
@@ -121,6 +122,16 @@ void ChannelOwnershipTransfer::sendRequest(
 			return;
 		}
 		const auto &type = error.type();
+		if (type == u"CHANNELS_TOO_MUCH"_q) {
+			// LoogriGram: the channels limit box, as creating, joining or
+			// migrating shows for this error; it fell to "server error" here.
+			// Android's transfer sheet shows its own since e0223ae9a.
+			_show->showBox(Box(ChannelsLimitBox, &_peer->session()));
+			if (box) {
+				box->closeBox();
+			}
+			return;
+		}
 		const auto problem = [&] {
 			if (type == u"CHANNELS_ADMIN_PUBLIC_TOO_MUCH"_q) {
 				return tr::lng_channels_too_much_public_other(tr::now);
