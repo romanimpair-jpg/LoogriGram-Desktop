@@ -93,16 +93,7 @@ namespace {
 
 void RefreshLogicalGeometry(LaidOutBlock *block);
 
-[[nodiscard]] int FlowBlockVisibleTextWidth(
-		const LaidOutBlock &block,
-		const EditableMaxLineWidthOverride *override) {
-	if (override
-		&& block.editLeaf
-		&& (*block.editLeaf == override->leaf)) {
-		return std::min(
-			std::max(override->width, 1),
-			std::max(block.textRect.width(), 1));
-	}
+[[nodiscard]] int FlowBlockVisibleTextWidth(const LaidOutBlock &block) {
 	const auto &leaf = block.placeholderLeaf.isEmpty()
 		? block.leaf
 		: block.placeholderLeaf;
@@ -120,14 +111,13 @@ void RefreshLogicalGeometry(LaidOutBlock *block);
 }
 
 [[nodiscard]] int TightPullquoteTextWidth(
-		const std::vector<LaidOutBlock> &children,
-		const EditableMaxLineWidthOverride *override) {
+		const std::vector<LaidOutBlock> &children) {
 	auto result = 0;
 	for (const auto &child : children) {
 		if (!CanTightenPullquoteChild(child)) {
 			return 0;
 		}
-		result = std::max(result, FlowBlockVisibleTextWidth(child, override));
+		result = std::max(result, FlowBlockVisibleTextWidth(child));
 	}
 	return result;
 }
@@ -219,24 +209,14 @@ void PrepareNestedContext(
 	context->collapsibleQuoteCollapsed = false;
 }
 
-[[nodiscard]] bool TextEmptyForLayout(
-		const PreparedBlock &block,
-		LayoutContext context) {
-	return (block.editLeaf
-		&& context.editableTextEmptyOverride
-		&& (*block.editLeaf == context.editableTextEmptyOverride->leaf))
-		? context.editableTextEmptyOverride->empty
-		: block.text.text.isEmpty();
-}
-
-[[nodiscard]] bool QuoteBodyEmptyForLayout(
-		const PreparedBlock &block,
-		LayoutContext context) {
+// LoogriGram: no TextEmptyForLayout(); only the article editor's
+// text-empty override made it differ from the text being empty.
+[[nodiscard]] bool QuoteBodyEmptyForLayout(const PreparedBlock &block) {
 	for (const auto &child : block.children) {
 		if (child.quoteAuthor || IsAnchorOnlyBlock(child)) {
 			continue;
 		} else if (IsFlowKind(child.kind)
-			&& TextEmptyForLayout(child, context)
+			&& child.text.text.isEmpty()
 			&& child.children.empty()) {
 			continue;
 		}
@@ -250,7 +230,7 @@ void PrepareNestedContext(
 		LayoutContext context) {
 	return context.hideEmptyQuoteAuthor
 		&& block.quoteAuthor
-		&& TextEmptyForLayout(block, context);
+		&& block.text.text.isEmpty();
 }
 
 [[nodiscard]] style::align FlowTextAlign(TableAlignment alignment) {
@@ -1068,9 +1048,7 @@ void FinalizeOwnerSelection(
 		childContext.quoteDepth = prepared.visualDepth + 1;
 		childContext.tightList = false;
 		PrepareNestedContext(&childContext, 0, childWidth);
-		childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(
-			prepared,
-			childContext);
+		childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(prepared);
 		analysis.children = AnalyzeBlocks(
 			prepared.children,
 			formulas,
@@ -1736,9 +1714,7 @@ void FinalizeOwnerSelection(
 		childContext.quoteDepth = prepared.visualDepth + 1;
 		childContext.tightList = false;
 		PrepareNestedContext(&childContext, 0, childWidth);
-		childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(
-			prepared,
-			childContext);
+		childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(prepared);
 		auto children = AnalyzeRetainedBlocks(
 			prepared.children,
 			block.children,
@@ -2216,12 +2192,6 @@ using LayoutListChildCallback = std::function<std::optional<int>(
 	const auto task = (prepared.taskState != TaskState::None);
 	const auto ordered = !task && (prepared.listKind == ListKind::Ordered);
 	const auto markerText = ordered ? ListMarkerText(prepared) : QString();
-	if (task
-		&& prepared.editListItem
-		&& context.taskMarkerRippleRuntimeFactory) {
-		block.taskMarkerRippleRuntime
-			= context.taskMarkerRippleRuntimeFactory(*prepared.editListItem);
-	}
 	if (ordered) {
 		auto markerContext = context;
 		markerContext.rtl = false;
@@ -3298,9 +3268,7 @@ int LayoutBlocks(
 	childContext.quoteDepth = prepared.visualDepth + 1;
 	childContext.tightList = false;
 	PrepareNestedContext(&childContext, contentLeft, contentLayoutWidth);
-	childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(
-		prepared,
-		childContext);
+	childContext.hideEmptyQuoteAuthor = QuoteBodyEmptyForLayout(prepared);
 	if (!prepared.collapseToggleId.isEmpty()) {
 		childContext.collapsibleQuoteLines = Ui::Text::kQuoteCollapsedLines;
 		childContext.collapsibleQuoteCollapsed = prepared.collapsed;
@@ -3371,9 +3339,7 @@ int LayoutBlocks(
 			+ contentWidth
 			+ padding.right();
 		outerLeft = quoteLeft + ((quoteWidth - outerWidth) / 2);
-		const auto tightTextWidth = TightPullquoteTextWidth(
-			block->children,
-			context.editableMaxLineWidthOverride.get());
+		const auto tightTextWidth = TightPullquoteTextWidth(block->children);
 		if ((tightTextWidth > 0) && (tightTextWidth < contentWidth)) {
 			finalContentWidth = tightTextWidth;
 			finalContentLeft = quoteLeft

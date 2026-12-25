@@ -192,7 +192,6 @@ struct LaidOutBlock {
 	std::shared_ptr<MediaBlock> mediaBlock;
 	std::shared_ptr<PlaceholderBlockRuntime> placeholderRuntime;
 	std::shared_ptr<ButtonRowRuntime> buttonRowRuntime;
-	std::shared_ptr<TaskMarkerRippleRuntime> taskMarkerRippleRuntime;
 	std::shared_ptr<PhotoRuntime> photoRuntime;
 	MediaActivation activation;
 	uint64 thumbnailPhotoId = 0;
@@ -213,16 +212,6 @@ struct EditableHeightOverride {
 	int editableIndex = -1;
 	int height = 0;
 	int nextEditableIndex = 0;
-};
-
-struct EditableMaxLineWidthOverride {
-	PreparedEditLeafSource leaf;
-	int width = 0;
-};
-
-struct EditableTextEmptyOverride {
-	PreparedEditLeafSource leaf;
-	bool empty = true;
 };
 
 enum class CachedTextLeafSlot {
@@ -349,17 +338,14 @@ struct LayoutContext {
 	Fn<bool(const ClickContext&)> spoilerLinkFilter;
 	std::vector<int> preparedPath;
 	std::shared_ptr<EditableHeightOverride> editableHeightOverride;
-	std::shared_ptr<EditableMaxLineWidthOverride>
-		editableMaxLineWidthOverride;
-	std::shared_ptr<EditableTextEmptyOverride> editableTextEmptyOverride;
+	// LoogriGram: no editable max line width or text-empty overrides, and
+	// no task marker ripple runtimes; only the article editor set them.
 	std::shared_ptr<InlineButtonPaintState> inlineButtonPaintState;
 	std::function<std::shared_ptr<MediaBlock>(const PreparedBlock&)> mediaBlockFactory;
 	std::function<std::shared_ptr<PlaceholderBlockRuntime>(
 		PreparedPlaceholderBlockId)> placeholderRuntimeFactory;
 	std::function<std::shared_ptr<ButtonRowRuntime>(
 		PreparedMediaBlockId)> buttonRowRuntimeFactory;
-	std::function<std::shared_ptr<TaskMarkerRippleRuntime>(
-		const PreparedEditListItemSource&)> taskMarkerRippleRuntimeFactory;
 };
 
 class LayoutContextScope {

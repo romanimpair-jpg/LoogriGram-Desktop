@@ -320,8 +320,6 @@ public:
 
 	void hideSpoilers() override;
 
-	[[nodiscard]] std::vector<QRect> itemRects() const override;
-
 private:
 	[[nodiscard]] bool alive() const override;
 
@@ -528,25 +526,6 @@ void IvHistoryViewBlock::hideSpoilers() {
 	if (_media && alive()) {
 		_media->hideSpoilers();
 	}
-}
-
-std::vector<QRect> IvHistoryViewBlock::itemRects() const {
-	if (!alive()) {
-		return {};
-	}
-	const auto grouped = dynamic_cast<HistoryView::GroupedMedia*>(
-		_media.get());
-	if (!grouped) {
-		return {};
-	}
-	auto result = std::vector<QRect>();
-	const auto count = int(_groupedItemIndices.size());
-	result.reserve(count);
-	for (auto i = 0; i != count; ++i) {
-		result.push_back(
-			grouped->groupItemRect(i).translated(_geometry.topLeft()));
-	}
-	return result;
 }
 
 bool IvHistoryViewBlock::acceptsVoiceSeekHandler(
@@ -807,12 +786,6 @@ public:
 	void unloadHeavyPart() override;
 
 	void hideSpoilers() override;
-
-	[[nodiscard]] std::vector<QRect> itemRects() const override;
-
-	[[nodiscard]] int activeItemIndex() const override;
-
-	void setActiveItemIndex(int index) override;
 
 	[[nodiscard]] bool canHandleHorizontalScroll() const override;
 
@@ -1155,36 +1128,6 @@ void IvHistoryViewSlideshowBlock::hideSpoilers() {
 			media->hideSpoilers();
 		}
 	}
-}
-
-std::vector<QRect> IvHistoryViewSlideshowBlock::itemRects() const {
-	if (!alive() || _geometry.isEmpty() || _slides.empty()) {
-		return {};
-	}
-	return { _geometry };
-}
-
-int IvHistoryViewSlideshowBlock::activeItemIndex() const {
-	return (_activeIndex >= 0 && _activeIndex < int(_slides.size()))
-		? _activeIndex
-		: -1;
-}
-
-void IvHistoryViewSlideshowBlock::setActiveItemIndex(int index) {
-	const auto count = int(_slides.size());
-	if (count < 1) {
-		return;
-	}
-	const auto next = std::clamp(index, 0, count - 1);
-	if (next == _activeIndex) {
-		return;
-	}
-	cancelDrag();
-	const auto from = _activeIndex;
-	_activeIndex = next;
-	startTransition(from, (next > from) ? 1 : -1);
-	updatePreloads();
-	requestRepaint(_geometry);
 }
 
 bool IvHistoryViewSlideshowBlock::canHandleHorizontalScroll() const {

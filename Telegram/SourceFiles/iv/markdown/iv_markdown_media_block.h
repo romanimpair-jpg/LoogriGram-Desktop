@@ -77,14 +77,8 @@ public:
 	[[nodiscard]] virtual bool hasHeavyPart() const;
 	virtual void unloadHeavyPart();
 	virtual void hideSpoilers();
-	[[nodiscard]] virtual std::vector<QRect> itemRects() const {
-		return {};
-	}
-	[[nodiscard]] virtual int activeItemIndex() const {
-		return -1;
-	}
-	virtual void setActiveItemIndex(int index) {
-	}
+	// LoogriGram: no itemRects(), activeItemIndex() or setActiveItemIndex();
+	// only the article editor's media geometry used them.
 	[[nodiscard]] virtual bool canHandleHorizontalScroll() const {
 		return false;
 	}

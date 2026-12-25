@@ -19,7 +19,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_chat.h"
 #include "styles/style_iv.h"
 #include "styles/style_window.h"
-#include "styles/style_widgets.h"
 
 #include <QtGui/QPainterPath>
 
@@ -957,15 +956,7 @@ void PaintTaskMarker(
 		return;
 	}
 	const auto &paintSt = PaintStyle(context, st);
-	if (block.taskMarkerRippleRuntime && block.taskMarkerRippleRuntime->ripple) {
-		const auto rippleTopLeft = rect.topLeft()
-			+ st::defaultCheckbox.rippleAreaPosition;
-		block.taskMarkerRippleRuntime->ripple->paint(
-			p,
-			rippleTopLeft.x(),
-			rippleTopLeft.y(),
-			outerWidth);
-	}
+	// LoogriGram: no task marker ripple; only the article editor started one.
 	auto view = Ui::CheckView(
 		paintSt.list.taskCheck,
 		block.taskState == TaskState::Checked);
