@@ -431,6 +431,12 @@ Thanos effect's two fixes (see "Qt 5, not Qt 6"), the last of the live video str
 viewer's like button (see "Removed": Stories), and the leftover sweep (see "Removed"). Released as
 **`g8a24b57`** (full build 51560104303, green on its first try, 2026-12-24).
 
+**Then, 2026-12-24/25** (`a0ce51721b`..`33deef302e`, the user's fixing pass): nothing opens over the
+passcode lock, toasts included; inline geo bots asked at every search; a poll answer's place can be
+replaced; a private-reply album whose reply vanished is dropped; lib_ui's two picks; the leftover
+sweep's second and third passes (see "Removed"); the small WebRTC batch (above). Released as
+**`g33deef3`** (full build 51746302525, green on its first try, 2026-12-25).
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -538,11 +544,11 @@ article editor reached. Upstream keeps them, so a pick touching
 them left out by hand.
 
 `lib_ui` `db60f79c` -> `d98b3675` -> `70282824` (2026-12-24, pinned in
-`a0ce51721b`, not yet built): upstream `a8328500` and `35205a2b` (see the
+`a0ce51721b`, released in `g33deef3`): upstream `a8328500` and `35205a2b` (see the
 hardening's "First not taken, then taken" above), the second merged by hand.
 
 **WebRTC: a small batch instead of M159** (2026-12-25, the user's call
-after a review of the M159 move on 2026-12-24; not yet built). M159 is a
+after a review of the M159 move on 2026-12-24; released in `g33deef3`). M159 is a
 feature import - tgcalls 275 files with group calls on a new engine,
 stream playback moved into the app, a DRED model fetched through a new
 API - and none of the WebRTC CVEs it fixes that calls reach is missing
