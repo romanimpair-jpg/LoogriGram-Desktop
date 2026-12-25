@@ -88,12 +88,8 @@ void CollectAnchors(
 	const std::vector<SelectableSegment> *segments,
 	int index);
 [[nodiscard]] int SegmentLength(const SelectableSegment &segment);
-[[nodiscard]] const style::TextStyle &TextStyleForSegment(
-	const SelectableSegment &segment,
-	const style::Markdown &st);
-[[nodiscard]] style::color TextColorForSegment(
-	const SelectableSegment &segment,
-	const style::Markdown &st);
+// LoogriGram: no TextStyleForSegment() or TextColorForSegment(); only the
+// article editor's text leaf style lookup used them (2026-12-25).
 [[nodiscard]] std::optional<TextSelection> TextSelectionForSegment(
 	const SelectableSegment &segment,
 	const PaintSelectionState &selectionState);

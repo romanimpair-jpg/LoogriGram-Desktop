@@ -10,8 +10,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/fields/input_field.h"
 
-#include "styles/style_iv.h"
-
 #include <algorithm>
 #include <limits>
 
@@ -561,34 +559,6 @@ void ApplyRichPageSliceEndTrim(TextWithEntities *target, int offset) {
 	return BaseTextSelectionForSegment(segment, selectionState.selection);
 }
 
-[[nodiscard]] const style::TextStyle &HeadingTextStyle(
-		int level,
-		const style::Markdown &st) {
-	switch (std::clamp(level, 1, 6)) {
-	case 1: return st.heading1;
-	case 2: return st.heading2;
-	case 3: return st.heading3;
-	case 4: return st.heading4;
-	case 5: return st.heading5;
-	case 6: return st.heading6;
-	}
-	return st.heading6;
-}
-
-[[nodiscard]] bool IsEmbedPostAuthorSegment(
-		const SelectableSegment &segment) {
-	return segment.block
-		&& (segment.block->kind == PreparedBlockKind::EmbedPost)
-		&& (segment.leaf == &segment.block->labelLeaf);
-}
-
-[[nodiscard]] bool IsEmbedPostDateSegment(
-		const SelectableSegment &segment) {
-	return segment.block
-		&& (segment.block->kind == PreparedBlockKind::EmbedPost)
-		&& (segment.leaf == &segment.block->subtitleLeaf);
-}
-
 } // namespace
 
 int CompareSelectionPositions(
@@ -908,58 +878,6 @@ const SelectableSegment *FindSegment(
 
 int SegmentLength(const SelectableSegment &segment) {
 	return std::max(segment.length, 0);
-}
-
-const style::TextStyle &TextStyleForSegment(
-		const SelectableSegment &segment,
-		const style::Markdown &st) {
-	if (segment.cell) {
-		return segment.cell->header
-			? st.table.headerStyle
-			: st.table.bodyStyle;
-	} else if (IsEmbedPostAuthorSegment(segment)) {
-		return st.embedPost.authorStyle;
-	} else if (IsEmbedPostDateSegment(segment)) {
-		return st.embedPost.dateStyle;
-	} else if (segment.kind == SelectableSegmentKind::CodeBlock) {
-		return st.code;
-	} else if (segment.block && segment.block->quoteAuthor) {
-		return st.quoteAuthorStyle;
-	} else if (segment.block && segment.block->footer) {
-		return st.footer;
-	} else if (!segment.block) {
-		return st.body;
-	}
-	switch (segment.block->kind) {
-	case PreparedBlockKind::Details:
-		return st.details.summaryStyle;
-	case PreparedBlockKind::CodeBlock:
-		return st.code;
-	case PreparedBlockKind::Heading:
-		return HeadingTextStyle(segment.block->headingLevel, st);
-	default:
-		return st.body;
-	}
-}
-
-style::color TextColorForSegment(
-		const SelectableSegment &segment,
-		const style::Markdown &st) {
-	if (IsEmbedPostAuthorSegment(segment)) {
-		return st.embedPost.authorFg;
-	} else if (IsEmbedPostDateSegment(segment)) {
-		return st.embedPost.dateFg;
-	} else if (segment.block
-		&& (segment.block->kind == PreparedBlockKind::Thinking)) {
-		return st.supplementaryTextColor;
-	} else if (segment.kind == SelectableSegmentKind::CodeBlock
-		|| (segment.block
-			&& segment.block->kind == PreparedBlockKind::CodeBlock)) {
-		return st.textPalette.monoFg;
-	} else if (segment.block && segment.block->supplementary) {
-		return st.supplementaryTextColor;
-	}
-	return st.textColor;
 }
 
 bool TableSegmentSelected(

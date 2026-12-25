@@ -33,7 +33,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace style {
 struct Markdown;
-struct TextStyle;
 } // namespace style
 
 namespace Ui {
@@ -252,19 +251,7 @@ struct MarkdownArticleHorizontalScrollHit {
 
 // LoogriGram: no edit-control, button-row-button or drop-location hits;
 // only the article editor asked for them (leftover sweep, 2026-12-24).
-
-struct MarkdownArticleTextLeafStyle {
-	const style::TextStyle *textStyle = nullptr;
-	style::color textColor;
-	QColor markBg;
-	int lineHeight = 0;
-	style::align align = style::al_left;
-	bool italic = false;
-
-	[[nodiscard]] bool valid() const {
-		return textStyle && textColor;
-	}
-};
+// No MarkdownArticleTextLeafStyle either, the editor's (2026-12-25).
 
 struct MarkdownArticleAnchorExpansion {
 	bool found = false;
@@ -286,7 +273,8 @@ public:
 	MarkdownArticle(MarkdownArticle &&) noexcept;
 	MarkdownArticle &operator=(MarkdownArticle &&) noexcept;
 
-	void setRenderer(std::shared_ptr<MathRenderer> renderer);
+	// LoogriGram: no setRenderer(); the renderer is fixed at construction,
+	// only the article editor swapped it (leftover sweep, 2026-12-25).
 	void setMediaBlockHost(MediaBlockHost *host);
 	void setMediaPixelScale(double scale);
 	void setTextRepaintCallbacks(
@@ -302,8 +290,8 @@ public:
 	// LoogriGram: no editing API (leaf patching, edit and control hit tests,
 	// drop targets, editable overrides and lookups, task marker ripples);
 	// the article editor was its only user (leftover sweep, 2026-12-24).
-	void setEditableHeightOverride(int editableIndex, int height);
-	void setTextLeafHeightOverride(int textLeafIndex, int height);
+	// No editable and text leaf height overrides, segment lengths, text
+	// leaf lookups or text leaf styles either (2026-12-25).
 	void invalidateLayout();
 	[[nodiscard]] int maxWidth() const;
 	[[nodiscard]] int lastLayoutWidth() const;
@@ -348,15 +336,9 @@ public:
 	[[nodiscard]] bool toggleDetails(const QString &anchorId);
 	[[nodiscard]] bool toggleBlockquote(const QString &toggleId);
 	[[nodiscard]] bool segmentIsText(int index) const;
-	[[nodiscard]] int segmentLength(int index) const;
-	[[nodiscard]] int firstTextSegmentIndex() const;
-	[[nodiscard]] int textLeafIndexForSegment(int segmentIndex) const;
-	[[nodiscard]] int segmentIndexForTextLeafIndex(int textLeafIndex) const;
 	[[nodiscard]] QRect segmentRect(int segmentIndex) const;
 	[[nodiscard]] std::vector<QRect> unsupportedNoticeRects() const;
 	[[nodiscard]] bool hasUnsupportedNotices() const;
-	[[nodiscard]] MarkdownArticleTextLeafStyle textLeafStyleForSegment(
-		int segmentIndex) const;
 	[[nodiscard]] int selectionOffsetFromHit(
 		const MarkdownArticleHitTestResult &result,
 		TextSelectType selectionType) const;

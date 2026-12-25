@@ -35,9 +35,8 @@ void SetTextLeafSpoilerLinkFilter(
 
 [[nodiscard]] std::shared_ptr<InlineFormulaObjectCache>
 CreateInlineFormulaObjectCache(std::shared_ptr<MathRenderer> renderer);
-void SetInlineFormulaObjectCacheRenderer(
-	const std::shared_ptr<InlineFormulaObjectCache> &cache,
-	std::shared_ptr<MathRenderer> renderer);
+// LoogriGram: no SetInlineFormulaObjectCacheRenderer(); the renderer is
+// fixed at construction, only the article editor swapped it (2026-12-25).
 void ClearInlineFormulaObjectCache(
 	const std::shared_ptr<InlineFormulaObjectCache> &cache);
 void InvalidateInlineFormulaPaletteCache(

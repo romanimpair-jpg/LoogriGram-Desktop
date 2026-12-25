@@ -207,12 +207,6 @@ struct LaidOutBlock {
 	mutable QSize colorizedFormulaSize;
 };
 
-struct EditableHeightOverride {
-	int editableIndex = -1;
-	int height = 0;
-	int nextEditableIndex = 0;
-};
-
 enum class CachedTextLeafSlot {
 	Leaf,
 	Placeholder,
@@ -336,9 +330,9 @@ struct LayoutContext {
 	Fn<void(QRect)> repaintRect;
 	Fn<bool(const ClickContext&)> spoilerLinkFilter;
 	std::vector<int> preparedPath;
-	std::shared_ptr<EditableHeightOverride> editableHeightOverride;
-	// LoogriGram: no editable max line width or text-empty overrides, and
-	// no task marker ripple runtimes; only the article editor set them.
+	// LoogriGram: no editable height, max line width or text-empty
+	// overrides, and no task marker ripple runtimes; only the article
+	// editor set them.
 	std::shared_ptr<InlineButtonPaintState> inlineButtonPaintState;
 	std::function<std::shared_ptr<MediaBlock>(const PreparedBlock&)> mediaBlockFactory;
 	std::function<std::shared_ptr<PlaceholderBlockRuntime>(
@@ -376,9 +370,6 @@ private:
 [[nodiscard]] int TextLineBaseline(
 	const style::TextStyle &style,
 	int top = 0);
-[[nodiscard]] int ResolveEditableHeight(
-	int naturalHeight,
-	LayoutContext context);
 [[nodiscard]] QPoint BulletMarkerCenter(
 	int left,
 	int baseline,

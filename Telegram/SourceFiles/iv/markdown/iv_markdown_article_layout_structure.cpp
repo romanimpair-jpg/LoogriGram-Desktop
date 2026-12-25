@@ -3435,12 +3435,10 @@ int LayoutBlocks(
 	const auto &displayLeaf = usePlaceholder
 		? block->placeholderLeaf
 		: block->leaf;
-	const auto summaryHeight = ResolveEditableHeight(
-		RetainedLeafHeight(
-			displayLeaf,
-			details.summaryStyle,
-			block->textWidth),
-		context);
+	const auto summaryHeight = RetainedLeafHeight(
+		displayLeaf,
+		details.summaryStyle,
+		block->textWidth);
 	auto actionHeight = 0;
 	if (actionWidth > 0) {
 		block->actionWidth = actionWidth;
@@ -3623,22 +3621,18 @@ int LayoutBlocks(
 	auto authorHeight = 0;
 	if (!prepared.embedPost.author.isEmpty()) {
 		block->labelWidth = textWidth;
-		authorHeight = ResolveEditableHeight(
-			RetainedLeafHeight(
-				block->labelLeaf,
-				style.authorStyle,
-				textWidth),
-			context);
+		authorHeight = RetainedLeafHeight(
+			block->labelLeaf,
+			style.authorStyle,
+			textWidth);
 	}
 	auto dateHeight = 0;
 	if (!prepared.embedPost.dateText.isEmpty()) {
 		block->subtitleWidth = textWidth;
-		dateHeight = ResolveEditableHeight(
-			RetainedLeafHeight(
-				block->subtitleLeaf,
-				style.dateStyle,
-				textWidth),
-			context);
+		dateHeight = RetainedLeafHeight(
+			block->subtitleLeaf,
+			style.dateStyle,
+			textWidth);
 	}
 	const auto textHeight = authorHeight + dateHeight;
 	const auto headerHeight = std::max(textHeight, avatarSize);

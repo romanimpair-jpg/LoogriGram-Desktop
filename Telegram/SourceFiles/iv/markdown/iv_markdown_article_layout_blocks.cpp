@@ -1632,11 +1632,9 @@ bool LayoutMediaCaptionGeometry(
 		textBand.x(),
 		top + skip,
 		block->textWidth,
-		ResolveEditableHeight(
-			std::max(
-				block->leaf.countHeight(block->textWidth),
-				TextLineHeight(st.body)),
-			context));
+		std::max(
+			block->leaf.countHeight(block->textWidth),
+			TextLineHeight(st.body)));
 	*bottom = block->textRect.y() + block->textRect.height();
 	return true;
 }
@@ -1837,19 +1835,6 @@ int TextLineBaseline(
 		const style::TextStyle &style,
 		int top) {
 	return top + TextLineAscent(style);
-}
-
-int ResolveEditableHeight(
-		int naturalHeight,
-		LayoutContext context) {
-	const auto state = context.editableHeightOverride;
-	if (!state) {
-		return naturalHeight;
-	}
-	const auto index = state->nextEditableIndex++;
-	return (index == state->editableIndex)
-		? std::max(state->height, 1)
-		: naturalHeight;
 }
 
 [[nodiscard]] int LeafFirstLineBaseline(
@@ -4018,9 +4003,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	const auto &displayLeaf = usePlaceholder
 		? block->placeholderLeaf
 		: block->leaf;
-	auto height = ResolveEditableHeight(
-		LeafHeight(displayLeaf, textStyle, block->textWidth),
-		context);
+	auto height = LeafHeight(displayLeaf, textStyle, block->textWidth);
 	const auto clipped = prepared.quoteAuthor
 		? 0
 		: LeafCollapsedLineBottom(
@@ -4101,9 +4084,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	const auto &displayLeaf = usePlaceholder
 		? block->placeholderLeaf
 		: block->leaf;
-	const auto height = ResolveEditableHeight(
-		LeafHeight(displayLeaf, st.code, block->textWidth),
-		context);
+	const auto height = LeafHeight(displayLeaf, st.code, block->textWidth);
 	block->overflowed = (block->textWidth > viewportWidth);
 	block->horizontalScrollMax = scrollOwner
 		? std::max(block->textWidth - viewportWidth, 0)
@@ -4289,9 +4270,6 @@ LaidOutBlock LayoutGroupedMediaBlock(
 						st));
 		}
 	}
-	block->outer.setHeight(ResolveEditableHeight(
-		block->outer.height(),
-		context));
 	if (!(formula && formula->measured.success)) {
 		const auto &fallbackPadding = st.displayMath.fallbackPadding;
 		const auto &displayLeaf = usePlaceholder
@@ -4375,11 +4353,9 @@ LaidOutBlock LayoutGroupedMediaBlock(
 			left,
 			top,
 			block->textWidth,
-			ResolveEditableHeight(
-				std::max(
-					displayLeaf.countHeight(block->textWidth),
-					TextLineHeight(st.body)),
-				context));
+			std::max(
+				displayLeaf.countHeight(block->textWidth),
+				TextLineHeight(st.body)));
 		block->firstLineBaseline = LeafFirstLineBaseline(
 			displayLeaf,
 			block->textRect,
@@ -4487,9 +4463,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 						cellData.cell->textWidth,
 						true),
 					TextLineHeight(textStyle));
-			cellData.textHeight = ResolveEditableHeight(
-				naturalTextHeight,
-				context);
+			cellData.textHeight = naturalTextHeight;
 			const auto outerHeight = cellData.textHeight
 				+ padding.top()
 				+ padding.bottom();

@@ -2061,8 +2061,6 @@ public:
 		std::shared_ptr<MathRenderer> renderer);
 	~Impl();
 
-	void setRenderer(std::shared_ptr<MathRenderer> renderer);
-
 	void setMediaBlockHost(MediaBlockHost *host);
 
 	void setMediaPixelScale(double scale);
@@ -2078,12 +2076,6 @@ public:
 		int current);
 	[[nodiscard]] auto searchSources() const
 	-> std::vector<MarkdownArticleSearchSource>;
-
-	void setEditableHeightOverride(int editableIndex, int height);
-
-	void setEditableHeightOverrideForSegment(int segmentIndex, int height);
-
-	void setTextLeafHeightOverride(int textLeafIndex, int height);
 
 	[[nodiscard]] int maxWidth();
 	[[nodiscard]] int lastLayoutWidth() const;
@@ -2147,20 +2139,7 @@ public:
 
 	[[nodiscard]] bool segmentIsText(int index) const;
 
-	[[nodiscard]] int segmentLength(int index) const;
-
-	[[nodiscard]] int firstTextSegmentIndex() const;
-
-	[[nodiscard]] int textLeafIndexForSegment(int segmentIndex) const;
-
-	[[nodiscard]] int segmentIndexForTextLeafIndex(int textLeafIndex) const;
-
-	[[nodiscard]] int editableIndexForSegment(int segmentIndex) const;
-
 	[[nodiscard]] QRect segmentRect(int segmentIndex) const;
-
-	[[nodiscard]] MarkdownArticleTextLeafStyle textLeafStyleForSegment(
-		int segmentIndex) const;
 
 	[[nodiscard]] int selectionOffsetFromHit(
 		const MarkdownArticleHitTestResult &result,
@@ -2415,9 +2394,8 @@ private:
 		MarkdownArticleScrollOwnerIdentityHasher> _capturedScrollLefts;
 	std::optional<ActiveHorizontalScrollDrag> _activeHorizontalScrollDrag;
 	// LoogriGram: no editable max line width or text-empty overrides, and
-	// no task marker ripples; only the article editor set them.
-	int _editableHeightOverrideIndex = -1;
-	int _editableHeightOverride = 0;
+	// no task marker ripples or editable height overrides; only the
+	// article editor set them.
 	bool _blocksPainted = false;
 
 };
@@ -2433,13 +2411,6 @@ MarkdownArticle::Impl::Impl(
 
 MarkdownArticle::Impl::~Impl() {
 	releasePressedHandler();
-}
-
-void MarkdownArticle::Impl::setRenderer(std::shared_ptr<MathRenderer> renderer) {
-	_renderer = std::move(renderer);
-	SetInlineFormulaObjectCacheRenderer(_inlineFormulaObjects, _renderer);
-	invalidateRasterCache();
-	invalidateLayout();
 }
 
 void MarkdownArticle::Impl::setMediaBlockHost(MediaBlockHost *host) {
@@ -2552,34 +2523,6 @@ auto MarkdownArticle::Impl::searchSources() const
 		result.push_back(std::move(source));
 	}
 	return result;
-}
-
-void MarkdownArticle::Impl::setEditableHeightOverride(
-		int editableIndex,
-		int height) {
-	editableIndex = std::max(editableIndex, -1);
-	height = std::max(height, 0);
-	if (_editableHeightOverrideIndex == editableIndex
-		&& _editableHeightOverride == height) {
-		return;
-	}
-	_editableHeightOverrideIndex = editableIndex;
-	_editableHeightOverride = height;
-	invalidateGeometry();
-}
-
-void MarkdownArticle::Impl::setEditableHeightOverrideForSegment(
-		int segmentIndex,
-		int height) {
-	setEditableHeightOverride(editableIndexForSegment(segmentIndex), height);
-}
-
-void MarkdownArticle::Impl::setTextLeafHeightOverride(
-		int textLeafIndex,
-		int height) {
-	setEditableHeightOverrideForSegment(
-		segmentIndexForTextLeafIndex(textLeafIndex),
-		height);
 }
 
 int MarkdownArticle::Impl::maxWidth() {
@@ -2871,63 +2814,6 @@ bool MarkdownArticle::Impl::segmentIsText(int index) const {
 	return segment && segment->isTextLeaf();
 }
 
-int MarkdownArticle::Impl::segmentLength(int index) const {
-	const auto segment = FindSegment(&_segments, index);
-	return segment ? SegmentLength(*segment) : 0;
-}
-
-int MarkdownArticle::Impl::firstTextSegmentIndex() const {
-	for (const auto &segment : _segments) {
-		if (segment.isTextLeaf()) {
-			return segment.index;
-		}
-	}
-	return -1;
-}
-
-int MarkdownArticle::Impl::textLeafIndexForSegment(int segmentIndex) const {
-	auto textLeafIndex = 0;
-	for (const auto &segment : _segments) {
-		if (!segment.isTextLeaf()) {
-			continue;
-		} else if (segment.index == segmentIndex) {
-			return textLeafIndex;
-		}
-		++textLeafIndex;
-	}
-	return -1;
-}
-
-int MarkdownArticle::Impl::segmentIndexForTextLeafIndex(
-		int textLeafIndex) const {
-	if (textLeafIndex < 0) {
-		return -1;
-	}
-	auto current = 0;
-	for (const auto &segment : _segments) {
-		if (!segment.isTextLeaf()) {
-			continue;
-		} else if (current == textLeafIndex) {
-			return segment.index;
-		}
-		++current;
-	}
-	return -1;
-}
-
-int MarkdownArticle::Impl::editableIndexForSegment(int segmentIndex) const {
-	auto editableIndex = 0;
-	for (const auto &segment : _segments) {
-		if (!IsEditableSegment(segment)) {
-			continue;
-		} else if (segment.index == segmentIndex) {
-			return editableIndex;
-		}
-		++editableIndex;
-	}
-	return -1;
-}
-
 QRect MarkdownArticle::Impl::segmentRect(int segmentIndex) const {
 	const auto segment = FindSegment(&_segments, segmentIndex);
 	if (!segment) {
@@ -2941,26 +2827,6 @@ QRect MarkdownArticle::Impl::segmentRect(int segmentIndex) const {
 		return segment->block ? segment->block->formulaRect : QRect();
 	}
 	return QRect();
-}
-
-MarkdownArticleTextLeafStyle MarkdownArticle::Impl::textLeafStyleForSegment(
-		int segmentIndex) const {
-	const auto segment = FindSegment(&_segments, segmentIndex);
-	if (!segment || !segment->isTextLeaf()) {
-		return {};
-	}
-	const auto &st = layoutStyle();
-	const auto &textStyle = TextStyleForSegment(*segment, st);
-	return {
-		.textStyle = &textStyle,
-		.textColor = TextColorForSegment(*segment, st),
-		.markBg = MarkBgColorForStyle(st),
-		.lineHeight = TextLineHeight(textStyle),
-		.align = segment->align,
-		.italic = segment->block
-			&& segment->block->pullquote
-			&& !segment->block->quoteAuthor,
-	};
 }
 
 int MarkdownArticle::Impl::selectionOffsetFromHit(
@@ -4291,14 +4157,6 @@ void MarkdownArticle::Impl::relayout(int width) {
 		.spoilerLinkFilter = _textSpoilerLinkFilter,
 		.inlineButtonPaintState = _inlineButtonPaintState,
 	};
-	if (_editableHeightOverrideIndex >= 0 && _editableHeightOverride > 0) {
-		context.editableHeightOverride
-			= std::make_shared<EditableHeightOverride>(
-				EditableHeightOverride{
-					.editableIndex = _editableHeightOverrideIndex,
-					.height = _editableHeightOverride,
-				});
-	}
 	context.mediaBlockFactory = [=](const PreparedBlock &prepared) {
 		auto block = getOrCreateMediaBlock(prepared);
 		if (!block
@@ -4364,14 +4222,6 @@ void MarkdownArticle::Impl::relayoutRetained(int width) {
 		.spoilerLinkFilter = _textSpoilerLinkFilter,
 		.inlineButtonPaintState = _inlineButtonPaintState,
 	};
-	if (_editableHeightOverrideIndex >= 0 && _editableHeightOverride > 0) {
-		context.editableHeightOverride
-			= std::make_shared<EditableHeightOverride>(
-				EditableHeightOverride{
-					.editableIndex = _editableHeightOverrideIndex,
-					.height = _editableHeightOverride,
-				});
-	}
 	context.mediaBlockFactory = [=](const PreparedBlock &prepared) {
 		return getOrCreateMediaBlock(prepared);
 	};
@@ -4409,10 +4259,6 @@ MarkdownArticle::~MarkdownArticle() = default;
 MarkdownArticle::MarkdownArticle(MarkdownArticle &&) noexcept = default;
 MarkdownArticle &MarkdownArticle::operator=(MarkdownArticle &&) noexcept = default;
 
-void MarkdownArticle::setRenderer(std::shared_ptr<MathRenderer> renderer) {
-	_impl->setRenderer(std::move(renderer));
-}
-
 void MarkdownArticle::setMediaBlockHost(MediaBlockHost *host) {
 	_impl->setMediaBlockHost(host);
 }
@@ -4444,18 +4290,6 @@ void MarkdownArticle::setSearchMatches(
 auto MarkdownArticle::searchSources() const
 -> std::vector<MarkdownArticleSearchSource> {
 	return _impl->searchSources();
-}
-
-void MarkdownArticle::setEditableHeightOverride(
-		int editableIndex,
-		int height) {
-	_impl->setEditableHeightOverride(editableIndex, height);
-}
-
-void MarkdownArticle::setTextLeafHeightOverride(
-		int textLeafIndex,
-		int height) {
-	_impl->setTextLeafHeightOverride(textLeafIndex, height);
 }
 
 void MarkdownArticle::invalidateLayout() {
@@ -4585,22 +4419,6 @@ bool MarkdownArticle::segmentIsText(int index) const {
 	return _impl->segmentIsText(index);
 }
 
-int MarkdownArticle::segmentLength(int index) const {
-	return _impl->segmentLength(index);
-}
-
-int MarkdownArticle::firstTextSegmentIndex() const {
-	return _impl->firstTextSegmentIndex();
-}
-
-int MarkdownArticle::textLeafIndexForSegment(int segmentIndex) const {
-	return _impl->textLeafIndexForSegment(segmentIndex);
-}
-
-int MarkdownArticle::segmentIndexForTextLeafIndex(int textLeafIndex) const {
-	return _impl->segmentIndexForTextLeafIndex(textLeafIndex);
-}
-
 QRect MarkdownArticle::segmentRect(int segmentIndex) const {
 	return _impl->segmentRect(segmentIndex);
 }
@@ -4611,11 +4429,6 @@ std::vector<QRect> MarkdownArticle::unsupportedNoticeRects() const {
 
 bool MarkdownArticle::hasUnsupportedNotices() const {
 	return _impl->hasUnsupportedNotices();
-}
-
-MarkdownArticleTextLeafStyle MarkdownArticle::textLeafStyleForSegment(
-		int segmentIndex) const {
-	return _impl->textLeafStyleForSegment(segmentIndex);
 }
 
 int MarkdownArticle::selectionOffsetFromHit(

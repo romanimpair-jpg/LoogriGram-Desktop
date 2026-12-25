@@ -348,7 +348,6 @@ public:
 		const Ui::Text::CustomEmoji::Context &context,
 		const QString &replacementText,
 		int fallbackWidth) const;
-	void setRenderer(std::shared_ptr<MathRenderer> renderer);
 	void invalidatePaletteCache();
 	void invalidateRasterCache();
 
@@ -1480,9 +1479,12 @@ RenderedFormula EnsureFormulaRendered(
 
 class InlineFormulaObjectCache final {
 public:
-	InlineFormulaObjectCache() = default;
+	// LoogriGram: the renderer is fixed here; no setRenderer() on this
+	// cache or its shared states, only the article editor swapped it.
+	explicit InlineFormulaObjectCache(std::shared_ptr<MathRenderer> renderer)
+	: _renderer(std::move(renderer)) {
+	}
 
-	void setRenderer(std::shared_ptr<MathRenderer> renderer);
 	void clear();
 	void invalidatePaletteCache();
 	void invalidateRasterCache();
@@ -1582,11 +1584,6 @@ void InlineFormulaSharedState::paint(
 		Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
 		fallbackText);
 	p.restore();
-}
-
-void InlineFormulaSharedState::setRenderer(std::shared_ptr<MathRenderer> renderer) {
-	_renderer = std::move(renderer);
-	invalidateRasterCache();
 }
 
 void InlineFormulaSharedState::invalidatePaletteCache() {
@@ -1731,16 +1728,6 @@ bool InlineFormulaObject::ready() {
 
 bool InlineFormulaObject::readyInDefaultState() {
 	return true;
-}
-
-void InlineFormulaObjectCache::setRenderer(std::shared_ptr<MathRenderer> renderer) {
-	_renderer = std::move(renderer);
-	for (const auto &entry : _states) {
-		const auto &state = entry.second;
-		if (state) {
-			state->setRenderer(_renderer);
-		}
-	}
 }
 
 void InlineFormulaObjectCache::clear() {
@@ -2298,17 +2285,7 @@ auto InlineFormulaObjectCache::lookupOrCreate(
 
 std::shared_ptr<InlineFormulaObjectCache> CreateInlineFormulaObjectCache(
 		std::shared_ptr<MathRenderer> renderer) {
-	auto result = std::make_shared<InlineFormulaObjectCache>();
-	result->setRenderer(std::move(renderer));
-	return result;
-}
-
-void SetInlineFormulaObjectCacheRenderer(
-		const std::shared_ptr<InlineFormulaObjectCache> &cache,
-		std::shared_ptr<MathRenderer> renderer) {
-	if (cache) {
-		cache->setRenderer(std::move(renderer));
-	}
+	return std::make_shared<InlineFormulaObjectCache>(std::move(renderer));
 }
 
 void ClearInlineFormulaObjectCache(
