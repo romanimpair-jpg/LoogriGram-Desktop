@@ -548,7 +548,11 @@ them left out by hand.
 hardening's "First not taken, then taken" above), the second merged by hand.
 
 **WebRTC: a small batch instead of M159** (2026-12-25, the user's call
-after a review of the M159 move on 2026-12-24; released in `g33deef3`). M159 is a
+after a review of the M159 move on 2026-12-24; released in `g33deef3`). The
+full move was then planned in detail and **parked** (the user, 2026-12-25:
+not worth it at this time - about 4-6 sessions here and 8-11 on Android,
+more if channel live streams stay playable, since M159's tgcalls no longer
+plays broadcast parts and its in-app player would have to be ported). M159 is a
 feature import - tgcalls 275 files with group calls on a new engine,
 stream playback moved into the app, a DRED model fetched through a new
 API - and none of the WebRTC CVEs it fixes that calls reach is missing
