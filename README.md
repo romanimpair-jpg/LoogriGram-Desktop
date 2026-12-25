@@ -58,6 +58,8 @@ One switch in the main menu, next to Night Mode.
 ### Fixed
 
 - Pressing Enter or Space on a focused button acts once. With the pointer also over the button, it acted twice.
+- Scrolling a chat full of animated stickers, emoji or GIFs no longer makes animations briefly less smooth.
+- Transferring a channel or group to someone when you're over the communities limit shows that limit, instead of a "server error".
 
 ### Kept on purpose
 
