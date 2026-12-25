@@ -89,6 +89,9 @@ Security fixes from newer Telegram releases are carried over without the rest of
 - In a group, a reply meant privately for a bot (to its private message, or with one of its private commands) is never posted to the whole group if the bot's message disappears first: it isn't sent, or Send is refused. That includes an album still uploading.
 - A bot start link (`t.me/somebot?start=…`) clicked anywhere but the bot's own chat opens the chat with its Start button instead of starting the bot for you.
 - A trimmed video's cover, the picture others see before playing, is always a frame you kept.
+- With "Use proxy for calls" on, a call no longer connects straight to the other person, who could then see your IP address; it goes through your proxy to Telegram's relays.
+- With peer-to-peer calls off, the other side of a call can no longer make your computer look up an address of its choosing.
+- A malformed video frame in a call no longer crashes the app.
 - A link to a look-alike address under a non-Latin ending (`.рф` and the like) asks before opening and shows the address encoded, as Latin ones already did.
 
 ## Installing and updating
