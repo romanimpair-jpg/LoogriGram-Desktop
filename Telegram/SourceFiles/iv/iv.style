@@ -153,8 +153,6 @@ ivSummaryMathIcon: IconEmoji {
 	icon: icon {{ "menu/rich/math-18x18", dialogsTextFg }};
 	padding: margins(0px, 1px, 3px, 0px);
 }
-ivEditorButtonRowControlSize: 22px;
-ivEditorButtonRowControlSkip: 4px;
 MarkdownBlockSkips {
 	paragraph: pixels;
 	heading: pixels;
@@ -240,7 +238,6 @@ MarkdownDetails {
 	summaryStyle: TextStyle;
 	icon: icon;
 	iconSkip: pixels;
-	stateSkip: pixels;
 }
 MarkdownEmbedPost {
 	padding: margins;
@@ -569,7 +566,6 @@ defaultMarkdownDetails: MarkdownDetails {
 	summaryStyle: defaultMarkdownDetailsSummaryStyle;
 	icon: icon {{ "history_down_arrow", windowSubTextFg }};
 	iconSkip: 8px;
-	stateSkip: 8px;
 }
 defaultMarkdownEmbedPostAuthorStyle: TextStyle(defaultMarkdownBodyStyle) {
 	font: font(16px semibold);

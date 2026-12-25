@@ -45,8 +45,8 @@ struct LaidOutTableCell {
 	Ui::Text::String leaf;
 	QRect logicalOuter;
 	QRect logicalTextRect;
-	QString placeholderText;
-	Ui::Text::String placeholderLeaf;
+	// LoogriGram: no edit placeholder text or leaf, here or in LaidOutBlock;
+	// only the article editor's edit mode set them (2026-12-25).
 	QRect outer;
 	QRect textRect;
 	int textWidth = 0;
@@ -87,7 +87,6 @@ struct LaidOutBlockLogicalGeometry {
 	QRect markerRect;
 	QRect contentRect;
 	QRect collapseControlRect;
-	QRect buttonRowControlRect;
 	QRect formulaRect;
 	QRect tableRect;
 	QRect mediaRect;
@@ -98,8 +97,6 @@ struct LaidOutBlockLogicalGeometry {
 struct LaidOutBlock {
 	PreparedBlockKind kind = PreparedBlockKind::Paragraph;
 	Ui::Text::String leaf;
-	QString placeholderText;
-	Ui::Text::String placeholderLeaf;
 	Ui::Text::String labelLeaf;
 	Ui::Text::String subtitleLeaf;
 	Ui::Text::String actionLeaf;
@@ -130,7 +127,8 @@ struct LaidOutBlock {
 	QRect markerRect;
 	QRect contentRect;
 	QRect collapseControlRect;
-	QRect buttonRowControlRect;
+	// LoogriGram: no buttonRowControlRect or collapsedAtomic; only the
+	// article editor's edit mode set them (2026-12-25).
 	QRect formulaRect;
 	QRect tableRect;
 	QRect mediaRect;
@@ -166,8 +164,6 @@ struct LaidOutBlock {
 	style::align formulaAlign = style::al_left;
 	bool collapsed = false;
 	bool collapsedLinesExceeded = false;
-	bool collapsedAtomic = false;
-	bool detailsOpen = false;
 	bool rtl = false;
 	bool overflowed = false;
 	bool tableBordered = true;
@@ -209,14 +205,12 @@ struct LaidOutBlock {
 
 enum class CachedTextLeafSlot {
 	Leaf,
-	Placeholder,
 	Label,
 	Subtitle,
 	Action,
 	Marker,
 	Fallback,
 	TableCellText,
-	TableCellPlaceholder,
 };
 
 enum class CachedTextLeafIdentityKind {
@@ -319,7 +313,7 @@ struct LayoutContext {
 	double mediaPixelScale = 1.;
 	bool tightList = false;
 	bool useArticleBands = false;
-	bool editMode = false;
+	// LoogriGram: no editMode; only the article editor set it (2026-12-25).
 	bool rtl = false;
 	bool hideEmptyQuoteAuthor = false;
 	bool collapsibleQuoteCollapsed = false;
@@ -482,12 +476,6 @@ struct TableCellMinimumWidthConstraint {
 [[nodiscard]] const style::TextStyle &TextStyleFor(
 	const PreparedBlock &block,
 	const style::Markdown &st);
-[[nodiscard]] const style::TextStyle &EditPlaceholderTextStyleFor(
-	const PreparedBlock &block,
-	const style::Markdown &st);
-[[nodiscard]] TextWithEntities EditPlaceholderTextValue(
-	const PreparedBlock &block,
-	const QString &text);
 void CopyCachedTextLeafs(
 	const std::vector<PreparedBlock> &preparedBlocks,
 	std::vector<LaidOutBlock> *blocks,
@@ -515,14 +503,8 @@ void BuildOrReusePlainTextLeaf(
 	const QString &text,
 	int minResizeWidth,
 	LayoutContext context = {});
-void BuildOrReuseEditPlaceholderLeaf(
-	QString *placeholderText,
-	Ui::Text::String *placeholderLeaf,
-	const PreparedBlock &prepared,
-	const QString &text,
-	const style::TextStyle &textStyle,
-	int minResizeWidth,
-	LayoutContext context = {});
+// LoogriGram: no edit placeholder leaves, their text values or styles;
+// only the article editor's edit mode laid them out (2026-12-25).
 void ApplyPreparedEditSources(
 	LaidOutBlock *block,
 	const PreparedBlock &prepared);

@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "iv/markdown/iv_markdown_article.h"
 #include "base/unixtime.h"
-#include "base/flat_set.h"
 #include "iv/markdown/iv_markdown_media_block.h"
 #include "iv/markdown/iv_markdown_slideshow_chrome.h"
 
@@ -43,7 +42,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_element.h"
 #include "history/view/history_view_message.h"
 #include "history/view/media/history_view_media.h"
-#include "history/view/media/history_view_media_grouped.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
 #include "ui/basic_click_handlers.h"
@@ -230,39 +228,6 @@ struct IvHistoryViewHit {
 	return result;
 }
 
-[[nodiscard]] MediaActivation SpoileredGroupedItemActivation(
-		int itemIndex,
-		const base::flat_map<
-			uint64,
-			std::shared_ptr<PhotoRuntime>> &photos,
-		const base::flat_map<
-			uint64,
-			std::shared_ptr<DocumentRuntime>> &documents,
-		const base::flat_map<uint64, int> &indices,
-		const base::flat_set<uint64> &spoilered) {
-	auto result = MediaActivation();
-	for (const auto &[id, index] : indices) {
-		if (index != itemIndex || !spoilered.contains(id)) {
-			continue;
-		}
-		const auto i = photos.find(id);
-		if (i != end(photos)) {
-			result.kind = MediaActivationKind::Photo;
-			result.photo = i->second;
-			result.itemIndex = itemIndex;
-		} else {
-			const auto j = documents.find(id);
-			if (j != end(documents)) {
-				result.kind = MediaActivationKind::Document;
-				result.document = j->second;
-				result.itemIndex = itemIndex;
-			}
-		}
-		break;
-	}
-	return result;
-}
-
 [[nodiscard]] not_null<HistoryItem*> CreateIvHostMessage(
 		not_null<History*> history,
 		QString pageUrl) {
@@ -331,12 +296,10 @@ private:
 	[[nodiscard]] IvHistoryViewHit resolveLocalHit(QPoint point) const;
 
 	[[nodiscard]] IvHistoryViewHit classifyState(
-			const HistoryView::TextState &state,
-			QPoint localPoint) const;
+			const HistoryView::TextState &state) const;
 
 	[[nodiscard]] IvHistoryViewHit classifyHandler(
-			const ClickHandlerPtr &handler,
-			QPoint localPoint) const;
+			const ClickHandlerPtr &handler) const;
 
 	[[nodiscard]] bool probeSupport();
 
@@ -359,9 +322,8 @@ private:
 		uint64,
 		std::shared_ptr<DocumentRuntime>> _groupedDocumentRuntimes;
 	const base::flat_map<uint64, int> _groupedItemIndices;
-	const base::flat_set<uint64> _groupedSpoileredIds;
-	const bool _spoiler = false;
-	const bool _editMode = false;
+	// LoogriGram: no spoiler or edit mode; only the article editor's edit
+	// mode opened spoilered media directly (2026-12-25).
 	const std::shared_ptr<IvHistoryViewMediaHost> _host;
 	const std::vector<std::shared_ptr<void>> _keepAlive;
 	std::unique_ptr<HistoryView::Media> _media;
@@ -383,9 +345,6 @@ IvHistoryViewBlock::IvHistoryViewBlock(
 , _groupedPhotoRuntimes(std::move(descriptor.groupedPhotos))
 , _groupedDocumentRuntimes(std::move(descriptor.groupedDocuments))
 , _groupedItemIndices(std::move(descriptor.groupedItemIndices))
-, _groupedSpoileredIds(std::move(descriptor.groupedSpoileredIds))
-, _spoiler(descriptor.spoiler)
-, _editMode(descriptor.editMode)
 , _host(std::move(descriptor.host))
 , _keepAlive(std::move(descriptor.keepAlive)) {
 	if (descriptor.mediaFactory) {
@@ -556,29 +515,22 @@ IvHistoryViewHit IvHistoryViewBlock::resolveLocalHit(QPoint point) const {
 			.flags = Ui::Text::StateRequest::Flag::LookupLink
 				| Ui::Text::StateRequest::Flag::LookupCustomTooltip,
 		});
-	return classifyState(state, point);
+	return classifyState(state);
 }
 
 IvHistoryViewHit IvHistoryViewBlock::classifyState(
-		const HistoryView::TextState &state,
-		QPoint localPoint) const {
-	return classifyHandler(state.link, localPoint);
+		const HistoryView::TextState &state) const {
+	return classifyHandler(state.link);
 }
 
 IvHistoryViewHit IvHistoryViewBlock::classifyHandler(
-		const ClickHandlerPtr &handler,
-		QPoint localPoint) const {
+		const ClickHandlerPtr &handler) const {
 	auto result = IvHistoryViewHit();
 	if (!handler) {
 		return result;
 	}
 	if (_kind == IvHistoryViewMediaKind::Photo) {
 		if (std::dynamic_pointer_cast<LambdaClickHandler>(handler)) {
-			if (_editMode && _spoiler && _photoRuntime) {
-				result.activation.kind = MediaActivationKind::Photo;
-				result.activation.photo = _photoRuntime;
-				return result;
-			}
 			result.link = handler;
 			return result;
 		}
@@ -595,39 +547,6 @@ IvHistoryViewHit IvHistoryViewBlock::classifyHandler(
 		}
 		result.supported = false;
 		return result;
-	}
-	if (std::dynamic_pointer_cast<LambdaClickHandler>(handler)) {
-		if (_kind == IvHistoryViewMediaKind::Document
-			&& _editMode
-			&& _spoiler
-			&& _documentRuntime) {
-			result.activation.kind = MediaActivationKind::Document;
-			result.activation.document = _documentRuntime;
-			return result;
-		}
-		if (_editMode && _kind == IvHistoryViewMediaKind::GroupedMedia) {
-			const auto grouped = dynamic_cast<HistoryView::GroupedMedia*>(
-				_media.get());
-			if (grouped) {
-				const auto count = int(_groupedItemIndices.size());
-				for (auto i = 0; i != count; ++i) {
-					if (!grouped->groupItemRect(i).contains(localPoint)) {
-						continue;
-					}
-					auto activation = SpoileredGroupedItemActivation(
-						i,
-						_groupedPhotoRuntimes,
-						_groupedDocumentRuntimes,
-						_groupedItemIndices,
-						_groupedSpoileredIds);
-					if (activation.kind != MediaActivationKind::None) {
-						result.activation = std::move(activation);
-						return result;
-					}
-					break;
-				}
-			}
-		}
 	}
 	if (_kind == IvHistoryViewMediaKind::GroupedMedia) {
 		auto grouped = ClassifyGroupedHandler(
@@ -872,9 +791,8 @@ private:
 		uint64,
 		std::shared_ptr<DocumentRuntime>> _groupedDocumentRuntimes;
 	const base::flat_map<uint64, int> _groupedItemIndices;
-	const base::flat_set<uint64> _groupedSpoileredIds;
 	const ::Data::FileOrigin _fileOrigin;
-	const bool _editMode = false;
+	// LoogriGram: no spoilered ids or edit mode (see IvHistoryViewBlock).
 	std::vector<std::unique_ptr<HistoryView::Media>> _slides;
 	rpl::lifetime _itemDeathLifetime;
 	std::vector<QSize> _slideOriginalSizes;
@@ -914,9 +832,7 @@ IvHistoryViewSlideshowBlock::IvHistoryViewSlideshowBlock(
 , _groupedPhotoRuntimes(std::move(descriptor.groupedPhotos))
 , _groupedDocumentRuntimes(std::move(descriptor.groupedDocuments))
 , _groupedItemIndices(std::move(descriptor.groupedItemIndices))
-, _groupedSpoileredIds(std::move(descriptor.groupedSpoileredIds))
 , _fileOrigin(descriptor.fileOrigin)
-, _editMode(descriptor.editMode)
 , _slideOriginalSizes(std::move(descriptor.slideOriginalSizes)) {
 	// Subscribed before the loop below, which can return early with some
 	// slides already created. We outlive the view they are parented to, so
@@ -1562,19 +1478,6 @@ IvHistoryViewHit IvHistoryViewSlideshowBlock::classifyState(
 	const auto &handler = state.link;
 	if (!handler) {
 		return result;
-	}
-	if (_editMode
-		&& std::dynamic_pointer_cast<LambdaClickHandler>(handler)) {
-		auto activation = SpoileredGroupedItemActivation(
-			index,
-			_groupedPhotoRuntimes,
-			_groupedDocumentRuntimes,
-			_groupedItemIndices,
-			_groupedSpoileredIds);
-		if (activation.kind != MediaActivationKind::None) {
-			result.activation = std::move(activation);
-			return result;
-		}
 	}
 	auto grouped = ClassifyGroupedHandler(
 		handler,

@@ -298,7 +298,8 @@ struct PreparedTableCell {
 	int rowspan = 1;
 	std::optional<PreparedEditTableCellSource> editCell;
 	std::optional<PreparedEditLeafSource> editLeaf;
-	QString editPlaceholderText;
+	// LoogriGram: no editPlaceholderText, here or in PreparedBlock; only
+	// the article editor's edit mode set it (2026-12-25).
 };
 
 struct PreparedTableRow {
@@ -316,7 +317,8 @@ struct PreparedPhotoBlockData {
 	TextWithEntities caption;
 	bool spoiler = false;
 	bool viewerOpen = false;
-	bool editMode = false;
+	// LoogriGram: no editMode here or below; only the article editor
+	// prepared in edit mode (2026-12-25).
 };
 
 enum class PreparedMediaItemKind {
@@ -336,7 +338,6 @@ struct PreparedVideoBlockData {
 	PreparedMediaBlockId id;
 	PreparedMediaItemData media;
 	TextWithEntities caption;
-	bool editMode = false;
 };
 
 struct PreparedDocumentBlockData {
@@ -381,7 +382,6 @@ struct PreparedGroupedMediaBlockData {
 	PreparedGroupedMediaIntent intent = PreparedGroupedMediaIntent::Collage;
 	std::vector<PreparedGroupedMediaItemData> items;
 	TextWithEntities caption;
-	bool editMode = false;
 };
 
 enum class PlaceholderIntent : uchar {
@@ -465,21 +465,22 @@ struct PreparedBlock {
 	bool tableStriped = false;
 	bool tableCompact = false;
 	bool collapsed = false;
-	bool detailsOpen = false;
+	// LoogriGram: no detailsOpen, here or in LaidOutBlock; only the article
+	// editor's edit mode showed the details state (2026-12-25).
 	bool depthClamped = false;
 	bool tight = false;
 	bool supplementary = false;
 	bool pullquote = false;
 	bool quoteAuthor = false;
 	bool footer = false;
-	bool forceTextSegment = false;
+	// LoogriGram: no forceTextSegment; only the article editor's edit mode
+	// set it (2026-12-25).
 	bool orderedReversed = false;
 	std::optional<PreparedEditBlockSource> editBlock;
 	std::optional<PreparedEditListItemSource> editListItem;
 	std::optional<PreparedEditLeafSource> editLeaf;
 	QString articleOrderedMarkerText;
 	QString orderedMarkerText;
-	QString editPlaceholderText;
 };
 
 struct PreparedRenderDocument {
@@ -567,7 +568,7 @@ struct NativeInstantViewPrepareRequest {
 	std::shared_ptr<MediaRuntime> mediaRuntime;
 	std::optional<MarkdownPrepareDimensions> dimensionsOverride;
 	std::optional<MarkdownPrepareTableRenderLimits> tableRenderLimits;
-	bool editMode = false;
+	// LoogriGram: no editMode; only the article editor set it.
 	bool unsupportedBlockNotices = false;
 };
 
@@ -577,7 +578,6 @@ struct MarkdownArticleContent {
 	std::vector<PreparedFormulaSlot> formulas;
 	std::shared_ptr<MediaRuntime> mediaRuntime;
 	std::shared_ptr<const Iv::RichPage> richPage;
-	bool editMode = false;
 	PrepareFailureStatus failure;
 	PrepareDebugStats debug;
 };
@@ -619,7 +619,8 @@ struct NativeInstantViewPrepareResult {
 [[nodiscard]] MarkdownPrepareDimensions CaptureMarkdownPrepareDimensions();
 [[nodiscard]] MarkdownPrepareDimensions CaptureMarkdownPrepareDimensions(
 	const style::Markdown &st);
-[[nodiscard]] QString HeadingLevelLabel(int level);
+// LoogriGram: no HeadingLevelLabel(); only the article editor's heading
+// placeholders used it (2026-12-25).
 [[nodiscard]] QString FormatPreparedOrderedRawMarkerText(
 	const QString &raw,
 	ListDelimiter delimiter);

@@ -8,7 +8,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "iv/markdown/iv_markdown_article_layout_structure.h"
 #include "iv/markdown/iv_markdown_article_text.h"
 
-#include "lang/lang_keys.h"
 #include "ui/text/text_renderer.h" // Ui::Text::kQuoteCollapsedLines
 
 #include "styles/style_iv.h"
@@ -94,9 +93,7 @@ namespace {
 void RefreshLogicalGeometry(LaidOutBlock *block);
 
 [[nodiscard]] int FlowBlockVisibleTextWidth(const LaidOutBlock &block) {
-	const auto &leaf = block.placeholderLeaf.isEmpty()
-		? block.leaf
-		: block.placeholderLeaf;
+	const auto &leaf = block.leaf;
 	return (leaf.isEmpty() || block.textRect.isEmpty())
 		? 0
 		: std::min(leaf.maxWidth(), block.textRect.width());
@@ -321,7 +318,6 @@ void RefreshLogicalGeometry(LaidOutBlock *block) {
 		.markerRect = block->markerRect,
 		.contentRect = block->contentRect,
 		.collapseControlRect = block->collapseControlRect,
-		.buttonRowControlRect = block->buttonRowControlRect,
 		.formulaRect = block->formulaRect,
 		.tableRect = block->tableRect,
 		.mediaRect = block->mediaRect,
@@ -345,7 +341,6 @@ void ClearBlockGeometry(LaidOutBlock *block) {
 	block->markerRect = QRect();
 	block->contentRect = QRect();
 	block->collapseControlRect = QRect();
-	block->buttonRowControlRect = QRect();
 	block->formulaRect = QRect();
 	block->tableRect = QRect();
 	block->mediaRect = QRect();
@@ -537,19 +532,8 @@ void FinalizeOwnerSelection(
 		: details.headerPadding;
 }
 
-[[nodiscard]] QString DetailsStateText(bool open) {
-	return open
-		? tr::lng_iv_details_state_expanded(tr::now)
-		: tr::lng_iv_details_state_collapsed(tr::now);
-}
-
-[[nodiscard]] int DetailsStateReserveWidth(const style::Markdown &st) {
-	return std::max({
-		st.details.summaryStyle.font->width(DetailsStateText(false)),
-		st.details.summaryStyle.font->width(DetailsStateText(true)),
-		1,
-	});
-}
+// LoogriGram: no details state text or its reserved width; only the
+// article editor's edit mode showed it (2026-12-25).
 
 [[nodiscard]] QMargins DetailsBodyPadding(
 		LayoutContext context,
@@ -578,18 +562,12 @@ void FinalizeOwnerSelection(
 			? 0
 			: TextLineHeight(st.details.summaryStyle);
 		const auto iconSkip = icon ? st.details.iconSkip : 0;
-		const auto action = context.editMode
-			? DetailsStateReserveWidth(st)
-			: 0;
-		const auto actionSkip = action ? st.details.stateSkip : 0;
 		return std::max(
 			band
 				- padding.left()
 				- padding.right()
 				- icon
-				- iconSkip
-				- actionSkip
-				- action,
+				- iconSkip,
 			1);
 	}
 	// Nested media frames are derived from prepared data (paddings and
@@ -1138,15 +1116,9 @@ void FinalizeOwnerSelection(
 			? 0
 			: TextLineHeight(st.details.summaryStyle);
 		const auto iconSkip = iconWidth ? st.details.iconSkip : 0;
-		const auto actionWidth = context.editMode
-			? DetailsStateReserveWidth(st)
-			: 0;
-		const auto actionSkip = actionWidth ? st.details.stateSkip : 0;
 		const auto headerMinimumWidth = HorizontalMarginsWidth(headerPadding)
 			+ iconWidth
 			+ iconSkip
-			+ actionSkip
-			+ actionWidth
 			+ DetailsSummaryContentMinimumWidth(
 				prepared,
 				formulas,
@@ -1290,8 +1262,7 @@ void FinalizeOwnerSelection(
 		const auto minimum = std::max(
 			ButtonRowMinWidth(
 				int(prepared.buttonRow.buttons.size()),
-				st.buttonRow)
-				+ (context.editMode ? ButtonRowControlReserve() : 0),
+				st.buttonRow),
 			1);
 		analysis.contentMinimumWidth = minimum;
 		analysis.contentPreferredWidth = minimum;
@@ -1325,12 +1296,8 @@ void FinalizeOwnerSelection(
 	return analysis;
 }
 
-[[nodiscard]] const Ui::Text::String &DisplayedLeaf(
-		const LaidOutBlock &block) {
-	return block.placeholderLeaf.isEmpty()
-		? block.leaf
-		: block.placeholderLeaf;
-}
+// LoogriGram: no DisplayedLeaf(); without the article editor's edit
+// placeholders the displayed leaf is always the block's own (2026-12-25).
 
 [[nodiscard]] int RetainedLeafMaxWidth(
 		const Ui::Text::String &leaf,
@@ -1420,15 +1387,14 @@ void FinalizeOwnerSelection(
 	case PreparedBlockKind::Paragraph:
 	case PreparedBlockKind::Thinking:
 	case PreparedBlockKind::Heading: {
-		const auto &displayLeaf = DisplayedLeaf(block);
 		analysis.contentMinimumWidth = std::max(
 			FlowBlockMinimumWidth(prepared, st),
 			IsAnchorOnlyBlock(prepared)
 				? 0
-				: LeafMinimumWidth(displayLeaf));
+				: LeafMinimumWidth(block.leaf));
 		analysis.contentPreferredWidth = IsAnchorOnlyBlock(prepared)
 			? 1
-			: RetainedLeafMaxWidth(displayLeaf);
+			: RetainedLeafMaxWidth(block.leaf);
 		analysis.outerMinimumWidth = analysis.contentMinimumWidth;
 		analysis.outerPreferredWidth = analysis.contentPreferredWidth;
 		analysis.scrollOwnerMinimumWidth = analysis.outerMinimumWidth;
@@ -1456,7 +1422,7 @@ void FinalizeOwnerSelection(
 			- HorizontalMarginsWidth(padding);
 		analysis.contentMinimumWidth = CodeBlockMinimumWidth(st);
 		analysis.contentPreferredWidth = HorizontalMarginsWidth(padding)
-			+ RetainedLeafMaxWidth(DisplayedLeaf(block));
+			+ RetainedLeafMaxWidth(block.leaf);
 		analysis.outerMinimumWidth = analysis.contentMinimumWidth;
 		analysis.outerPreferredWidth = analysis.contentPreferredWidth;
 		analysis.scrollOwnerMinimumWidth = analysis.outerMinimumWidth;
@@ -1497,11 +1463,8 @@ void FinalizeOwnerSelection(
 			analysis.contentPreferredWidth = analysis.contentMinimumWidth;
 		} else {
 			const auto &fallbackPadding = st.displayMath.fallbackPadding;
-			const auto &displayLeaf = block.placeholderLeaf.isEmpty()
-				? block.fallbackLeaf
-				: block.placeholderLeaf;
 			const auto fallbackWidth = RetainedLeafMaxWidth(
-				displayLeaf,
+				block.fallbackLeaf,
 				ReadableTextMinWidth(st.displayMath.fallbackStyle));
 			analysis.contentMinimumWidth = HorizontalMarginsWidth(padding)
 				+ HorizontalMarginsWidth(fallbackPadding)
@@ -1807,18 +1770,12 @@ void FinalizeOwnerSelection(
 			? 0
 			: TextLineHeight(st.details.summaryStyle);
 		const auto iconSkip = iconWidth ? st.details.iconSkip : 0;
-		const auto actionWidth = context.editMode
-			? DetailsStateReserveWidth(st)
-			: 0;
-		const auto actionSkip = actionWidth ? st.details.stateSkip : 0;
 		const auto summaryMinimumWidth = std::max(
 			ReadableTextMinWidth(st.details.summaryStyle),
-			LeafMinimumWidth(DisplayedLeaf(block)));
+			LeafMinimumWidth(block.leaf));
 		const auto headerMinimumWidth = HorizontalMarginsWidth(headerPadding)
 			+ iconWidth
 			+ iconSkip
-			+ actionSkip
-			+ actionWidth
 			+ summaryMinimumWidth;
 		const auto bodyPaddingWidth = HorizontalMarginsWidth(bodyPadding);
 		auto bodyMinimumWidth = 1;
@@ -1966,8 +1923,7 @@ void FinalizeOwnerSelection(
 		const auto minimum = std::max(
 			ButtonRowMinWidth(
 				int(prepared.buttonRow.buttons.size()),
-				st.buttonRow)
-				+ (context.editMode ? ButtonRowControlReserve() : 0),
+				st.buttonRow),
 			1);
 		analysis.contentMinimumWidth = minimum;
 		analysis.contentPreferredWidth = minimum;
@@ -2379,7 +2335,6 @@ using LayoutListChildCallback = std::function<std::optional<int>(
 	block.anchorId = prepared.anchorId;
 	block.anchorIds = prepared.anchorIds;
 	block.collapsed = prepared.collapsed;
-	block.detailsOpen = prepared.detailsOpen;
 	block.supplementary = prepared.supplementary;
 	const auto &details = st.details;
 	BuildOrReuseMarkedTextLeaf(
@@ -2395,30 +2350,6 @@ using LayoutListChildCallback = std::function<std::optional<int>(
 		mediaRuntime,
 		FlowTextMinResizeWidth(details.summaryStyle),
 		context);
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (usePlaceholder) {
-		BuildOrReuseEditPlaceholderLeaf(
-			&block.placeholderText,
-			&block.placeholderLeaf,
-			prepared,
-			prepared.editPlaceholderText,
-			details.summaryStyle,
-			PlainTextMinResizeWidth(details.summaryStyle),
-			context);
-	}
-	if (context.editMode) {
-		auto actionContext = context;
-		actionContext.rtl = false;
-		BuildOrReusePlainTextLeaf(
-			&block.actionLeaf,
-			CachedTextLeafSlot::Action,
-			prepared,
-			details.summaryStyle,
-			DetailsStateText(prepared.detailsOpen),
-			PlainTextMinResizeWidth(details.summaryStyle),
-			actionContext);
-	}
 	const auto bottom = LayoutDetailsBlockGeometry(
 		prepared,
 		&block,
@@ -3288,9 +3219,6 @@ int LayoutBlocks(
 	}
 	block->collapseToggleId = prepared.collapseToggleId;
 	block->collapsed = prepared.collapsed;
-	block->collapsedAtomic = context.editMode
-		&& prepared.collapsed
-		&& !prepared.collapseToggleId.isEmpty();
 	block->collapsedLinesExceeded = !block->children.empty()
 		&& !block->children.front().quoteAuthor
 		&& block->children.front().collapsedLinesExceeded;
@@ -3388,18 +3316,11 @@ int LayoutBlocks(
 	if (!block) {
 		return std::nullopt;
 	}
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (MissingRetainedLeaf(prepared.text.text, block->leaf)
-		|| (usePlaceholder && block->placeholderLeaf.isEmpty())) {
+	if (MissingRetainedLeaf(prepared.text.text, block->leaf)) {
 		return std::nullopt;
 	}
-	const auto actionWidth = context.editMode
-		? DetailsStateReserveWidth(st)
-		: 0;
-	if (actionWidth > 0 && block->actionLeaf.isEmpty()) {
-		return std::nullopt;
-	}
+	// LoogriGram: no edit placeholder or state text in the header; only
+	// the article editor's edit mode showed them (2026-12-25).
 	ClearBlockGeometry(block);
 	block->rtl = context.rtl;
 	const auto &details = st.details;
@@ -3416,10 +3337,8 @@ int LayoutBlocks(
 		: TextLineHeight(details.summaryStyle);
 	const auto iconHeight = iconWidth;
 	const auto iconSkip = iconWidth ? details.iconSkip : 0;
-	const auto actionSkip = actionWidth ? details.stateSkip : 0;
-	const auto actionZoneWidth = actionSkip + actionWidth;
 	const auto textLeft = context.rtl
-		? (left + headerPadding.right() + actionZoneWidth)
+		? (left + headerPadding.right())
 		: (left
 			+ headerPadding.left()
 			+ iconWidth
@@ -3429,24 +3348,12 @@ int LayoutBlocks(
 			- headerPadding.left()
 			- headerPadding.right()
 			- iconWidth
-			- iconSkip
-			- actionZoneWidth,
+			- iconSkip,
 		1);
-	const auto &displayLeaf = usePlaceholder
-		? block->placeholderLeaf
-		: block->leaf;
 	const auto summaryHeight = RetainedLeafHeight(
-		displayLeaf,
+		block->leaf,
 		details.summaryStyle,
 		block->textWidth);
-	auto actionHeight = 0;
-	if (actionWidth > 0) {
-		block->actionWidth = actionWidth;
-		actionHeight = RetainedLeafHeight(
-			block->actionLeaf,
-			details.summaryStyle,
-			block->actionWidth);
-	}
 	const auto headerContentHeight = std::max(summaryHeight, iconHeight);
 	const auto headerHeight = headerPadding.top()
 		+ headerContentHeight
@@ -3468,19 +3375,8 @@ int LayoutBlocks(
 			+ std::max((headerContentHeight - summaryHeight) / 2, 0),
 		block->textWidth,
 		summaryHeight);
-	if (actionZoneWidth > 0 && actionHeight > 0) {
-		const auto actionLeft = context.rtl
-			? (left + headerPadding.right())
-			: (left + headerWidth - headerPadding.right() - actionZoneWidth);
-		block->actionRect = QRect(
-			actionLeft,
-			top + headerPadding.top()
-				+ std::max((headerContentHeight - actionHeight) / 2, 0),
-			actionZoneWidth,
-			actionHeight);
-	}
 	block->firstLineBaseline = LeafFirstLineBaseline(
-		displayLeaf,
+		block->leaf,
 		block->textRect,
 		details.summaryStyle);
 	const auto childActiveScrollOwner = NextActiveScrollOwner(
@@ -3940,9 +3836,7 @@ int LayoutBlocks(
 		bool rtl) {
 	const auto outerRight = block.outer.x() + block.outer.width();
 	const auto textRight = [&] {
-		const auto &leaf = block.placeholderLeaf.isEmpty()
-			? block.leaf
-			: block.placeholderLeaf;
+		const auto &leaf = block.leaf;
 		return (leaf.isEmpty() || block.textRect.isEmpty())
 			? 0
 			: (block.textRect.x()
@@ -3967,9 +3861,7 @@ int LayoutBlocks(
 		if (block.flowTextAlign != style::al_left) {
 			return outerRight;
 		}
-		const auto &leaf = block.placeholderLeaf.isEmpty()
-			? block.leaf
-			: block.placeholderLeaf;
+		const auto &leaf = block.leaf;
 		if (leaf.isEmpty() || block.textRect.isEmpty()) {
 			return 0;
 		}

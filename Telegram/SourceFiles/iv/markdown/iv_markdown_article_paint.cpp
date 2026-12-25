@@ -263,17 +263,10 @@ void PaintSelectableTextLeaf(
 	return result;
 }
 
-[[nodiscard]] const Ui::Text::String &DisplayedEditableLeaf(
-		const LaidOutBlock &block) {
-	return block.placeholderLeaf.isEmpty()
-		? block.leaf
-		: block.placeholderLeaf;
-}
-
 [[nodiscard]] int CountMediaRevealLines(const LaidOutBlock &block) {
 	return CountGenericRevealBand(block.visibleMediaRect)
 		+ CountTextRevealLines(
-			DisplayedEditableLeaf(block),
+			block.leaf,
 			block.textRect,
 			block.textWidth);
 }
@@ -289,7 +282,7 @@ void PaintSelectableTextLeaf(
 	}
 	result += CountRevealLinesForBlocks(block.children, st);
 	result += CountTextRevealLines(
-		DisplayedEditableLeaf(block),
+		block.leaf,
 		block.textRect,
 		block.textWidth);
 	return result;
@@ -304,7 +297,7 @@ void PaintSelectableTextLeaf(
 	case PreparedBlockKind::Heading:
 	case PreparedBlockKind::CodeBlock:
 		return CountTextRevealLines(
-			DisplayedEditableLeaf(block),
+			block.leaf,
 			block.textRect,
 			block.textWidth);
 	case PreparedBlockKind::Rule:
@@ -318,12 +311,12 @@ void PaintSelectableTextLeaf(
 		return CountGenericRevealBand(block.visibleFormulaRect);
 	case PreparedBlockKind::Table:
 		return CountTextRevealLines(
-			DisplayedEditableLeaf(block),
+			block.leaf,
 			block.textRect,
 			block.textWidth) + CountTableRevealLines(block);
 	case PreparedBlockKind::Details:
 		return CountTextRevealLines(
-			DisplayedEditableLeaf(block),
+			block.leaf,
 			block.textRect,
 			block.textWidth) + CountRevealLinesForBlocks(block.children, st);
 	case PreparedBlockKind::Photo:
@@ -546,45 +539,6 @@ void FillThinkingGradientImage(
 	auto result = color->c;
 	result.setAlphaF(result.alphaF() * std::clamp(opacity, 0., 1.));
 	return result;
-}
-
-[[nodiscard]] QPen EditPlaceholderPen(
-		const style::Markdown &st,
-		const MarkdownArticlePaintContext &context) {
-	auto color = context.caches.supplementaryColorOverride.value_or(
-		PaintStyle(context, st).supplementaryTextColor->c);
-	color.setAlphaF(color.alphaF() * 0.5);
-	return QPen(color);
-}
-
-[[nodiscard]] bool PaintEditPlaceholderLeaf(
-		Painter &p,
-		const Ui::Text::String &placeholderLeaf,
-		bool empty,
-		const MarkdownArticlePaintContext &context,
-		QRect rect,
-		int width,
-		int segmentIndex,
-		const style::Markdown &st,
-		style::align align = style::al_left,
-		std::optional<TextSelection> selection = std::nullopt) {
-	if (!empty || placeholderLeaf.isEmpty() || rect.isEmpty()) {
-		return false;
-	}
-	p.save();
-	p.setPen(EditPlaceholderPen(st, context));
-	PaintSelectableTextLeaf(
-		p,
-		placeholderLeaf,
-		context,
-		rect,
-		width,
-		segmentIndex,
-		align,
-		selection,
-		0);
-	p.restore();
-	return true;
 }
 
 [[nodiscard]] QColor TableHeaderBg(const style::MarkdownTable &st) {
@@ -1281,28 +1235,16 @@ void PaintTableCaption(
 		const auto selection = PaintTextSelectionForSegmentIndex(
 			context.selectionState,
 			block.secondarySegmentIndex);
-		if (!PaintEditPlaceholderLeaf(
-				p,
-				block.placeholderLeaf,
-				block.leaf.isEmpty(),
-				context,
-				block.textRect,
-				block.textWidth,
-				block.secondarySegmentIndex,
-				st,
-				block.flowTextAlign,
-				selection)) {
-			SetTextLeafPen(p, block, st, context);
-			PaintSelectableTextLeaf(
-				p,
-				block.leaf,
-				context,
-				block.textRect,
-				block.textWidth,
-				block.secondarySegmentIndex,
-				block.flowTextAlign,
-				selection);
-		}
+		SetTextLeafPen(p, block, st, context);
+		PaintSelectableTextLeaf(
+			p,
+			block.leaf,
+			context,
+			block.textRect,
+			block.textWidth,
+			block.secondarySegmentIndex,
+			block.flowTextAlign,
+			selection);
 	}
 }
 
@@ -1553,27 +1495,15 @@ void PaintWholeTable(
 			const auto selection = PaintTextSelectionForSegmentIndex(
 				context.selectionState,
 				cell.segmentIndex);
-			if (!PaintEditPlaceholderLeaf(
-					p,
-					cell.placeholderLeaf,
-					cell.leaf.isEmpty(),
-					tableContext,
-					cell.textRect,
-					cell.textWidth,
-					cell.segmentIndex,
-					st,
-					cell.align,
-					selection)) {
-				PaintSelectableTextLeaf(
-					p,
-					cell.leaf,
-					tableContext,
-					cell.textRect,
-					cell.textWidth,
-					cell.segmentIndex,
-					cell.align,
-					selection);
-			}
+			PaintSelectableTextLeaf(
+				p,
+				cell.leaf,
+				tableContext,
+				cell.textRect,
+				cell.textWidth,
+				cell.segmentIndex,
+				cell.align,
+				selection);
 		}
 	}
 
@@ -1658,27 +1588,15 @@ void PaintTableRowBand(
 		const auto selection = PaintTextSelectionForSegmentIndex(
 			context.selectionState,
 			cell->segmentIndex);
-		if (!PaintEditPlaceholderLeaf(
-				p,
-				cell->placeholderLeaf,
-				cell->leaf.isEmpty(),
-				rowContext,
-				cell->textRect,
-				cell->textWidth,
-				cell->segmentIndex,
-				st,
-				cell->align,
-				selection)) {
-			PaintSelectableTextLeaf(
-				p,
-				cell->leaf,
-				rowContext,
-				cell->textRect,
-				cell->textWidth,
-				cell->segmentIndex,
-				cell->align,
-				selection);
-		}
+		PaintSelectableTextLeaf(
+			p,
+			cell->leaf,
+			rowContext,
+			cell->textRect,
+			cell->textWidth,
+			cell->segmentIndex,
+			cell->align,
+			selection);
 	}
 
 	if (block.segmentIndex >= 0
@@ -1767,26 +1685,15 @@ void PaintDisplayMathBlock(
 						p.pen().color()));
 			}
 			if (!rendered.success) {
-				if (!PaintEditPlaceholderLeaf(
-						p,
-						block.placeholderLeaf,
-						block.copyText.trimmed().isEmpty(),
-						formulaContext,
-						block.textRect,
-						block.textWidth,
-						block.segmentIndex,
-						st,
-						block.formulaAlign)) {
-					p.setPen(paintSt.textColor->c);
-					PaintSelectableTextLeaf(
-						p,
-						block.fallbackLeaf,
-						formulaContext,
-						block.textRect,
-						block.textWidth,
-						block.segmentIndex,
-						block.formulaAlign);
-				}
+				p.setPen(paintSt.textColor->c);
+				PaintSelectableTextLeaf(
+					p,
+					block.fallbackLeaf,
+					formulaContext,
+					block.textRect,
+					block.textWidth,
+					block.segmentIndex,
+					block.formulaAlign);
 			}
 
 			if (block.segmentIndex >= 0
@@ -1969,28 +1876,16 @@ void PaintCodeBlock(
 	const auto selection = PaintTextSelectionForSegmentIndex(
 		textContext.selectionState,
 		block.segmentIndex);
-	if (!PaintEditPlaceholderLeaf(
-			p,
-			block.placeholderLeaf,
-			block.codeText.text.isEmpty(),
-			textContext,
-			block.textRect,
-			block.textWidth,
-			block.segmentIndex,
-			st,
-			style::al_left,
-			selection)) {
-		p.setPen(p.textPalette().monoFg->c);
-		PaintSelectableTextLeaf(
-			p,
-			block.leaf,
-			textContext,
-			block.textRect,
-			block.textWidth,
-			block.segmentIndex,
-			style::al_left,
-			selection);
-	}
+	p.setPen(p.textPalette().monoFg->c);
+	PaintSelectableTextLeaf(
+		p,
+		block.leaf,
+		textContext,
+		block.textRect,
+		block.textWidth,
+		block.segmentIndex,
+		style::al_left,
+		selection);
 	p.restore();
 	PaintHorizontalOverflowIndicators(
 		p,
@@ -2131,28 +2026,16 @@ void PaintPlaceholderBlock(
 		const auto selection = PaintTextSelectionForSegmentIndex(
 			context.selectionState,
 			block.secondarySegmentIndex);
-		if (!PaintEditPlaceholderLeaf(
-				p,
-				block.placeholderLeaf,
-				block.leaf.isEmpty(),
-				context,
-				block.textRect,
-				block.textWidth,
-				block.secondarySegmentIndex,
-				st,
-				style::al_left,
-				selection)) {
-			SetTextLeafPen(p, block, st, context);
-			PaintSelectableTextLeaf(
-				p,
-				block.leaf,
-				context,
-				block.textRect,
-				block.textWidth,
-				block.secondarySegmentIndex,
-				style::al_left,
-				selection);
-		}
+		SetTextLeafPen(p, block, st, context);
+		PaintSelectableTextLeaf(
+			p,
+			block.leaf,
+			context,
+			block.textRect,
+			block.textWidth,
+			block.secondarySegmentIndex,
+			style::al_left,
+			selection);
 	}
 }
 
@@ -2331,28 +2214,16 @@ void PaintMediaCaption(
 	const auto selection = PaintTextSelectionForSegmentIndex(
 		context.selectionState,
 		block.secondarySegmentIndex);
-	if (!PaintEditPlaceholderLeaf(
-			p,
-			block.placeholderLeaf,
-			block.leaf.isEmpty(),
-			context,
-			block.textRect,
-			block.textWidth,
-			block.secondarySegmentIndex,
-			st,
-			style::al_left,
-			selection)) {
-		SetTextLeafPen(p, block, st, context);
-		PaintSelectableTextLeaf(
-			p,
-			block.leaf,
-			context,
-			block.textRect,
-			block.textWidth,
-			block.secondarySegmentIndex,
-			style::al_left,
-			selection);
-	}
+	SetTextLeafPen(p, block, st, context);
+	PaintSelectableTextLeaf(
+		p,
+		block.leaf,
+		context,
+		block.textRect,
+		block.textWidth,
+		block.secondarySegmentIndex,
+		style::al_left,
+		selection);
 }
 
 void PaintPersistentMediaBlock(
@@ -2627,50 +2498,27 @@ void PaintDetailsBlock(
 		p.fillRect(lineRect, lineFg);
 	}
 	if (!block.iconRect.isEmpty()) {
-		const auto collapsed = block.actionRect.isEmpty()
-			? block.collapsed
-			: !block.detailsOpen;
 		PaintDetailsIcon(
 			p,
 			block.iconRect,
 			paintSt.supplementaryTextColor->c,
-			collapsed);
+			block.collapsed);
 	}
 	const auto selection = PaintTextSelectionForSegmentIndex(
 		context.selectionState,
 		block.segmentIndex);
-	if (!PaintEditPlaceholderLeaf(
-			p,
-			block.placeholderLeaf,
-			block.leaf.isEmpty(),
-			context,
-			block.textRect,
-			block.textWidth,
-			block.segmentIndex,
-			st,
-			style::al_left,
-			selection)) {
-		p.setPen(paintSt.textColor->c);
-		PaintSelectableTextLeaf(
-			p,
-			block.leaf,
-			context,
-			block.textRect,
-			block.textWidth,
-			block.segmentIndex,
-			style::al_left,
-			selection);
-	}
-	if (!block.actionRect.isEmpty()) {
-		p.setPen(paintSt.supplementaryTextColor->c);
-		PaintTextLeaf(
-			p,
-			block.actionLeaf,
-			context,
-			block.actionRect,
-			block.actionRect.width(),
-			block.rtl ? style::al_left : style::al_right);
-	}
+	p.setPen(paintSt.textColor->c);
+	PaintSelectableTextLeaf(
+		p,
+		block.leaf,
+		context,
+		block.textRect,
+		block.textWidth,
+		block.segmentIndex,
+		style::al_left,
+		selection);
+	// LoogriGram: no state text beside the summary; only the article
+	// editor's edit mode laid it out (2026-12-25).
 	p.restore();
 
 	if (!block.bodyRect.isEmpty()) {
@@ -2879,28 +2727,16 @@ void PaintBlock(
 			const auto selection = PaintTextSelectionForSegmentIndex(
 				flowContext.selectionState,
 				block.segmentIndex);
-			if (!PaintEditPlaceholderLeaf(
-					p,
-					block.placeholderLeaf,
-					block.leaf.isEmpty(),
-					flowContext,
-					block.textRect,
-					block.textWidth,
-					block.segmentIndex,
-					st,
-					block.flowTextAlign,
-					selection)) {
-				SetTextLeafPen(p, block, st, context);
-				PaintSelectableTextLeaf(
-					p,
-					block.leaf,
-					flowContext,
-					block.textRect,
-					block.textWidth,
-					block.segmentIndex,
-					block.flowTextAlign,
-					selection);
-			}
+			SetTextLeafPen(p, block, st, context);
+			PaintSelectableTextLeaf(
+				p,
+				block.leaf,
+				flowContext,
+				block.textRect,
+				block.textWidth,
+				block.segmentIndex,
+				block.flowTextAlign,
+				selection);
 		}
 		PaintHorizontalOverflowIndicators(
 			p,

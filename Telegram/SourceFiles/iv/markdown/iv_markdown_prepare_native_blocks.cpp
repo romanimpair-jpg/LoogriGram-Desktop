@@ -202,18 +202,15 @@ void WrapPreparedIvRichTextItalic(PreparedIvRichText *prepared) {
 		prepared->text.text.size()));
 }
 
-void ApplyNativeIvQuoteEditPlaceholderText(
-	PreparedBlock *block,
-	bool quoteAuthor);
-
 bool AppendPreparedQuoteParagraph(
 		std::vector<PreparedBlock> *result,
 		PreparedIvRichText prepared,
 		bool pullquote,
 		bool supplementary = false,
-		bool allowEmpty = false,
 		bool quoteAuthor = false,
 		std::optional<PreparedEditLeafSource> editLeaf = std::nullopt) {
+	// LoogriGram: no allowEmpty and no quote edit placeholders; only the
+	// article editor's edit mode kept empty quote paragraphs (2026-12-25).
 	if (pullquote && !quoteAuthor) {
 		WrapPreparedIvRichTextItalic(&prepared);
 	}
@@ -224,7 +221,7 @@ bool AppendPreparedQuoteParagraph(
 			0,
 			std::move(prepared),
 			QString(),
-			allowEmpty,
+			false,
 			supplementary,
 			std::nullopt,
 			std::move(editLeaf))) {
@@ -235,11 +232,6 @@ bool AppendPreparedQuoteParagraph(
 		if (pullquote) {
 			result->back().flowAlignment = TableAlignment::Center;
 			result->back().pullquote = true;
-		}
-		if (allowEmpty) {
-			ApplyNativeIvQuoteEditPlaceholderText(
-				&result->back(),
-				quoteAuthor);
 		}
 	}
 	return true;
@@ -345,14 +337,11 @@ bool AppendPreparedQuoteParagraph(
 
 class NativeIvOrderedMarkerFormatter {
 public:
-	NativeIvOrderedMarkerFormatter(
-		const PreparedBlock &list,
-		bool editMode)
+	explicit NativeIvOrderedMarkerFormatter(const PreparedBlock &list)
 	: _listType(list.orderedType)
 	, _delimiter(list.listDelimiter)
 	, _reversed(list.orderedReversed)
-	, _nextValue(list.startNumber)
-	, _editMode(editMode) {
+	, _nextValue(list.startNumber) {
 	}
 
 	void apply(
@@ -369,9 +358,7 @@ public:
 		block->articleOrderedMarkerText = FormatPreparedOrderedRawMarkerText(
 			raw,
 			_delimiter);
-		block->orderedMarkerText = _editMode
-			? FormatPreparedOrderedMarkerText(value, type, _delimiter)
-			: raw.isEmpty()
+		block->orderedMarkerText = raw.isEmpty()
 			? FormatPreparedOrderedMarkerText(value, type, _delimiter)
 			: QString();
 		_nextValue = value + (_reversed ? -1 : 1);
@@ -382,7 +369,7 @@ private:
 	ListDelimiter _delimiter = ListDelimiter::Period;
 	bool _reversed = false;
 	int _nextValue = 1;
-	bool _editMode = false;
+	// LoogriGram: no edit mode; only the article editor set it.
 };
 
 using NativeIvTableOccupancyRow = std::vector<char>;
@@ -639,55 +626,9 @@ void ApplyBlockCaptionEditSource(
 	block->editLeaf = BlockCaptionLeafSource(path);
 }
 
-[[nodiscard]] QString NativeIvEditPlaceholderText(
-		PreparedBlockKind kind,
-		PreparedEditLeafKind leafKind,
-		int headingLevel) {
-	switch (leafKind) {
-	case PreparedEditLeafKind::BlockCaption:
-		return tr::lng_photo_caption(tr::now);
-	case PreparedEditLeafKind::TableCellText:
-		return tr::lng_article_placeholder_cell(tr::now);
-	case PreparedEditLeafKind::MathFormula:
-		return u"x^2 + y^2"_q;
-	case PreparedEditLeafKind::BlockText:
-		if (kind == PreparedBlockKind::Table) {
-			return tr::lng_article_placeholder_title(tr::now);
-		} else if (kind == PreparedBlockKind::Heading) {
-			return HeadingLevelLabel(headingLevel);
-		} else if (kind == PreparedBlockKind::Details) {
-			return tr::lng_article_table_header(tr::now);
-		}
-		return QString();
-	}
-	return QString();
-}
-
-void ApplyNativeIvEditPlaceholderText(PreparedBlock *block) {
-	if (!block->editLeaf) {
-		return;
-	} else if (block->quoteAuthor
-		&& (block->editLeaf->kind == PreparedEditLeafKind::BlockCaption)) {
-		block->editPlaceholderText = tr::lng_article_placeholder_author(tr::now);
-		return;
-	} else if (block->footer
-		&& (block->editLeaf->kind == PreparedEditLeafKind::BlockText)) {
-		block->editPlaceholderText = tr::lng_article_insert_footer(tr::now);
-		return;
-	}
-	block->editPlaceholderText = NativeIvEditPlaceholderText(
-		block->kind,
-		block->editLeaf->kind,
-		block->headingLevel);
-}
-
-void ApplyNativeIvQuoteEditPlaceholderText(
-		PreparedBlock *block,
-		bool quoteAuthor) {
-	block->editPlaceholderText = quoteAuthor
-		? tr::lng_article_placeholder_author(tr::now)
-		: tr::lng_article_placeholder_quote(tr::now);
-}
+// LoogriGram: no edit placeholder texts (NativeIvEditPlaceholderText()
+// and the Apply*EditPlaceholderText() helpers); only the article editor's
+// edit mode asked for them (2026-12-25).
 
 // LoogriGram: no RefreshPreparedNativeIvQuotePlaceholder(),
 // ResolveCanonicalNativeIvContainer(), FindPreparedNativeIvLeafCell(),
@@ -695,18 +636,6 @@ void ApplyNativeIvQuoteEditPlaceholderText(
 // RefreshPreparedNativeIvPlaceholderCopyText() helpers or
 // PreparePreparedNativeIvRichText(): the article editor's leaf updates used
 // them (leftover sweep, 2026-12-24).
-
-void ApplyNativeIvEditPlaceholderText(PreparedTableCell *cell) {
-	if (!cell->editLeaf) {
-		return;
-	}
-	cell->editPlaceholderText = cell->header
-		? tr::lng_article_table_header(tr::now)
-		: NativeIvEditPlaceholderText(
-			PreparedBlockKind::Table,
-			cell->editLeaf->kind,
-			0);
-}
 
 // LoogriGram: no ResolveCanonicalNativeIvBlock(),
 // UpdatePreparedNativeIvBlockText(), UpdatePreparedNativeIvBlockCaption(),
@@ -764,9 +693,6 @@ using PrepareCanonicalMediaBlock = bool (*)(
 	}
 	if (result->size() > count) {
 		ApplyBlockCaptionEditSource(&result->back(), std::move(path));
-		if (state->editMode) {
-			ApplyNativeIvEditPlaceholderText(&result->back());
-		}
 	}
 	return true;
 }
@@ -782,9 +708,6 @@ using PrepareCanonicalMediaBlock = bool (*)(
 	}
 	if (result->size() > count) {
 		ApplyBlockCaptionEditSource(&result->back(), std::move(path));
-		if (state->editMode) {
-			ApplyNativeIvEditPlaceholderText(&result->back());
-		}
 	}
 	return true;
 }
@@ -908,15 +831,12 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 		headingLevel,
 		std::move(prepared),
 		std::move(anchorId),
-		allowEmpty || state->editMode,
+		allowEmpty,
 		false,
 		std::move(editBlock),
 		std::move(editLeaf));
 	if (appended && (result->size() > count)) {
 		result->back().footer = footer;
-		if (state->editMode) {
-			ApplyNativeIvEditPlaceholderText(&result->back());
-		}
 	}
 	return appended;
 }
@@ -932,8 +852,7 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	block.anchorId = data.anchorId;
 	block.pullquote = data.pullquote;
 	const auto collapsible = RichBlockquoteIsCollapsible(data);
-	const auto atomic = collapsible && data.collapsed && state->editMode;
-	if (collapsible && (data.collapsed || state->editMode)) {
+	if (collapsible && data.collapsed) {
 		block.collapseToggleId = NativeIvQuoteToggleId(state);
 		block.collapsed = data.collapsed;
 	}
@@ -950,11 +869,8 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 			std::move(body),
 			data.pullquote,
 			false,
-			state->editMode && !atomic,
 			false,
-			atomic
-				? std::nullopt
-				: std::make_optional(BlockTextLeafSource(path)))) {
+			BlockTextLeafSource(path))) {
 		return false;
 	}
 	auto childContext = depthContext;
@@ -971,19 +887,13 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	if (!PrepareNativeIvRichText(data.caption, &cite, &block.anchorId, state)) {
 		return false;
 	}
-	const auto quoteAuthorEmpty = cite.text.text.isEmpty();
-	const auto includeQuoteAuthor = (state->editMode && !atomic)
-		|| !quoteAuthorEmpty;
-	if (includeQuoteAuthor && !AppendPreparedQuoteParagraph(
+	if (!cite.text.text.isEmpty() && !AppendPreparedQuoteParagraph(
 			&block.children,
 			std::move(cite),
 			data.pullquote,
 			true,
-			state->editMode && !atomic,
 			true,
-			atomic
-				? std::nullopt
-				: std::make_optional(BlockCaptionLeafSource(path)))) {
+			BlockCaptionLeafSource(path))) {
 		return false;
 	}
 	if (block.children.empty()) {
@@ -1022,7 +932,7 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	result->editBlock = BlockSource(path);
 	auto orderedFormatter = std::optional<NativeIvOrderedMarkerFormatter>();
 	if (result->listKind == ListKind::Ordered) {
-		orderedFormatter.emplace(*result, state->editMode);
+		orderedFormatter.emplace(*result);
 	}
 	for (auto i = 0, count = int(items.size()); i != count; ++i) {
 		const auto &item = items[i];
@@ -1055,14 +965,11 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 					0,
 					std::move(prepared),
 					QString(),
-					state->editMode,
+					false,
 					false,
 					std::nullopt,
 					ListItemTextLeafSource(path, i))) {
 				return false;
-			}
-			if (state->editMode && !block.children.empty()) {
-				ApplyNativeIvEditPlaceholderText(&block.children.back());
 			}
 		}
 		auto childContext = depthContext;
@@ -1078,9 +985,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 		if (block.children.empty()) {
 			block.children.push_back(EmptyParagraphBlock());
 			block.children.back().editLeaf = ListItemTextLeafSource(path, i);
-			if (state->editMode) {
-				ApplyNativeIvEditPlaceholderText(&block.children.back());
-			}
 		}
 		result->children.push_back(std::move(block));
 	}
@@ -1133,12 +1037,8 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	block.text = std::move(title.text);
 	block.links = std::move(title.links);
 	block.anchorIds = std::move(title.anchorIds);
-	if (!block.text.text.isEmpty() || state->editMode) {
+	if (!block.text.text.isEmpty()) {
 		block.editLeaf = BlockTextLeafSource(path);
-	}
-	if (state->editMode) {
-		block.forceTextSegment = true;
-		ApplyNativeIvEditPlaceholderText(&block);
 	}
 
 	const auto &limits = state->tableRenderLimits;
@@ -1202,9 +1102,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 				path,
 				rowIndex,
 				cellIndex);
-			if (state->editMode) {
-				ApplyNativeIvEditPlaceholderText(&preparedCell);
-			}
 			if (!cell.text.text.empty()) {
 				auto rich = PreparedIvRichText();
 				const auto context = NativeIvRichTextContextForTextSize(
@@ -1289,16 +1186,12 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	auto block = PreparedBlock();
 	block.kind = PreparedBlockKind::Details;
 	block.anchorId = std::move(anchorId);
-	block.detailsOpen = data.open;
-	block.collapsed = state->editMode ? false : !data.open;
+	block.collapsed = !data.open;
 	block.text = std::move(summary.text);
 	block.links = std::move(summary.links);
 	block.anchorIds = std::move(summary.anchorIds);
 	block.editBlock = BlockSource(path);
 	block.editLeaf = BlockTextLeafSource(path);
-	if (state->editMode) {
-		ApplyNativeIvEditPlaceholderText(&block);
-	}
 	return PrepareCanonicalNativeIvBlocks(
 		data.blocks,
 		&block.children,
@@ -1380,8 +1273,7 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 				PreparedBlockKind::Heading,
 				4,
 				std::move(title),
-				std::move(anchorId),
-				state->editMode)) {
+				std::move(anchorId))) {
 			return false;
 		}
 	} else if (!anchorId.isEmpty() && related.front().anchorId.isEmpty()) {
@@ -1535,9 +1427,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 		code.anchorIds = std::move(prepared.anchorIds);
 		code.editBlock = BlockSource(path);
 		code.editLeaf = BlockTextLeafSource(path);
-		if (state->editMode) {
-			ApplyNativeIvEditPlaceholderText(&code);
-		}
 		result->push_back(std::move(code));
 		return true;
 	}
@@ -1648,7 +1537,7 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 			path,
 			PrepareNativeIvDocumentBlock);
 	case RichPageBlockKind::Math:
-		if (block.formula.trimmed().isEmpty() && !state->editMode) {
+		if (block.formula.trimmed().isEmpty()) {
 			return true;
 		} else {
 			auto prepared = PreparedBlock();
@@ -1657,9 +1546,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 			prepared.mathKind = MathKind::Display;
 			prepared.editBlock = BlockSource(path);
 			prepared.editLeaf = MathFormulaLeafSource(path);
-			if (state->editMode) {
-				ApplyNativeIvEditPlaceholderText(&prepared);
-			}
 			prepared.formulaIndex = state->rememberFormula(prepared);
 			result->push_back(std::move(prepared));
 			return true;

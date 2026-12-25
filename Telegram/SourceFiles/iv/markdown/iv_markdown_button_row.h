@@ -107,8 +107,8 @@ struct RichButtonLoadingCoverage {
 [[nodiscard]] int ButtonRowMinWidth(
 	int count,
 	const style::MarkdownButtonRow &st);
-[[nodiscard]] int ButtonRowControlReserve();
-[[nodiscard]] QRect ButtonRowControlRect(QRect outer);
+// LoogriGram: no ButtonRowControlReserve() or ButtonRowControlRect(); only
+// the article editor's edit mode reserved a row control (2026-12-25).
 void LayoutButtonRowButtons(
 	std::vector<LaidOutButton> *buttons,
 	TableAlignment alignment,

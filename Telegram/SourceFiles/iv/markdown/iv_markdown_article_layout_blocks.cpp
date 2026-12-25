@@ -46,12 +46,6 @@ constexpr auto kReadableCodeColumns = 16;
 
 thread_local const LayoutContext *CurrentLayoutContext = nullptr;
 
-[[nodiscard]] QString DetailsStateText(bool open) {
-	return open
-		? tr::lng_iv_details_state_expanded(tr::now)
-		: tr::lng_iv_details_state_collapsed(tr::now);
-}
-
 [[nodiscard]] size_t CombineHash(size_t accumulator, size_t value) {
 	return (accumulator * 1315423911U) ^ value;
 }
@@ -208,7 +202,6 @@ void SetPlainTextLeaf(
 	auto result = CachedTextLeafKey();
 	result.slot = slot;
 	if ((slot == CachedTextLeafSlot::Leaf
-			|| slot == CachedTextLeafSlot::Placeholder
 			|| slot == CachedTextLeafSlot::Fallback)
 		&& prepared.editLeaf) {
 		result.identityKind = CachedTextLeafIdentityKind::EditLeaf;
@@ -375,35 +368,8 @@ void BuildOrReuseCachedTextLeaf(
 			BindLinks(leaf, prepared.links);
 		});
 	BindLinks(&result.leaf, prepared.links);
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (usePlaceholder) {
-		result.placeholderText = prepared.editPlaceholderText;
-		BuildOrReuseCachedTextLeaf(
-			&result.placeholderLeaf,
-			nullptr,
-			context,
-			TableCellCachedTextLeafKey(
-				CachedTextLeafSlot::TableCellPlaceholder,
-				prepared,
-				context.preparedPath,
-				tableRowIndex,
-				tableCellIndex),
-			PlainTextLeafSourceSignature(
-				result.placeholderText,
-				textStyle,
-				minResizeWidth,
-				context.rtl),
-			[&](Ui::Text::String *leaf,
-					Spellchecker::HighlightProcessId*) {
-				SetPlainTextLeaf(
-					leaf,
-					textStyle,
-					result.placeholderText,
-					minResizeWidth,
-					context.rtl);
-			});
-	}
+	// LoogriGram: no edit placeholder leaf; only the article editor's edit
+	// mode set placeholder texts (2026-12-25).
 	return result;
 }
 
@@ -523,7 +489,6 @@ struct TableCellGeometryData {
 	int preferredWidth = 0;
 	int preferredHeight = 0;
 	int textHeight = 0;
-	bool usePlaceholder = false;
 };
 
 struct TableRowGeometryData {
@@ -843,7 +808,7 @@ void FillMediaCaption(
 		const std::shared_ptr<MediaRuntime> &mediaRuntime,
 		const style::Markdown &st,
 		LayoutContext context) {
-	if (prepared.text.text.isEmpty() && !prepared.forceTextSegment) {
+	if (prepared.text.text.isEmpty()) {
 		return;
 	}
 	block->supplementary = prepared.supplementary;
@@ -860,16 +825,6 @@ void FillMediaCaption(
 		mediaRuntime,
 		FlowTextMinResizeWidth(st.body),
 		context);
-	if (prepared.text.text.isEmpty() && !prepared.editPlaceholderText.isEmpty()) {
-		BuildOrReuseEditPlaceholderLeaf(
-			&block->placeholderText,
-			&block->placeholderLeaf,
-			prepared,
-			prepared.editPlaceholderText,
-			st.body,
-			PlainTextMinResizeWidth(st.body),
-			context);
-	}
 }
 
 [[nodiscard]] LaidOutBlockLogicalGeometry ExtractLogicalGeometry(
@@ -886,7 +841,6 @@ void FillMediaCaption(
 		.markerRect = block.markerRect,
 		.contentRect = block.contentRect,
 		.collapseControlRect = block.collapseControlRect,
-		.buttonRowControlRect = block.buttonRowControlRect,
 		.formulaRect = block.formulaRect,
 		.tableRect = block.tableRect,
 		.mediaRect = block.mediaRect,
@@ -915,7 +869,6 @@ void ClearBlockGeometry(LaidOutBlock *block) {
 	block->markerRect = QRect();
 	block->contentRect = QRect();
 	block->collapseControlRect = QRect();
-	block->buttonRowControlRect = QRect();
 	block->formulaRect = QRect();
 	block->tableRect = QRect();
 	block->mediaRect = QRect();
@@ -967,11 +920,8 @@ void ResetTableRowGeometry(LaidOutTableRow *row) {
 	}
 }
 
-[[nodiscard]] bool MissingRetainedPlaceholderLeaf(
-		bool usePlaceholder,
-		const Ui::Text::String &leaf) {
-	return usePlaceholder && leaf.isEmpty();
-}
+// LoogriGram: no MissingRetainedPlaceholderLeaf(); only the article
+// editor's edit mode laid out placeholder leaves (2026-12-25).
 
 void FinishBlockGeometry(LaidOutBlock *block) {
 	if (!block) {
@@ -1061,9 +1011,6 @@ void CopyBlockCachedTextLeafs(
 	case PreparedBlockKind::Thinking:
 	case PreparedBlockKind::Heading: {
 		const auto &textStyle = TextStyleFor(prepared, st);
-		const auto &placeholderStyle = EditPlaceholderTextStyleFor(
-			prepared,
-			st);
 		copyBlockLeaf(
 			CachedTextLeafSlot::Leaf,
 			MarkedTextLeafSourceSignature(
@@ -1072,16 +1019,6 @@ void CopyBlockCachedTextLeafs(
 				FlowBlockMinimumWidth(prepared, st),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			MarkedTextLeafSourceSignature(
-				EditPlaceholderTextValue(
-					prepared,
-					prepared.editPlaceholderText),
-				placeholderStyle,
-				PlainTextMinResizeWidth(placeholderStyle),
-				rtl),
-			&block.placeholderLeaf);
 	} break;
 	case PreparedBlockKind::CodeBlock:
 		copyBlockLeaf(
@@ -1089,24 +1026,8 @@ void CopyBlockCachedTextLeafs(
 			CodeTextLeafSourceSignature(prepared, st),
 			&block.leaf,
 			block.syntaxHighlightProcessId);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.code,
-				PlainTextMinResizeWidth(st.code),
-				rtl),
-			&block.placeholderLeaf);
 		break;
 	case PreparedBlockKind::DisplayMath:
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.displayMath.fallbackStyle,
-				DisplayMathFallbackTextMinResizeWidth(st),
-				rtl),
-				&block.placeholderLeaf);
 		copyBlockLeaf(
 			CachedTextLeafSlot::Fallback,
 			MarkedTextLeafSourceSignature(
@@ -1125,14 +1046,6 @@ void CopyBlockCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block.placeholderLeaf);
 		const auto rowCount = std::min(
 			int(prepared.tableRows.size()),
 			int(block.tableRows.size()));
@@ -1160,17 +1073,6 @@ void CopyBlockCachedTextLeafs(
 						minResizeWidth,
 						rtl),
 					&cell.leaf);
-				copyTableCellLeaf(
-					CachedTextLeafSlot::TableCellPlaceholder,
-					preparedCell,
-					rowIndex,
-					cellIndex,
-					PlainTextLeafSourceSignature(
-						preparedCell.editPlaceholderText,
-						textStyle,
-						minResizeWidth,
-						rtl),
-					&cell.placeholderLeaf);
 			}
 		}
 	} break;
@@ -1183,22 +1085,6 @@ void CopyBlockCachedTextLeafs(
 				FlowTextMinResizeWidth(st.details.summaryStyle),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.details.summaryStyle,
-				PlainTextMinResizeWidth(st.details.summaryStyle),
-				rtl),
-			&block.placeholderLeaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Action,
-			PlainTextLeafSourceSignature(
-				DetailsStateText(prepared.detailsOpen),
-				st.details.summaryStyle,
-				PlainTextMinResizeWidth(st.details.summaryStyle),
-				false),
-			&block.actionLeaf);
 		break;
 	case PreparedBlockKind::Placeholder:
 		copyBlockLeaf(
@@ -1217,14 +1103,6 @@ void CopyBlockCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block.placeholderLeaf);
 		break;
 	case PreparedBlockKind::RelatedArticle:
 		copyBlockLeaf(
@@ -1277,14 +1155,6 @@ void CopyBlockCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block.placeholderLeaf);
 		break;
 	case PreparedBlockKind::Photo:
 	case PreparedBlockKind::Video:
@@ -1300,14 +1170,6 @@ void CopyBlockCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block.leaf);
-		copyBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block.placeholderLeaf);
 		break;
 	case PreparedBlockKind::Rule:
 	case PreparedBlockKind::ButtonRow:
@@ -1460,43 +1322,6 @@ void BuildOrReusePlainTextLeaf(
 		});
 }
 
-void BuildOrReuseEditPlaceholderLeaf(
-		QString *placeholderText,
-		Ui::Text::String *placeholderLeaf,
-		const PreparedBlock &prepared,
-		const QString &text,
-		const style::TextStyle &textStyle,
-		int minResizeWidth,
-		LayoutContext context) {
-	if (text.isEmpty()) {
-		return;
-	}
-	*placeholderText = text;
-	const auto value = EditPlaceholderTextValue(prepared, text);
-	BuildOrReuseCachedTextLeaf(
-		placeholderLeaf,
-		nullptr,
-		context,
-		BlockCachedTextLeafKey(
-			CachedTextLeafSlot::Placeholder,
-			prepared,
-			context.preparedPath),
-		MarkedTextLeafSourceSignature(
-			value,
-			textStyle,
-			minResizeWidth,
-			context.rtl),
-		[&](Ui::Text::String *leaf,
-				Spellchecker::HighlightProcessId*) {
-			SetSimpleMarkedTextLeaf(
-				leaf,
-				textStyle,
-				value,
-				minResizeWidth,
-				context.rtl);
-		});
-}
-
 void CopyCachedTextLeafs(
 		const std::vector<PreparedBlock> &preparedBlocks,
 		std::vector<LaidOutBlock> *blocks,
@@ -1619,7 +1444,7 @@ bool LayoutMediaCaptionGeometry(
 	if (!block || !bottom) {
 		return false;
 	}
-	if (prepared.text.text.isEmpty() && !prepared.forceTextSegment) {
+	if (prepared.text.text.isEmpty()) {
 		return true;
 	}
 	if (MissingRetainedLeaf(prepared.text.text, block->leaf)) {
@@ -1741,7 +1566,7 @@ bool IsFlowKind(PreparedBlockKind kind) {
 bool QuoteHasCollapseControl(const LaidOutBlock &block) {
 	return (block.kind == PreparedBlockKind::Quote)
 		&& !block.collapseToggleId.isEmpty()
-		&& (block.collapsedLinesExceeded || block.collapsedAtomic);
+		&& block.collapsedLinesExceeded;
 }
 
 QRect QuoteCollapseControlRect(QRect outer, const style::QuoteStyle &style) {
@@ -1898,8 +1723,7 @@ int LeafMinimumWidth(const Ui::Text::String &leaf) {
 int FlowBlockMinimumWidth(
 		const PreparedBlock &prepared,
 		const style::Markdown &st) {
-	if (IsAnchorOnlyBlock(prepared)
-		|| (prepared.text.text.isEmpty() && !prepared.forceTextSegment)) {
+	if (IsAnchorOnlyBlock(prepared) || prepared.text.text.isEmpty()) {
 		return 1;
 	}
 	return ReadableTextMinWidth(TextStyleFor(prepared, st));
@@ -1917,66 +1741,34 @@ int FlowBlockPreferredWidth(
 	}
 	const auto &textStyle = TextStyleFor(prepared, st);
 	const auto minResizeWidth = FlowBlockMinimumWidth(prepared, st);
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (!usePlaceholder) {
-		return WithCachedTextLeaf(
-			context,
-			BlockCachedTextLeafKey(
-				CachedTextLeafSlot::Leaf,
-				prepared,
-				context.preparedPath),
-			MarkedTextLeafSourceSignature(
-				prepared.text,
-				textStyle,
-				minResizeWidth,
-				context.rtl),
-			[&](Ui::Text::String *leaf,
-					Spellchecker::HighlightProcessId*) {
-				SetTextLeaf(
-					leaf,
-					textStyle,
-					st,
-					prepared.text,
-					&formulas,
-					inlineFormulaObjects,
-					context.inlineButtonPaintState,
-					context.inlineButtonWidthCap,
-					mediaRuntime,
-					minResizeWidth,
-					context.rtl,
-					context.repaint,
-					context.repaintRect);
-				BindLinks(leaf, prepared.links);
-			},
-			[](const Ui::Text::String &leaf,
-					Spellchecker::HighlightProcessId) {
-				return leaf.maxWidth();
-			});
-	}
-	const auto &placeholderStyle = EditPlaceholderTextStyleFor(prepared, st);
-	const auto value = EditPlaceholderTextValue(
-		prepared,
-		prepared.editPlaceholderText);
 	return WithCachedTextLeaf(
 		context,
 		BlockCachedTextLeafKey(
-			CachedTextLeafSlot::Placeholder,
+			CachedTextLeafSlot::Leaf,
 			prepared,
 			context.preparedPath),
 		MarkedTextLeafSourceSignature(
-			value,
-			placeholderStyle,
-			PlainTextMinResizeWidth(placeholderStyle),
+			prepared.text,
+			textStyle,
+			minResizeWidth,
 			context.rtl),
 		[&](Ui::Text::String *leaf,
 				Spellchecker::HighlightProcessId*) {
-			SetSimpleMarkedTextLeaf(
+			SetTextLeaf(
 				leaf,
-				placeholderStyle,
-				value,
-				PlainTextMinResizeWidth(placeholderStyle),
-				context.rtl);
+				textStyle,
+				st,
+				prepared.text,
+				&formulas,
+				inlineFormulaObjects,
+				context.inlineButtonPaintState,
+				context.inlineButtonWidthCap,
+				mediaRuntime,
+				minResizeWidth,
+				context.rtl,
+				context.repaint,
+				context.repaintRect);
+			BindLinks(leaf, prepared.links);
 		},
 		[](const Ui::Text::String &leaf,
 				Spellchecker::HighlightProcessId) {
@@ -2102,34 +1894,6 @@ int CodeBlockPreferredWidth(
 		const style::Markdown &st,
 		LayoutContext context) {
 	const auto padding = BlockquotePadding(st.code.pre);
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (usePlaceholder) {
-		return HorizontalMarginsWidth(padding) + WithCachedTextLeaf(
-			context,
-			BlockCachedTextLeafKey(
-				CachedTextLeafSlot::Placeholder,
-				prepared,
-				context.preparedPath),
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.code,
-				PlainTextMinResizeWidth(st.code),
-				context.rtl),
-			[&](Ui::Text::String *leaf,
-					Spellchecker::HighlightProcessId*) {
-				SetPlainTextLeaf(
-					leaf,
-					st.code,
-					prepared.editPlaceholderText,
-					PlainTextMinResizeWidth(st.code),
-					context.rtl);
-			},
-			[](const Ui::Text::String &leaf,
-					Spellchecker::HighlightProcessId) {
-				return leaf.maxWidth();
-			});
-	}
 	return HorizontalMarginsWidth(padding) + WithCachedTextLeaf(
 		context,
 		BlockCachedTextLeafKey(
@@ -2201,36 +1965,6 @@ int DisplayMathPreferredWidth(
 			+ std::max(formula->measured.logicalSize.width(), 1);
 	}
 	const auto &fallbackPadding = st.displayMath.fallbackPadding;
-	const auto usePlaceholder = prepared.formulaTex.trimmed().isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (usePlaceholder) {
-		return HorizontalMarginsWidth(padding)
-			+ HorizontalMarginsWidth(fallbackPadding)
-			+ WithCachedTextLeaf(
-				context,
-				BlockCachedTextLeafKey(
-					CachedTextLeafSlot::Placeholder,
-					prepared,
-					context.preparedPath),
-				PlainTextLeafSourceSignature(
-					prepared.editPlaceholderText,
-					st.displayMath.fallbackStyle,
-					DisplayMathFallbackTextMinResizeWidth(st),
-					context.rtl),
-				[&](Ui::Text::String *leaf,
-						Spellchecker::HighlightProcessId*) {
-					SetPlainTextLeaf(
-						leaf,
-						st.displayMath.fallbackStyle,
-						prepared.editPlaceholderText,
-						DisplayMathFallbackTextMinResizeWidth(st),
-						context.rtl);
-				},
-				[](const Ui::Text::String &leaf,
-						Spellchecker::HighlightProcessId) {
-					return leaf.maxWidth();
-				});
-	}
 	return HorizontalMarginsWidth(padding)
 		+ HorizontalMarginsWidth(fallbackPadding)
 		+ WithCachedTextLeaf(
@@ -2448,91 +2182,55 @@ int TableBlockContentMinimumWidth(
 				cellIndex != cellCount;
 				++cellIndex) {
 			const auto &cell = row.cells[cellIndex];
-			const auto usePlaceholder = cell.text.text.isEmpty()
-				&& !cell.editPlaceholderText.isEmpty();
-			if (cell.text.text.isEmpty() && !usePlaceholder) {
+			if (cell.text.text.isEmpty()) {
 				continue;
 			}
 			const auto &textStyle = TableCellTextStyle(cell, st);
 			const auto minResizeWidth = TableCellTextMinResizeWidth(
 				textStyle,
 				st);
-			const auto cellMinimumWidth = usePlaceholder
-				? WithCachedTextLeaf(
-					context,
-					TableCellCachedTextLeafKey(
-						CachedTextLeafSlot::TableCellPlaceholder,
-						cell,
-						context.preparedPath,
-						rowIndex,
-						cellIndex),
-					PlainTextLeafSourceSignature(
-						cell.editPlaceholderText,
+			const auto cellMinimumWidth = WithCachedTextLeaf(
+				context,
+				TableCellCachedTextLeafKey(
+					CachedTextLeafSlot::TableCellText,
+					cell,
+					context.preparedPath,
+					rowIndex,
+					cellIndex),
+				MarkedTextLeafSourceSignature(
+					cell.text,
+					textStyle,
+					minResizeWidth,
+					context.rtl),
+				[&](Ui::Text::String *leaf,
+						Spellchecker::HighlightProcessId*) {
+					SetTextLeaf(
+						leaf,
 						textStyle,
-						minResizeWidth,
-						context.rtl),
-					[&](Ui::Text::String *leaf,
-							Spellchecker::HighlightProcessId*) {
-						SetPlainTextLeaf(
-							leaf,
-							textStyle,
-							cell.editPlaceholderText,
-							minResizeWidth,
-							context.rtl);
-					},
-					[&](const Ui::Text::String &leaf,
-							Spellchecker::HighlightProcessId) {
-						const auto leafMinimum = LeafMinimumWidth(leaf);
-						if (leafMinimum <= 0) {
-							return 0;
-						}
-						return TableCellConstraintWidth(
-							leafMinimum,
-							leaf.maxWidth(),
-							st);
-					})
-				: WithCachedTextLeaf(
-					context,
-					TableCellCachedTextLeafKey(
-						CachedTextLeafSlot::TableCellText,
-						cell,
-						context.preparedPath,
-						rowIndex,
-						cellIndex),
-					MarkedTextLeafSourceSignature(
+						st,
 						cell.text,
-						textStyle,
+						&formulas,
+						inlineFormulaObjects,
+						context.inlineButtonPaintState,
+						context.inlineButtonWidthCap,
+						mediaRuntime,
 						minResizeWidth,
-						context.rtl),
-					[&](Ui::Text::String *leaf,
-							Spellchecker::HighlightProcessId*) {
-						SetTextLeaf(
-							leaf,
-							textStyle,
-							st,
-							cell.text,
-							&formulas,
-							inlineFormulaObjects,
-							context.inlineButtonPaintState,
-							context.inlineButtonWidthCap,
-							mediaRuntime,
-							minResizeWidth,
-							context.rtl,
-							context.repaint,
-							context.repaintRect);
-						BindLinks(leaf, cell.links);
-					},
-					[&](const Ui::Text::String &leaf,
-							Spellchecker::HighlightProcessId) {
-						const auto leafMinimum = LeafMinimumWidth(leaf);
-						if (leafMinimum <= 0) {
-							return 0;
-						}
-						return TableCellConstraintWidth(
-							leafMinimum,
-							leaf.maxWidth(),
-							st);
-					});
+						context.rtl,
+						context.repaint,
+						context.repaintRect);
+					BindLinks(leaf, cell.links);
+				},
+				[&](const Ui::Text::String &leaf,
+						Spellchecker::HighlightProcessId) {
+					const auto leafMinimum = LeafMinimumWidth(leaf);
+					if (leafMinimum <= 0) {
+						return 0;
+					}
+					return TableCellConstraintWidth(
+						leafMinimum,
+						leaf.maxWidth(),
+						st);
+				});
 			if (cellMinimumWidth > 0) {
 				constraints.push_back({
 					.column = std::max(cell.column, 0),
@@ -2556,14 +2254,11 @@ int RetainedTableBlockMinimumWidth(
 		const PreparedBlock &prepared,
 		const LaidOutBlock &block,
 		const style::Markdown &st) {
-	const auto &captionLeaf = block.placeholderLeaf.isEmpty()
-		? block.leaf
-		: block.placeholderLeaf;
 	const auto captionMinimum = prepared.text.text.isEmpty()
 		? 1
 		: std::max(
 			FlowBlockMinimumWidth(prepared, st),
-			LeafMinimumWidth(captionLeaf));
+			LeafMinimumWidth(block.leaf));
 	const auto columnCount = prepared.tableColumnCount;
 	if (columnCount <= 0 || block.tableRows.empty()) {
 		return std::max(
@@ -2581,21 +2276,15 @@ int RetainedTableBlockMinimumWidth(
 			preparedCells.size(),
 			cells.size()));
 		for (auto cellIndex = 0; cellIndex != cellCount; ++cellIndex) {
-			const auto &preparedCell = preparedCells[cellIndex];
 			const auto &cell = cells[cellIndex];
-			const auto usePlaceholder = preparedCell.text.text.isEmpty()
-				&& !preparedCell.editPlaceholderText.isEmpty();
-			const auto &displayLeaf = usePlaceholder
-				? cell.placeholderLeaf
-				: cell.leaf;
-			const auto leafMinimum = LeafMinimumWidth(displayLeaf);
+			const auto leafMinimum = LeafMinimumWidth(cell.leaf);
 			if (leafMinimum > 0) {
 				constraints.push_back({
 					.column = cell.column,
 					.colspan = cell.colspan,
 					.minimumWidth = TableCellConstraintWidth(
 						leafMinimum,
-						displayLeaf.maxWidth(),
+						cell.leaf.maxWidth(),
 						st),
 				});
 			}
@@ -2703,25 +2392,6 @@ const style::TextStyle &TextStyleFor(
 	return st.heading6;
 }
 
-const style::TextStyle &EditPlaceholderTextStyleFor(
-		const PreparedBlock &block,
-		const style::Markdown &st) {
-	return block.quoteAuthor ? st.body : TextStyleFor(block, st);
-}
-
-TextWithEntities EditPlaceholderTextValue(
-		const PreparedBlock &block,
-		const QString &text) {
-	auto result = TextWithEntities::Simple(text);
-	if (block.pullquote && !block.quoteAuthor && !result.text.isEmpty()) {
-		result.entities.push_back(EntityInText(
-			EntityType::Italic,
-			0,
-			result.text.size()));
-	}
-	return result;
-}
-
 void ApplyPreparedEditSources(
 		LaidOutBlock *block,
 		const PreparedBlock &prepared) {
@@ -2773,17 +2443,12 @@ void UpdateLaidOutLeafContent(
 	if (!block) {
 		return;
 	}
-	block->placeholderText = QString();
-	block->placeholderLeaf = Ui::Text::String();
 	block->fallbackLeaf = Ui::Text::String();
 	switch (prepared.kind) {
 	case PreparedBlockKind::Paragraph:
 	case PreparedBlockKind::Thinking:
 	case PreparedBlockKind::Heading: {
 		const auto &textStyle = TextStyleFor(prepared, st);
-		const auto &placeholderStyle = EditPlaceholderTextStyleFor(
-			prepared,
-			st);
 		BuildOrReuseMarkedTextLeaf(
 			&block->leaf,
 			CachedTextLeafSlot::Leaf,
@@ -2797,17 +2462,6 @@ void UpdateLaidOutLeafContent(
 			mediaRuntime,
 			FlowBlockMinimumWidth(prepared, st),
 			context);
-		if (prepared.text.text.isEmpty()
-			&& !prepared.editPlaceholderText.isEmpty()) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block->placeholderText,
-				&block->placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				placeholderStyle,
-				PlainTextMinResizeWidth(placeholderStyle),
-				context);
-		}
 	} break;
 	case PreparedBlockKind::CodeBlock:
 		block->codeText = prepared.text;
@@ -2827,17 +2481,6 @@ void UpdateLaidOutLeafContent(
 			context.repaint,
 			context.repaintRect,
 			context.spoilerLinkFilter);
-		if (prepared.text.text.isEmpty()
-			&& !prepared.editPlaceholderText.isEmpty()) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block->placeholderText,
-				&block->placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				st.code,
-				PlainTextMinResizeWidth(st.code),
-				context);
-		}
 		break;
 	case PreparedBlockKind::DisplayMath:
 		block->copyText = prepared.formulaTex;
@@ -2846,33 +2489,21 @@ void UpdateLaidOutLeafContent(
 				? PreparedFormulaFor(*formulas, prepared.formulaIndex)
 				: nullptr;
 			!formula || !formula->measured.success) {
-			if (prepared.formulaTex.trimmed().isEmpty()
-				&& !prepared.editPlaceholderText.isEmpty()) {
-				BuildOrReuseEditPlaceholderLeaf(
-					&block->placeholderText,
-					&block->placeholderLeaf,
-					prepared,
-					prepared.editPlaceholderText,
-					st.displayMath.fallbackStyle,
-					DisplayMathFallbackTextMinResizeWidth(st),
-					context);
-			} else {
-				auto fallbackContext = context;
-				fallbackContext.rtl = false;
-				BuildOrReuseMarkedTextLeaf(
-					&block->fallbackLeaf,
-					CachedTextLeafSlot::Fallback,
-					prepared,
-					st.displayMath.fallbackStyle,
-					st,
-					DisplayMathFallbackText(),
-					{},
-					nullptr,
-					nullptr,
-					nullptr,
-					DisplayMathFallbackTextMinResizeWidth(st),
-					fallbackContext);
-			}
+			auto fallbackContext = context;
+			fallbackContext.rtl = false;
+			BuildOrReuseMarkedTextLeaf(
+				&block->fallbackLeaf,
+				CachedTextLeafSlot::Fallback,
+				prepared,
+				st.displayMath.fallbackStyle,
+				st,
+				DisplayMathFallbackText(),
+				{},
+				nullptr,
+				nullptr,
+				nullptr,
+				DisplayMathFallbackTextMinResizeWidth(st),
+				fallbackContext);
 		}
 		break;
 	case PreparedBlockKind::Table:
@@ -2897,17 +2528,6 @@ void UpdateLaidOutLeafContent(
 			mediaRuntime,
 			FlowTextMinResizeWidth(st.body),
 			context);
-		if (prepared.text.text.isEmpty()
-			&& !prepared.editPlaceholderText.isEmpty()) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block->placeholderText,
-				&block->placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				context);
-		}
 		break;
 	case PreparedBlockKind::Details:
 		BuildOrReuseMarkedTextLeaf(
@@ -2923,17 +2543,6 @@ void UpdateLaidOutLeafContent(
 			mediaRuntime,
 			FlowTextMinResizeWidth(st.details.summaryStyle),
 			context);
-		if (prepared.text.text.isEmpty()
-			&& !prepared.editPlaceholderText.isEmpty()) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block->placeholderText,
-				&block->placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				st.details.summaryStyle,
-				PlainTextMinResizeWidth(st.details.summaryStyle),
-				context);
-		}
 		break;
 	case PreparedBlockKind::Rule:
 	case PreparedBlockKind::ButtonRow:
@@ -2966,8 +2575,6 @@ void UpdateLaidOutLeafContent(
 	cell->column = std::max(prepared.column, 0);
 	cell->colspan = std::max(prepared.colspan, 1);
 	cell->rowspan = std::max(prepared.rowspan, 1);
-	cell->placeholderText = QString();
-	cell->placeholderLeaf = Ui::Text::String();
 	cell->cachedPreferredWidth = -1;
 	cell->cachedPreferredHeight = 0;
 	BuildOrReuseCachedTextLeaf(
@@ -3004,34 +2611,6 @@ void UpdateLaidOutLeafContent(
 			BindLinks(leaf, prepared.links);
 		});
 	BindLinks(&cell->leaf, prepared.links);
-	if (prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty()) {
-		cell->placeholderText = prepared.editPlaceholderText;
-		BuildOrReuseCachedTextLeaf(
-			&cell->placeholderLeaf,
-			nullptr,
-			context,
-			TableCellCachedTextLeafKey(
-				CachedTextLeafSlot::TableCellPlaceholder,
-				prepared,
-				context.preparedPath,
-				tableRowIndex,
-				tableCellIndex),
-			PlainTextLeafSourceSignature(
-				cell->placeholderText,
-				textStyle,
-				minResizeWidth,
-				context.rtl),
-			[&](Ui::Text::String *leaf,
-					Spellchecker::HighlightProcessId*) {
-			SetPlainTextLeaf(
-				leaf,
-				textStyle,
-				cell->placeholderText,
-				minResizeWidth,
-				context.rtl);
-			});
-	}
 }
 
 [[nodiscard]] std::optional<int> LayoutFlowBlockGeometry(
@@ -3053,8 +2632,7 @@ void UpdateLaidOutLeafContent(
 	int top,
 	int width,
 	int logicalWidth,
-	bool scrollOwner,
-	LayoutContext context);
+	bool scrollOwner);
 [[nodiscard]] std::optional<int> LayoutRuleBlockGeometry(
 	LaidOutBlock *block,
 	const style::Markdown &st,
@@ -3070,8 +2648,7 @@ void UpdateLaidOutLeafContent(
 	int top,
 	int width,
 	int logicalWidth,
-	bool scrollOwner,
-	LayoutContext context);
+	bool scrollOwner);
 [[nodiscard]] std::optional<int> LayoutTableBlockGeometry(
 	const PreparedBlock &prepared,
 	LaidOutBlock *block,
@@ -3080,8 +2657,7 @@ void UpdateLaidOutLeafContent(
 	int top,
 	int width,
 	int logicalWidth,
-	bool scrollOwner,
-	LayoutContext context);
+	bool scrollOwner);
 [[nodiscard]] std::optional<int> LayoutPlaceholderBlockGeometry(
 	const PreparedBlock &prepared,
 	LaidOutBlock *block,
@@ -3096,8 +2672,7 @@ void UpdateLaidOutLeafContent(
 	const style::Markdown &st,
 	int left,
 	int top,
-	int width,
-	LayoutContext context);
+	int width);
 [[nodiscard]] std::optional<int> LayoutRelatedArticleBlockGeometry(
 	const PreparedBlock &prepared,
 	LaidOutBlock *block,
@@ -3154,7 +2729,6 @@ LaidOutBlock LayoutFlowBlock(
 	block.footer = prepared.footer;
 	block.flowTextAlign = CellAlign(prepared.flowAlignment);
 	const auto &textStyle = TextStyleFor(prepared, st);
-	const auto &placeholderStyle = EditPlaceholderTextStyleFor(prepared, st);
 	if (!IsAnchorOnlyBlock(prepared)) {
 		BuildOrReuseMarkedTextLeaf(
 			&block.leaf,
@@ -3169,18 +2743,6 @@ LaidOutBlock LayoutFlowBlock(
 			mediaRuntime,
 			FlowBlockMinimumWidth(prepared, st),
 			context);
-		const auto usePlaceholder = prepared.text.text.isEmpty()
-			&& !prepared.editPlaceholderText.isEmpty();
-		if (usePlaceholder) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block.placeholderText,
-				&block.placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				placeholderStyle,
-				PlainTextMinResizeWidth(placeholderStyle),
-				context);
-		}
 	}
 	auto bottom = LayoutFlowBlockGeometry(
 		prepared,
@@ -3213,19 +2775,6 @@ LaidOutBlock LayoutFlowBlock(
 					&block.leaf,
 					context.spoilerLinkFilter);
 				BindLinks(&block.leaf, prepared.links);
-			}
-			const auto usePlaceholder = prepared.text.text.isEmpty()
-				&& !prepared.editPlaceholderText.isEmpty();
-			if (usePlaceholder && block.placeholderLeaf.isEmpty()) {
-				block.placeholderText = prepared.editPlaceholderText;
-				SetSimpleMarkedTextLeaf(
-					&block.placeholderLeaf,
-					placeholderStyle,
-					EditPlaceholderTextValue(
-						prepared,
-						block.placeholderText),
-					PlainTextMinResizeWidth(placeholderStyle),
-					context.rtl);
 			}
 		}
 		bottom = LayoutFlowBlockGeometry(
@@ -3314,18 +2863,6 @@ LaidOutBlock LayoutCodeBlock(
 			block.codeLanguage,
 			highlightRequest);
 	}
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (usePlaceholder) {
-		BuildOrReuseEditPlaceholderLeaf(
-			&block.placeholderText,
-			&block.placeholderLeaf,
-			prepared,
-			prepared.editPlaceholderText,
-			st.code,
-			PlainTextMinResizeWidth(st.code),
-			context);
-	}
 	const auto bottom = LayoutCodeBlockGeometry(
 		prepared,
 		&block,
@@ -3334,8 +2871,7 @@ LaidOutBlock LayoutCodeBlock(
 		top,
 		width,
 		logicalWidth,
-		scrollOwner,
-		context);
+		scrollOwner);
 	Expects(bottom.has_value());
 	return FinalizeLaidOutBlock(std::move(block));
 }
@@ -3378,35 +2914,22 @@ LaidOutBlock LayoutDisplayMathBlock(
 	block.copyText = prepared.formulaTex;
 
 	const auto formula = PreparedFormulaFor(formulas, prepared.formulaIndex);
-	const auto usePlaceholder = prepared.formulaTex.trimmed().isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
 	if (!(formula && formula->measured.success)) {
-		if (usePlaceholder) {
-			BuildOrReuseEditPlaceholderLeaf(
-				&block.placeholderText,
-				&block.placeholderLeaf,
-				prepared,
-				prepared.editPlaceholderText,
-				st.displayMath.fallbackStyle,
-				DisplayMathFallbackTextMinResizeWidth(st),
-				context);
-		} else {
-			auto fallbackContext = context;
-			fallbackContext.rtl = false;
-			BuildOrReuseMarkedTextLeaf(
-				&block.fallbackLeaf,
-				CachedTextLeafSlot::Fallback,
-				prepared,
-				st.displayMath.fallbackStyle,
-				st,
-				DisplayMathFallbackText(),
-				{},
-				nullptr,
-				nullptr,
-				nullptr,
-				DisplayMathFallbackTextMinResizeWidth(st),
-				fallbackContext);
-		}
+		auto fallbackContext = context;
+		fallbackContext.rtl = false;
+		BuildOrReuseMarkedTextLeaf(
+			&block.fallbackLeaf,
+			CachedTextLeafSlot::Fallback,
+			prepared,
+			st.displayMath.fallbackStyle,
+			st,
+			DisplayMathFallbackText(),
+			{},
+			nullptr,
+			nullptr,
+			nullptr,
+			DisplayMathFallbackTextMinResizeWidth(st),
+			fallbackContext);
 	}
 	const auto bottom = LayoutDisplayMathBlockGeometry(
 		prepared,
@@ -3417,8 +2940,7 @@ LaidOutBlock LayoutDisplayMathBlock(
 		top,
 		width,
 		logicalWidth,
-		scrollOwner,
-		context);
+		scrollOwner);
 	Expects(bottom.has_value());
 	return FinalizeLaidOutBlock(std::move(block));
 }
@@ -3487,8 +3009,7 @@ LaidOutBlock LayoutTableBlock(
 		top,
 		width,
 		logicalWidth,
-		scrollOwner,
-		context);
+		scrollOwner);
 	Expects(bottom.has_value());
 	return FinalizeLaidOutBlock(std::move(block));
 }
@@ -3614,8 +3135,7 @@ LaidOutBlock LayoutButtonRowBlock(
 		st,
 		left,
 		top,
-		width,
-		context);
+		width);
 	Expects(bottom.has_value());
 	return FinalizeLaidOutBlock(std::move(block));
 }
@@ -3978,13 +3498,8 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	if (!block) {
 		return std::nullopt;
 	}
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
 	if (!allowMissingLeaf
-		&& (MissingRetainedLeaf(prepared.text.text, block->leaf)
-			|| MissingRetainedPlaceholderLeaf(
-				usePlaceholder,
-				block->placeholderLeaf))) {
+		&& MissingRetainedLeaf(prepared.text.text, block->leaf)) {
 		return std::nullopt;
 	}
 	ClearBlockGeometry(block);
@@ -4000,14 +3515,11 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		return block->outer.y() + block->outer.height();
 	}
 	const auto &textStyle = TextStyleFor(prepared, st);
-	const auto &displayLeaf = usePlaceholder
-		? block->placeholderLeaf
-		: block->leaf;
-	auto height = LeafHeight(displayLeaf, textStyle, block->textWidth);
+	auto height = LeafHeight(block->leaf, textStyle, block->textWidth);
 	const auto clipped = prepared.quoteAuthor
 		? 0
 		: LeafCollapsedLineBottom(
-			displayLeaf,
+			block->leaf,
 			block->textWidth,
 			context.collapsibleQuoteLines);
 	block->collapsedLinesExceeded = (clipped > 0);
@@ -4040,7 +3552,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 			block->horizontalScrollMax,
 			st));
 	block->firstLineBaseline = LeafFirstLineBaseline(
-		displayLeaf,
+		block->leaf,
 		block->textRect,
 		textStyle);
 	FinishBlockGeometry(block);
@@ -4055,15 +3567,11 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		int top,
 		int width,
 		int logicalWidth,
-		bool scrollOwner,
-		LayoutContext context) {
+		bool scrollOwner) {
 	if (!block) {
 		return std::nullopt;
 	}
-	const auto usePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	if (MissingRetainedLeaf(prepared.text.text, block->leaf)
-		|| MissingRetainedPlaceholderLeaf(usePlaceholder, block->placeholderLeaf)) {
+	if (MissingRetainedLeaf(prepared.text.text, block->leaf)) {
 		return std::nullopt;
 	}
 	ClearBlockGeometry(block);
@@ -4081,10 +3589,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	block->textWidth = std::max(
 		logicalOuterWidth - padding.left() - padding.right(),
 		1);
-	const auto &displayLeaf = usePlaceholder
-		? block->placeholderLeaf
-		: block->leaf;
-	const auto height = LeafHeight(displayLeaf, st.code, block->textWidth);
+	const auto height = LeafHeight(block->leaf, st.code, block->textWidth);
 	block->overflowed = (block->textWidth > viewportWidth);
 	block->horizontalScrollMax = scrollOwner
 		? std::max(block->textWidth - viewportWidth, 0)
@@ -4127,7 +3632,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		}
 	}
 	block->firstLineBaseline = LeafFirstLineBaseline(
-		displayLeaf,
+		block->leaf,
 		block->textRect,
 		st.code);
 	FinishBlockGeometry(block);
@@ -4159,20 +3664,13 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		int top,
 		int width,
 		int logicalWidth,
-		bool scrollOwner,
-		LayoutContext context) {
+		bool scrollOwner) {
 	if (!block) {
 		return std::nullopt;
 	}
 	const auto formula = PreparedFormulaFor(formulas, prepared.formulaIndex);
-	const auto usePlaceholder = prepared.formulaTex.trimmed().isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
 	if (!formula || !formula->measured.success) {
-		if (usePlaceholder) {
-			if (block->placeholderLeaf.isEmpty()) {
-				return std::nullopt;
-			}
-		} else if (block->fallbackLeaf.isEmpty()) {
+		if (block->fallbackLeaf.isEmpty()) {
 			return std::nullopt;
 		}
 	}
@@ -4197,17 +3695,14 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		const auto &fallbackPadding = st.displayMath.fallbackPadding;
 		const auto fallbackPaddingWidth = fallbackPadding.left()
 			+ fallbackPadding.right();
-		const auto &displayLeaf = usePlaceholder
-			? block->placeholderLeaf
-			: block->fallbackLeaf;
 		block->textWidth = std::max(
 			contentLogicalWidth - fallbackPaddingWidth,
 			1);
 		block->textWidth = std::min(
 			block->textWidth,
-			std::max(displayLeaf.maxWidth(), 1));
+			std::max(block->fallbackLeaf.maxWidth(), 1));
 		auto textHeight = LeafHeight(
-			displayLeaf,
+			block->fallbackLeaf,
 			st.displayMath.fallbackStyle,
 			block->textWidth);
 		formulaWidth = std::min(
@@ -4215,7 +3710,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 			contentLogicalWidth);
 		block->textWidth = std::max(formulaWidth - fallbackPaddingWidth, 1);
 		textHeight = LeafHeight(
-			displayLeaf,
+			block->fallbackLeaf,
 			st.displayMath.fallbackStyle,
 			block->textWidth);
 		formulaHeight = fallbackPadding.top()
@@ -4272,14 +3767,11 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	}
 	if (!(formula && formula->measured.success)) {
 		const auto &fallbackPadding = st.displayMath.fallbackPadding;
-		const auto &displayLeaf = usePlaceholder
-			? block->placeholderLeaf
-			: block->fallbackLeaf;
 		block->textRect.moveTo(
 			block->formulaRect.x() + fallbackPadding.left(),
 			block->formulaRect.y() + fallbackPadding.top());
 		block->firstLineBaseline = LeafFirstLineBaseline(
-			displayLeaf,
+			block->fallbackLeaf,
 			block->textRect,
 			st.displayMath.fallbackStyle);
 	}
@@ -4295,8 +3787,7 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		int top,
 		int width,
 		int logicalWidth,
-		bool scrollOwner,
-		LayoutContext context) {
+		bool scrollOwner) {
 	if (!block || prepared.tableRows.size() != block->tableRows.size()) {
 		return std::nullopt;
 	}
@@ -4314,29 +3805,18 @@ LaidOutBlock LayoutGroupedMediaBlock(
 				++cellIndex) {
 			const auto &preparedCell = preparedRow.cells[cellIndex];
 			const auto &cell = row.cells[cellIndex];
-			const auto usePlaceholder = preparedCell.text.text.isEmpty()
-				&& !preparedCell.editPlaceholderText.isEmpty();
 			if (preparedCell.header != cell.header
 				|| std::max(preparedCell.column, 0) != cell.column
 				|| std::max(preparedCell.colspan, 1) != cell.colspan
 				|| std::max(preparedCell.rowspan, 1) != cell.rowspan
 				|| preparedCell.verticalAlignment != cell.verticalAlignment
-				|| MissingRetainedLeaf(preparedCell.text.text, cell.leaf)
-				|| MissingRetainedPlaceholderLeaf(
-					usePlaceholder,
-					cell.placeholderLeaf)) {
+				|| MissingRetainedLeaf(preparedCell.text.text, cell.leaf)) {
 				return std::nullopt;
 			}
 		}
 	}
-	const auto useTitlePlaceholder = prepared.text.text.isEmpty()
-		&& !prepared.editPlaceholderText.isEmpty();
-	const auto hasTitle = !prepared.text.text.isEmpty()
-		|| prepared.forceTextSegment;
-	if ((hasTitle && MissingRetainedLeaf(prepared.text.text, block->leaf))
-		|| MissingRetainedPlaceholderLeaf(
-			useTitlePlaceholder,
-			block->placeholderLeaf)) {
+	const auto hasTitle = !prepared.text.text.isEmpty();
+	if (hasTitle && MissingRetainedLeaf(prepared.text.text, block->leaf)) {
 		return std::nullopt;
 	}
 	ClearBlockGeometry(block);
@@ -4345,19 +3825,16 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	}
 	auto tableTop = top;
 	if (hasTitle) {
-		const auto &displayLeaf = useTitlePlaceholder
-			? block->placeholderLeaf
-			: block->leaf;
 		block->textWidth = std::max(width, 1);
 		block->textRect = QRect(
 			left,
 			top,
 			block->textWidth,
 			std::max(
-				displayLeaf.countHeight(block->textWidth),
+				block->leaf.countHeight(block->textWidth),
 				TextLineHeight(st.body)));
 		block->firstLineBaseline = LeafFirstLineBaseline(
-			displayLeaf,
+			block->leaf,
 			block->textRect,
 			st.body);
 		tableTop = block->textRect.y()
@@ -4391,22 +3868,15 @@ LaidOutBlock LayoutGroupedMediaBlock(
 				cellIndex != cellCount;
 				++cellIndex) {
 			auto &cell = block->tableRows[rowIndex].cells[cellIndex];
-			const auto &preparedCell = preparedRow.cells[cellIndex];
-			const auto usePlaceholder = preparedCell.text.text.isEmpty()
-				&& !preparedCell.editPlaceholderText.isEmpty();
-			const auto &displayLeaf = usePlaceholder
-				? cell.placeholderLeaf
-				: cell.leaf;
 			const auto &textStyle = TableCellTextStyle(cell, st);
 			auto cellData = TableCellGeometryData();
 			cellData.cell = &cell;
-			cellData.usePlaceholder = usePlaceholder;
-			cellData.minimumWidth = LeafMinimumWidth(displayLeaf);
-			cellData.preferredWidth = displayLeaf.maxWidth();
+			cellData.minimumWidth = LeafMinimumWidth(cell.leaf);
+			cellData.preferredWidth = cell.leaf.maxWidth();
 			if (cell.cachedPreferredWidth != cellData.preferredWidth) {
 				cell.cachedPreferredWidth = cellData.preferredWidth;
 				cell.cachedPreferredHeight = std::max(
-					displayLeaf.countHeight(
+					cell.leaf.countHeight(
 						std::max(cellData.preferredWidth, 1),
 						true),
 					TextLineHeight(textStyle));
@@ -4452,14 +3922,11 @@ LaidOutBlock LayoutGroupedMediaBlock(
 				spanWidth - padding.left() - padding.right(),
 				1);
 			const auto &textStyle = TableCellTextStyle(*cellData.cell, st);
-			const auto &displayLeaf = cellData.usePlaceholder
-				? cellData.cell->placeholderLeaf
-				: cellData.cell->leaf;
 			const auto naturalTextHeight = (cellData.cell->textWidth
 				>= cellData.preferredWidth)
 				? cellData.preferredHeight
 				: std::max(
-					displayLeaf.countHeight(
+					cellData.cell->leaf.countHeight(
 						cellData.cell->textWidth,
 						true),
 					TextLineHeight(textStyle));
@@ -4628,17 +4095,11 @@ LaidOutBlock LayoutGroupedMediaBlock(
 				cellIndex != cellCount;
 				++cellIndex) {
 			const auto &cell = block->tableRows[rowIndex].cells[cellIndex];
-			const auto &preparedCell = prepared.tableRows[rowIndex].cells[cellIndex];
-			const auto usePlaceholder = preparedCell.text.text.isEmpty()
-				&& !preparedCell.editPlaceholderText.isEmpty();
-			const auto &displayLeaf = usePlaceholder
-				? cell.placeholderLeaf
-				: cell.leaf;
-			if (displayLeaf.isEmpty()) {
+			if (cell.leaf.isEmpty()) {
 				continue;
 			}
 			block->firstLineBaseline = LeafFirstLineBaseline(
-				displayLeaf,
+				cell.leaf,
 				cell.textRect,
 				TableCellTextStyle(cell, st));
 			FinishBlockGeometry(block);
@@ -4760,29 +4221,26 @@ LaidOutBlock LayoutGroupedMediaBlock(
 // this point on the button rects live in exactly the same coordinate space
 // as block->outer, which is what paint, hit testing and the ripple local
 // point all assume, and what the retained relayout path keeps true when it
-// re-runs this function at a different width. In the editor the buttons take
-// only the band left of the reserved row control, while block->outer keeps
-// spanning the full width, so no button can ever sit under that control.
+// re-runs this function at a different width.
+// LoogriGram: no reserved row control; only the article editor's edit mode
+// drew one beside the buttons (2026-12-25).
 [[nodiscard]] std::optional<int> LayoutButtonRowBlockGeometry(
 		const PreparedBlock &prepared,
 		LaidOutBlock *block,
 		const style::Markdown &st,
 		int left,
 		int top,
-		int width,
-		LayoutContext context) {
+		int width) {
 	if (!block) {
 		return std::nullopt;
 	}
 	ClearBlockGeometry(block);
 	const auto &style = st.buttonRow;
 	const auto blockWidth = std::max(width, 1);
-	const auto reserve = context.editMode ? ButtonRowControlReserve() : 0;
-	const auto bandWidth = std::max(blockWidth - reserve, 1);
 	LayoutButtonRowButtons(
 		&block->buttons,
 		prepared.flowAlignment,
-		bandWidth,
+		blockWidth,
 		style);
 	const auto shift = QPoint(left, top);
 	for (auto &button : block->buttons) {
@@ -4797,9 +4255,6 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	}
 	block->outer = QRect(left, top, blockWidth, style.height);
 	block->contentRect = block->outer;
-	block->buttonRowControlRect = reserve
-		? ButtonRowControlRect(block->outer)
-		: QRect();
 	RefreshButtonRowHandlers(
 		block->buttonRowRuntime,
 		prepared.buttonRow,
@@ -5100,8 +4555,7 @@ std::optional<int> RecountSimpleLaidOutBlock(
 			top,
 			width,
 			logicalWidth,
-			scrollOwner,
-			context);
+			scrollOwner);
 	case PreparedBlockKind::Rule:
 		return LayoutRuleBlockGeometry(block, st, left, top, width);
 	case PreparedBlockKind::ButtonRow:
@@ -5111,8 +4565,7 @@ std::optional<int> RecountSimpleLaidOutBlock(
 			st,
 			left,
 			top,
-			width,
-			context);
+			width);
 	case PreparedBlockKind::DisplayMath:
 		return LayoutDisplayMathBlockGeometry(
 			prepared,
@@ -5123,8 +4576,7 @@ std::optional<int> RecountSimpleLaidOutBlock(
 			top,
 			width,
 			logicalWidth,
-			scrollOwner,
-			context);
+			scrollOwner);
 	case PreparedBlockKind::Table:
 		return LayoutTableBlockGeometry(
 			prepared,
@@ -5134,8 +4586,7 @@ std::optional<int> RecountSimpleLaidOutBlock(
 			top,
 			width,
 			logicalWidth,
-			scrollOwner,
-			context);
+			scrollOwner);
 	case PreparedBlockKind::Photo:
 		if (!block
 			|| !block->mediaBlock

@@ -13,7 +13,6 @@ struct GeoPointLocation;
 #include "data/data_location.h"
 #include "iv/markdown/iv_markdown_prepare_links.h"
 #include "iv/markdown/iv_markdown_prepare_serialize.h"
-#include "lang/lang_keys.h"
 #include "ui/basic_click_handlers.h"
 #include "history/history_location_manager.h"
 
@@ -270,7 +269,7 @@ void AppendCanonicalNativeIvRichText(
 	// target inside the link.
 	auto spliced = std::optional<TextWithEntities>();
 	auto buttons = std::vector<InlineLinkButtonSpan>();
-	if (!state->editMode && TextHasInlineLinkButton(text.text)) {
+	if (TextHasInlineLinkButton(text.text)) {
 		const auto &runtime = state->result.mediaRuntime;
 		spliced = text.text;
 		buttons = ExpandInlineLinkButtons(
@@ -424,43 +423,9 @@ void AppendCanonicalNativeIvRichText(
 		state);
 }
 
-[[nodiscard]] bool PrepareNativeIvCanonicalPlaceholderBlock(
-		QString label,
-		const Iv::RichPage::RichText &caption,
-		QString anchorId,
-		std::vector<PreparedBlock> *result,
-		NativeIvPrepareState *state) {
-	auto prepared = PreparedIvRichText();
-	if (!PrepareNativeIvCaption(caption, &prepared, &anchorId, state)) {
-		return state->result.failure.failed()
-			? false
-			: PrepareNativeIvPlainPlaceholderBlock(std::move(label), result);
-	}
-	SortPreparedIvRichText(&prepared);
-	auto block = PreparedBlock();
-	block.kind = PreparedBlockKind::Placeholder;
-	block.text = std::move(prepared.text);
-	block.links = std::move(prepared.links);
-	block.anchorId = std::move(anchorId);
-	block.anchorIds = std::move(prepared.anchorIds);
-	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	block.placeholder.label = std::move(label);
-	block.placeholder.copyText = block.text.text.isEmpty()
-		? block.placeholder.label
-		: (block.placeholder.label + u"\n"_q + block.text.text);
-	result->push_back(std::move(block));
-	return true;
-}
-
-void ApplyEmptyMediaCaptionPlaceholder(
-		PreparedBlock *block,
-		NativeIvPrepareState *state) {
-	if (!state->editMode || !block->text.text.isEmpty()) {
-		return;
-	}
-	block->editPlaceholderText = tr::lng_photo_caption(tr::now);
-}
+// LoogriGram: no edit mode; only the article editor prepared in it, to
+// get placeholder blocks for broken media, editable empty captions and
+// forced text segments (2026-12-25).
 
 [[nodiscard]] TableAlignment NativeIvButtonRowAlignment(
 		Iv::RichPage::ButtonAlignment alignment) {
@@ -537,14 +502,7 @@ bool PrepareNativeIvPhotoBlock(
 	if (!CanonicalPhotoId(data)
 		|| CanonicalWidth(data) <= 0
 		|| CanonicalHeight(data) <= 0) {
-		return state->editMode
-			? PrepareNativeIvCanonicalPlaceholderBlock(
-				u"Photo"_q,
-				data.caption,
-				data.anchorId,
-				result,
-				state)
-			: true;
+		return true;
 	}
 	auto caption = PreparedIvRichText();
 	auto anchorId = QString();
@@ -559,8 +517,6 @@ bool PrepareNativeIvPhotoBlock(
 	block.anchorId = data.anchorId.isEmpty() ? std::move(anchorId) : data.anchorId;
 	block.anchorIds = std::move(caption.anchorIds);
 	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	ApplyEmptyMediaCaptionPlaceholder(&block, state);
 	block.photo.id = GeneratePreparedMediaBlockId(state);
 	block.photo.photoId = CanonicalPhotoId(data);
 	block.photo.width = CanonicalWidth(data);
@@ -569,7 +525,6 @@ bool PrepareNativeIvPhotoBlock(
 	block.photo.caption = block.text;
 	block.photo.spoiler = data.spoiler;
 	block.photo.viewerOpen = true;
-	block.photo.editMode = state->editMode;
 	result->push_back(std::move(block));
 	return true;
 }
@@ -581,14 +536,7 @@ bool PrepareNativeIvVideoBlock(
 	if (!CanonicalDocumentId(data)
 		|| CanonicalWidth(data) <= 0
 		|| CanonicalHeight(data) <= 0) {
-		return state->editMode
-			? PrepareNativeIvCanonicalPlaceholderBlock(
-				u"Video"_q,
-				data.caption,
-				data.anchorId,
-				result,
-				state)
-			: true;
+		return true;
 	}
 	auto caption = PreparedIvRichText();
 	auto anchorId = QString();
@@ -603,8 +551,6 @@ bool PrepareNativeIvVideoBlock(
 	block.anchorId = data.anchorId.isEmpty() ? std::move(anchorId) : data.anchorId;
 	block.anchorIds = std::move(caption.anchorIds);
 	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	ApplyEmptyMediaCaptionPlaceholder(&block, state);
 	block.video.id = GeneratePreparedMediaBlockId(state);
 	block.video.media.kind = PreparedMediaItemKind::Document;
 	block.video.media.id = CanonicalDocumentId(data);
@@ -612,7 +558,6 @@ bool PrepareNativeIvVideoBlock(
 	block.video.media.height = CanonicalHeight(data);
 	block.video.media.spoiler = data.spoiler;
 	block.video.caption = block.text;
-	block.video.editMode = state->editMode;
 	result->push_back(std::move(block));
 	return true;
 }
@@ -622,16 +567,7 @@ bool PrepareNativeIvDocumentBlock(
 		std::vector<PreparedBlock> *result,
 		NativeIvPrepareState *state) {
 	if (!CanonicalDocumentId(data)) {
-		return state->editMode
-			? PrepareNativeIvCanonicalPlaceholderBlock(
-				((data.kind == Iv::RichPage::BlockKind::Audio)
-					? u"Audio"_q
-					: u"File"_q),
-				data.caption,
-				data.anchorId,
-				result,
-				state)
-			: true;
+		return true;
 	}
 	auto caption = PreparedIvRichText();
 	auto anchorId = QString();
@@ -646,8 +582,6 @@ bool PrepareNativeIvDocumentBlock(
 	block.anchorId = data.anchorId.isEmpty() ? std::move(anchorId) : data.anchorId;
 	block.anchorIds = std::move(caption.anchorIds);
 	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	ApplyEmptyMediaCaptionPlaceholder(&block, state);
 	block.document.id = GeneratePreparedMediaBlockId(state);
 	block.document.documentId = CanonicalDocumentId(data);
 	block.document.title = data.audioTitle;
@@ -669,15 +603,8 @@ bool PrepareNativeIvMapBlock(
 		data.longitude);
 	if (!point
 		|| data.zoom <= 0
-		|| (!data.accessHash && !state->editMode)) {
-		return state->editMode
-			? PrepareNativeIvCanonicalPlaceholderBlock(
-				u"Map"_q,
-				data.caption,
-				data.anchorId,
-				result,
-				state)
-			: true;
+		|| !data.accessHash) {
+		return true;
 	}
 	auto caption = PreparedIvRichText();
 	auto anchorId = QString();
@@ -692,8 +619,6 @@ bool PrepareNativeIvMapBlock(
 	block.anchorId = data.anchorId.isEmpty() ? std::move(anchorId) : data.anchorId;
 	block.anchorIds = std::move(caption.anchorIds);
 	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	ApplyEmptyMediaCaptionPlaceholder(&block, state);
 	block.map.id = GeneratePreparedMediaBlockId(state);
 	block.map.latitude = data.latitude;
 	block.map.longitude = data.longitude;
@@ -763,10 +688,7 @@ bool PrepareNativeIvGroupedMediaBlock(
 	block.anchorId = data.anchorId.isEmpty() ? std::move(anchorId) : data.anchorId;
 	block.anchorIds = std::move(preparedCaption.anchorIds);
 	block.supplementary = true;
-	block.forceTextSegment = state->editMode;
-	ApplyEmptyMediaCaptionPlaceholder(&block, state);
 	block.groupedMedia.caption = block.text;
-	block.groupedMedia.editMode = state->editMode;
 	result->push_back(std::move(block));
 	return true;
 }

@@ -70,7 +70,8 @@ struct InlineButtonPaintState {
 	QString lookedUpButton;
 	int widthCap = 0;
 	bool pressPending = false;
-	bool editMode = false;
+	// LoogriGram: no editMode; only the article editor's edit mode left
+	// inline buttons inert (2026-12-25).
 	bool bubbleGradient = false;
 	RichButtonLoading buttonLoading;
 };

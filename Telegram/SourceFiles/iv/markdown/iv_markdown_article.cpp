@@ -144,12 +144,6 @@ struct MarkdownArticleHorizontalScrollLookup {
 	return result;
 }
 
-[[nodiscard]] QString DetailsStateText(bool open) {
-	return open
-		? tr::lng_iv_details_state_expanded(tr::now)
-		: tr::lng_iv_details_state_collapsed(tr::now);
-}
-
 [[nodiscard]] size_t TextStyleKey(const style::TextStyle &style) {
 	return reinterpret_cast<size_t>(&style);
 }
@@ -200,7 +194,6 @@ struct MarkdownArticleHorizontalScrollLookup {
 	auto result = CachedTextLeafKey();
 	result.slot = slot;
 	if ((slot == CachedTextLeafSlot::Leaf
-			|| slot == CachedTextLeafSlot::Placeholder
 			|| slot == CachedTextLeafSlot::Fallback)
 		&& prepared.editLeaf) {
 		result.identityKind = CachedTextLeafIdentityKind::EditLeaf;
@@ -376,9 +369,6 @@ void HarvestCachedTextLeafs(
 	case PreparedBlockKind::Heading:
 	{
 		const auto &textStyle = TextStyleFor(prepared, st);
-		const auto &placeholderStyle = EditPlaceholderTextStyleFor(
-			prepared,
-			st);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Leaf,
 			MarkedTextLeafSourceSignature(
@@ -387,16 +377,6 @@ void HarvestCachedTextLeafs(
 				FlowBlockMinimumWidth(prepared, st),
 				rtl),
 			&block->leaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			MarkedTextLeafSourceSignature(
-				EditPlaceholderTextValue(
-					prepared,
-					prepared.editPlaceholderText),
-				placeholderStyle,
-				PlainTextMinResizeWidth(placeholderStyle),
-				rtl),
-			&block->placeholderLeaf);
 	} break;
 	case PreparedBlockKind::CodeBlock:
 		storeBlockLeaf(
@@ -405,24 +385,8 @@ void HarvestCachedTextLeafs(
 			&block->leaf,
 			block->syntaxHighlightProcessId);
 		block->syntaxHighlightProcessId = 0;
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.code,
-				PlainTextMinResizeWidth(st.code),
-				rtl),
-			&block->placeholderLeaf);
 		break;
 	case PreparedBlockKind::DisplayMath:
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.displayMath.fallbackStyle,
-				DisplayMathFallbackTextMinResizeWidth(st),
-				rtl),
-			&block->placeholderLeaf);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Fallback,
 			MarkedTextLeafSourceSignature(
@@ -441,14 +405,6 @@ void HarvestCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block->leaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block->placeholderLeaf);
 		const auto rowCount = std::min(
 			int(prepared.tableRows.size()),
 			int(block->tableRows.size()));
@@ -477,17 +433,6 @@ void HarvestCachedTextLeafs(
 						minResizeWidth,
 						rtl),
 					&cell.leaf);
-				storeTableCellLeaf(
-					CachedTextLeafSlot::TableCellPlaceholder,
-					preparedCell,
-					rowIndex,
-					cellIndex,
-					PlainTextLeafSourceSignature(
-						preparedCell.editPlaceholderText,
-						textStyle,
-						minResizeWidth,
-						rtl),
-					&cell.placeholderLeaf);
 			}
 		}
 	} break;
@@ -500,22 +445,6 @@ void HarvestCachedTextLeafs(
 				FlowTextMinResizeWidth(st.details.summaryStyle),
 				rtl),
 			&block->leaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.details.summaryStyle,
-				PlainTextMinResizeWidth(st.details.summaryStyle),
-				rtl),
-			&block->placeholderLeaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Action,
-			PlainTextLeafSourceSignature(
-				DetailsStateText(prepared.detailsOpen),
-				st.details.summaryStyle,
-				PlainTextMinResizeWidth(st.details.summaryStyle),
-				false),
-			&block->actionLeaf);
 		break;
 	case PreparedBlockKind::Placeholder:
 		storeBlockLeaf(
@@ -534,14 +463,6 @@ void HarvestCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block->leaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block->placeholderLeaf);
 		break;
 	case PreparedBlockKind::RelatedArticle:
 		storeBlockLeaf(
@@ -601,14 +522,6 @@ void HarvestCachedTextLeafs(
 				FlowTextMinResizeWidth(st.body),
 				rtl),
 			&block->leaf);
-		storeBlockLeaf(
-			CachedTextLeafSlot::Placeholder,
-			PlainTextLeafSourceSignature(
-				prepared.editPlaceholderText,
-				st.body,
-				PlainTextMinResizeWidth(st.body),
-				rtl),
-			&block->placeholderLeaf);
 		break;
 	case PreparedBlockKind::Rule:
 	case PreparedBlockKind::ButtonRow:
@@ -1453,7 +1366,6 @@ void RestoreLogicalBlockGeometry(LaidOutBlock *block) {
 	block->markerRect = block->logicalGeometry.markerRect;
 	block->contentRect = block->logicalGeometry.contentRect;
 	block->collapseControlRect = block->logicalGeometry.collapseControlRect;
-	block->buttonRowControlRect = block->logicalGeometry.buttonRowControlRect;
 	block->formulaRect = block->logicalGeometry.formulaRect;
 	block->tableRect = block->logicalGeometry.tableRect;
 	block->mediaRect = block->logicalGeometry.mediaRect;
@@ -1569,9 +1481,6 @@ void ApplyTranslatedDescendantGeometry(
 		state.viewport);
 	block->collapseControlRect = ClipRectToViewport(
 		TranslateRect(block->collapseControlRect, state.shift),
-		state.viewport);
-	block->buttonRowControlRect = ClipRectToViewport(
-		TranslateRect(block->buttonRowControlRect, state.shift),
 		state.viewport);
 	block->formulaRect = TranslateRect(block->formulaRect, state.shift);
 	block->tableRect = TranslateRect(block->tableRect, state.shift);
@@ -1830,12 +1739,10 @@ void HideLeafSpoilers(Ui::Text::String *leaf) {
 
 void HideTableCellSpoilers(LaidOutTableCell *cell) {
 	HideLeafSpoilers(&cell->leaf);
-	HideLeafSpoilers(&cell->placeholderLeaf);
 }
 
 void HideBlockSpoilers(LaidOutBlock *block) {
 	HideLeafSpoilers(&block->leaf);
-	HideLeafSpoilers(&block->placeholderLeaf);
 	HideLeafSpoilers(&block->labelLeaf);
 	HideLeafSpoilers(&block->subtitleLeaf);
 	HideLeafSpoilers(&block->actionLeaf);
@@ -2473,7 +2380,6 @@ void MarkdownArticle::Impl::setContent(MarkdownArticleContent content) {
 	clearButtonRowRuntimes();
 	_relatedArticleImages.clear();
 	_content = std::move(content);
-	_inlineButtonPaintState->editMode = _content.editMode;
 	_inlineButtonPaintState->pressPending = false;
 	clearInlineButtonRipple();
 	if (reuseMediaBlocks) {
@@ -4148,7 +4054,6 @@ void MarkdownArticle::Impl::relayout(int width) {
 		.articleWidth = innerWidth,
 		.mediaPixelScale = _mediaPixelScale,
 		.useArticleBands = true,
-		.editMode = _content.editMode,
 		.rtl = contentRtl(),
 		.syntaxHighlightTracker = this,
 		.cachedTextLeafs = &_cachedTextLeafs,
@@ -4213,7 +4118,6 @@ void MarkdownArticle::Impl::relayoutRetained(int width) {
 		.articleWidth = innerWidth,
 		.mediaPixelScale = _mediaPixelScale,
 		.useArticleBands = true,
-		.editMode = _content.editMode,
 		.rtl = contentRtl(),
 		.syntaxHighlightTracker = this,
 		.cachedTextLeafs = &_cachedTextLeafs,

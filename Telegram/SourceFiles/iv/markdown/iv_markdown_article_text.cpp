@@ -2428,7 +2428,6 @@ void SetTextLeaf(
 		context);
 	SetTextLeafSpoilerLinkFilter(leaf, std::move(spoilerLinkFilter));
 	if (inlineButtonPaintState
-		&& !inlineButtonPaintState->editMode
 		&& ranges::any_of(text.entities, [](const EntityInText &entity) {
 			return (entity.type() == EntityType::CustomEmoji)
 				&& InlineButtonActionable(entity.data());

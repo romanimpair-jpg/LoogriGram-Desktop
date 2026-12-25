@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "iv/markdown/iv_markdown_common.h"
 #include "base/flat_map.h"
-#include "base/flat_set.h"
 #include "base/weak_ptr.h"
 #include "data/data_file_origin.h"
 
@@ -103,10 +102,9 @@ struct IvHistoryViewMediaDescriptor {
 		uint64,
 		std::shared_ptr<DocumentRuntime>> groupedDocuments;
 	base::flat_map<uint64, int> groupedItemIndices;
-	base::flat_set<uint64> groupedSpoileredIds;
 	::Data::FileOrigin fileOrigin;
-	bool spoiler = false;
-	bool editMode = false;
+	// LoogriGram: no spoiler, spoilered ids or edit mode; only the article
+	// editor's edit mode read them (2026-12-25).
 };
 
 class IvHistoryViewMediaBlockFactory final : public HostedMediaBlockFactory {
