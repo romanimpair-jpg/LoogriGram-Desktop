@@ -866,19 +866,11 @@ bool Call::handleUpdate(const MTPPhoneCall &call) {
 		if (data.vid().v != _id) {
 			return false;
 		}
-		if (data.is_need_debug()) {
-			const auto debugLog = _instance
-				? _instance->getDebugInfo()
-				: std::string();
-			if (!debugLog.empty()) {
-				user()->session().api().request(MTPphone_SaveCallDebug(
-					MTP_inputPhoneCall(
-						MTP_long(_id),
-						MTP_long(_accessHash)),
-					MTP_dataJSON(MTP_string(debugLog))
-				)).send();
-			}
-		}
+		// LoogriGram: need_debug is ignored. Upstream answered it by sending the
+		// call's debug statistics to Telegram (phone.saveCallDebug): telemetry
+		// for Telegram's diagnostics, nothing for the user (the user,
+		// 2026-12-25). The rating that need_rating asks for stays: it is only
+		// what the user chooses to give.
 		if (data.is_need_rating() && _id && _accessHash) {
 			_ratingRequested = true;
 		}
