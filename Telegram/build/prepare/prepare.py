@@ -1764,6 +1764,20 @@ win:
 # AVFrame layout differs from 6.1's, it depends on that stage's key, as
 # upstream's does on opus's - a stale tg_owt would link cleanly and then
 # write AVFrame fields at 6.1's offsets in every H.264 call.
+# Since 2026-12-25 it also takes our own patches, Telegram/build/prepare/
+# tg_owt_patches/*.diff in name order (tg_owt is not forked; the user's rule
+# is that a fix to a pinned helper goes in from our files): 0001 is WebRTC's
+# 7582fe4ba984, a response to a STUN request that needs authentication but
+# carries no MESSAGE-INTEGRITY is discarded instead of taken unauthenticated,
+# which tg_owt backports only to M159 (5a50b01d); 0002 is WebRTC's
+# ba511622a249 (on M156 as 3987dfb7b9), a VP8 frame libvpx decoded with
+# errors is refused, not shown. The diffs are keyed by content, so changing
+# one rebuilds this stage. git apply normalizes line endings itself, and
+# .gitattributes checks *.diff out with LF. Android's WebRTC has both.
+tgOwtPatchesDir = os.path.join(scriptPath, 'tg_owt_patches')
+tgOwtApplyPatches = ('for /f "delims=" %%i in (\'dir /b /a-d /on "'
+    + tgOwtPatchesDir + '\\*.diff"\') do (git apply "'
+    + tgOwtPatchesDir + '\\%%i" || exit /b 1)')
 stage('tg_owt', """
     git clone https://github.com/desktop-app/tg_owt.git
     cd tg_owt
@@ -1771,6 +1785,8 @@ stage('tg_owt', """
     git submodule update --init --recursive
 depends:cache_keys/ffmpeg
 win:
+depends:""" + tgOwtPatchesDir + """\\*.diff
+    """ + tgOwtApplyPatches + """
     SET MOZJPEG_PATH=$LIBS_DIR/mozjpeg
     SET OPUS_PATH=$USED_PREFIX/include/opus
     SET OPENSSL_PATH=$LIBS_DIR/openssl3/include
