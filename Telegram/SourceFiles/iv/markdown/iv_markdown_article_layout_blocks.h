@@ -64,7 +64,7 @@ struct LaidOutTableCell {
 	int rowspan = 1;
 	int segmentIndex = -1;
 	int tableSegmentIndex = -1;
-	std::optional<PreparedEditTableCellSource> editCell;
+	// LoogriGram: no editCell or editRow; only the article editor read them.
 	std::optional<PreparedEditLeafSource> editLeaf;
 };
 
@@ -73,7 +73,6 @@ struct LaidOutTableRow {
 	QRect logicalOuter;
 	QRect outer;
 	bool header = false;
-	std::optional<PreparedEditTableRowSource> editRow;
 };
 
 struct LaidOutBlockLogicalGeometry {

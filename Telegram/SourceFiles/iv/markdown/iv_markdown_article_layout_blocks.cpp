@@ -340,7 +340,6 @@ void BuildOrReuseCachedTextLeaf(
 	result.column = std::max(prepared.column, 0);
 	result.colspan = std::max(prepared.colspan, 1);
 	result.rowspan = std::max(prepared.rowspan, 1);
-	result.editCell = prepared.editCell;
 	result.editLeaf = prepared.editLeaf;
 	BuildOrReuseCachedTextLeaf(
 		&result.leaf,
@@ -3477,7 +3476,6 @@ LaidOutBlock LayoutTableBlock(
 		const auto &preparedRow = prepared.tableRows[rowIndex];
 		auto row = LaidOutTableRow();
 		row.header = preparedRow.header;
-		row.editRow = preparedRow.editRow;
 		row.cells.reserve(preparedRow.cells.size());
 		for (auto cellIndex = 0, cellCount = int(preparedRow.cells.size());
 				cellIndex != cellCount;

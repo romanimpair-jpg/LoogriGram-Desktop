@@ -569,15 +569,6 @@ void MarkNativeIvTableSlots(
 	};
 }
 
-[[maybe_unused]] [[nodiscard]] PreparedEditTableRowSource TableRowSource(
-		PreparedEditBlockPath block,
-		int tableRowIndex) {
-	return {
-		.block = std::move(block),
-		.tableRowIndex = tableRowIndex,
-	};
-}
-
 [[maybe_unused]] [[nodiscard]] PreparedEditTableCellSource TableCellSource(
 		PreparedEditBlockPath block,
 		int tableRowIndex,
@@ -804,7 +795,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 		block.editListItem.reset();
 		block.editLeaf.reset();
 		for (auto &row : block.tableRows) {
-			row.editRow.reset();
 			for (auto &cell : row.cells) {
 				cell.editCell.reset();
 				cell.editLeaf.reset();
@@ -1160,7 +1150,6 @@ void ClearPreparedEditSources(std::vector<PreparedBlock> *blocks) {
 	for (auto rowIndex = 0; rowIndex != rowCount; ++rowIndex) {
 		const auto &row = data.tableRows[rowIndex];
 		auto preparedRow = PreparedTableRow();
-		preparedRow.editRow = TableRowSource(path, rowIndex);
 		preparedRow.cells.reserve(std::min(int(row.cells.size()), limits.maxColumns));
 		for (auto cellIndex = 0, cellCount = int(row.cells.size());
 				cellIndex != cellCount;
