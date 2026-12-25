@@ -1187,22 +1187,33 @@ and text-empty overrides, the task marker ripple runtime and
 `MediaBlock::itemRects()` / `activeItemIndex()` /
 `setActiveItemIndex()`; `705ab29d5c` the edit ranges, selection, hits,
 drop targets and the table rows' edit sources. The scanner then found
-nothing. Kept, unused by upstream too: `setRenderer()`,
-`setEditableHeightOverride()`, `setTextLeafHeightOverride()`,
-`segmentLength()`, `firstTextSegmentIndex()`,
-`textLeafIndexForSegment()`, `segmentIndexForTextLeafIndex()`,
-`textLeafStyleForSegment()` (with the height override they reach); the
-other edit sources stay because text leaf caching, scroll state and
-rich page slicing key on them. Not done, for a successor, and invisible
-to the scanner because the flag is copied through several structs:
-the editor's edit mode. `PrepareRequest::editMode` is never set (only
-`iv_editor_state.cpp` set it at base), so `state.editMode`,
-`MarkdownArticleContent::editMode`, `LayoutContext::editMode`,
-`InlineButtonPaintState::editMode` and the media data and descriptor
-`editMode` are always false; folding them makes `editPlaceholderText`
-never set, and with it the edit placeholder leaves in layout and paint
-(about 300 references across prepare, layout, paint and the history
-view media blocks).
+nothing. The edit sources themselves (`editBlock`, `editLeaf`,
+`editListItem`, the table cells' `editCell`) stay: text leaf caching,
+scroll state and rich page slicing key on them.
+
+Fourth pass (2026-12-25), what the third left. `ba8961a719` removed the
+eight editor methods it had kept as unused by upstream too
+(`setRenderer()`, `setEditableHeightOverride()`,
+`setTextLeafHeightOverride()`, `segmentLength()`,
+`firstTextSegmentIndex()`, `textLeafIndexForSegment()`,
+`segmentIndexForTextLeafIndex()`, `textLeafStyleForSegment()`): the
+user's explicit exception to "what upstream never used stays", for
+this editor API only. With them went the editable height override
+(`ResolveEditableHeight()` and its nine calls), the formula caches'
+renderer swapping (the renderer is now fixed at construction),
+`MarkdownArticleTextLeafStyle` and the segment style lookups.
+`1a9287f547` folded the editor's edit mode, invisible to the scanner
+because the flag was copied through several structs: only
+`iv_editor_state.cpp` set `NativeInstantViewPrepareRequest::editMode`
+at base. Gone with it: the edit placeholder layer (texts on prepared
+blocks and cells, placeholder leaves and their cache slots, the
+placeholder paths in measuring, layout, relayout and paint), the
+details state text and its `stateSkip` style, the button row's
+reserved control and its two styles, the quote's `collapsedAtomic`,
+the ordered-marker override, placeholder blocks for broken media, and
+the history view media blocks' edit-mode spoiler activation. Kept: the
+`lang.strings` keys only these used (keys are never removed). The
+scanner then found nothing left in the article code.
 
 ### Paid messages
 
