@@ -541,8 +541,42 @@ them left out by hand.
 `a0ce51721b`, not yet built): upstream `a8328500` and `35205a2b` (see the
 hardening's "First not taken, then taken" above), the second merged by hand.
 
+**WebRTC: a small batch instead of M159** (2026-12-25, the user's call
+after a review of the M159 move on 2026-12-24; not yet built). M159 is a
+feature import - tgcalls 275 files with group calls on a new engine,
+stream playback moved into the app, a DRED model fetched through a new
+API - and none of the WebRTC CVEs it fixes that calls reach is missing
+here: CVE-2026-9119 (NetEq) and -12466 (screen capture) are in the 18
+of `3c6ba7ff72`; the others mapped to WebRTC commits are in code M123
+lacks, does not build, or tgcalls does not call. Taken, all invisible
+but the first point's relay-only calls behind a proxy:
+- tgcalls `d3db406` -> `10db562` (`51cb7e6cd0`), upstream `4f025c69`
+  with `webrtc::` -> `cricket::`: with "use proxy for calls" on, the
+  10.0.0/11.0.0 engine (the one calls with current official apps most
+  likely use) is relay-only - it stored the proxy and never read it, so
+  a call could connect peer-to-peer, directly; with P2P off or a proxy,
+  the other side's hostname candidates are no longer looked up through
+  the system resolver.
+- `ac658b1473`: tg_owt stays `a9d098a`; its stage applies our
+  `Telegram/build/prepare/tg_owt_patches/*.diff` (see "Frozen
+  dependencies"): 0001 = WebRTC `7582fe4ba984`, a response to an
+  authenticated STUN request that carries no MESSAGE-INTEGRITY is
+  discarded, not taken unauthenticated (tg_owt has it on M159 only);
+  0002 = WebRTC `ba511622a249`, a VP8 frame libvpx decoded with errors is
+  refused and a key frame asked for.
+- `lib_webrtc` `52636e8` -> `488652a` (`7c2d3b6a9e`), the next commit
+  alone (not forked): an oversized incoming call frame is dropped
+  instead of crashing the app.
+Android: `0e6cac699`, `02075e1f5`. For the next full build, least
+certain: the tg_owt stage's patch loop in CI (run in cmd locally against
+`a9d098a`'s files) and 0001 compiling (written for M123, its names
+checked). Missing either way: WebRTC's fixes after M159's branch point
+(2026-11-07) but `7582fe4b`; libSRTP 2.8.2/2.8.3's are unreachable here
+(they need MKI or cryptex, which WebRTC does not use).
+
 Left for later, each a bigger change, in the user's order: FFmpeg 8.1 (done
-2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase, and Qt 6
+2026-12-16, n8.1.4 - "Frozen dependencies"), the WebRTC M159 rebase
+(reviewed 2026-12-24 and deferred - the small batch above), and Qt 6
 last - the only way to fix the Qt 5.15 CVEs we can reach
 (CVE-2026-116337, -8168, -16762, -101201); Qt 6.12.1 fixes all four and
 shipped in `g515799d` (2026-12-17, "Qt 5, not Qt 6").
@@ -1559,7 +1593,15 @@ days. So, since `dd0ea5658d`:
   6.12.1 until Qt 6 is proven, so a rollback recompiles only the app.
 - **tg_owt `89df288` -> `a9d098a`** (2026-12-09, `3c6ba7ff72`), on purpose for
   security: upstream's last tg_owt before WebRTC M159, so the same WebRTC
-  with 18 security fixes on top. No submodule of it moved.
+  with 18 security fixes on top. No submodule of it moved. **Our own
+  patches on top since 2026-12-25** (`ac658b1473`): tg_owt is not forked,
+  so fixes it lacks live in `Telegram/build/prepare/tg_owt_patches/` as
+  `.diff` files (LF by `.gitattributes`; `git apply` normalizes the
+  target's line endings itself), applied after the checkout in name
+  order. The stage `depends:` on them by content, so adding or changing
+  one rebuilds tg_owt (about 27 minutes). 0001 STUN integrity, 0002
+  corrupted VP8 frames; Android's WebRTC carries the same two edits, and
+  the diffs were generated from them.
 
 - **Everything else** (`eb81ed044d`, 2026-10-04), read from the logs of
   34206584631 and of `g7b24c5a` (run 35459450326): `runs-on:
