@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/current_geo_location.h"
 #include "core/file_utilities.h"
 #include "core/loogrigram_lang.h"
+#include "core/version.h"
 #include "data/data_location.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -748,6 +749,12 @@ void LocationPicker::setupWebview() {
 			.opaqueBg = st::windowBg->c,
 			.storageId = _webviewStorageId,
 			.safe = true,
+
+			// LoogriGram: the map's tile requests name the app, as Android's
+			// do ("LoogriGram/" + its version, OsmMapsProvider) and as
+			// OpenStreetMap's tile policy asks of apps, instead of WebView2's
+			// Edge User-Agent (the user, 2026-12-25).
+			.userAgent = u"LoogriGram/"_q + QString::fromLatin1(AppVersionStr),
 		});
 	const auto raw = _webview.get();
 	if (!raw->widget()) {

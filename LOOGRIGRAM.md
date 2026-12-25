@@ -959,9 +959,13 @@ All deleted, not gated. Roughly in the order they were done.
     Mapbox's geocoding API with the "geo" token; coordinates now), venues
     only on "Places in this area" or a search, around the pin, with our own
     pin instead of Foursquare's icons. The page is served from
-    http://desktop-app-resource/, so tiles carry that Referer and WebView2's
-    Edge User-Agent (lib_webview offers no header override on Windows; its
-    dataRequestRedirectHost is not used there). The country table's
+    http://desktop-app-resource/, so tiles carry that Referer. Their
+    User-Agent was WebView2's Edge one until 2026-12-25, and is now
+    `LoogriGram/<AppVersionStr>` as Android's (the user's call): lib_webview
+    `loogrigram` gained `Config::userAgent` / `WindowConfig::userAgent`,
+    set through WebView2's `ICoreWebView2Settings2::put_UserAgent` (a
+    runtime without it keeps Edge's), and only the map's view sets it -
+    Mini Apps keep the engine's. The country table's
     minLat/minLon hold longitudes (US: -125, 25, ...): Mapbox wanted them
     first, Leaflet wants latitude first, so DefaultBounds swaps them.
   - `6a25546cfe`: a received location goes to Windows' default geo: app
