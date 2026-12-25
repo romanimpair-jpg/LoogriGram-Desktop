@@ -6792,8 +6792,18 @@ bool HistoryWidget::skipItemRepaint() {
 	if (_lastScrolled + kSkipRepaintWhileScrollMs <= ms) {
 		return false;
 	}
-	_updateHistoryItems.callOnce(
-		_lastScrolled + kSkipRepaintWhileScrollMs - ms);
+	// LoogriGram: armed only when it isn't already running. Upstream re-armed
+	// it on every skipped repaint - several times a frame while scrolling past
+	// animated content - and each re-arm takes a new Windows multimedia timer
+	// that Qt patch 0005 frees only an interval later, so the per-process
+	// pool (about 16) ran out: hundreds of "Failed to create a precise timer"
+	// warnings in a burst, and coarse 15.6 ms ticks for the animations then
+	// started. updateHistoryItemsByTimer() re-arms itself if scrolling went on,
+	// and _lastScrolled only moves forward, so an early fire costs one re-arm.
+	if (!_updateHistoryItems.isActive()) {
+		_updateHistoryItems.callOnce(
+			_lastScrolled + kSkipRepaintWhileScrollMs - ms);
+	}
 	return true;
 }
 
