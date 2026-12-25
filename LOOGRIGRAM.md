@@ -1847,7 +1847,13 @@ upstream's 0005 timer patch, identical to ours, kills them later, which
 can reach Windows' per-process limit - upstream ships the same, harmless)
 and one `QObject::connect(QWindow, Unknown): invalid nullptr parameter` at
 startup (Qt warnings reach log.txt only since `461159a703`, so whether it
-is new is unknown). Owed after the pass and **ported 2026-12-23** in
+is new is unknown). The latter, one per window, was upstream's: lib_ui's
+`WindowHelper::init()` connected `windowStateChanged` on a `windowHandle()`
+that is still null in the helper's constructor, so its state handler
+(un-maximizing fixed-size windows, translucent windows' corner rounding)
+never ran. Fixed 2026-12-25 in lib_ui `6a0a3074` (pinned in
+`0a30e16e9a`, not yet built): connected from `winIdValue()` once the native
+window exists. Owed after the pass and **ported 2026-12-23** in
 `45c4efff2b`, released in `g8a24b57`: upstream `db28630f6e` (RHI renderers recover
 after resource creation fails - each buffer, texture, sampler, binding set
 and pipeline is checked, a failure leaves the renderer uninitialized, and
