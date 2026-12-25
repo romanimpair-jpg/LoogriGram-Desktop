@@ -437,6 +437,12 @@ replaced; a private-reply album whose reply vanished is dropped; lib_ui's two pi
 sweep's second and third passes (see "Removed"); the small WebRTC batch (above). Released as
 **`g33deef3`** (full build 51746302525, green on its first try, 2026-12-25).
 
+**Then, 2026-12-25** (`08ff9ea1c7`..`80a7470d19`): the leftover sweep's fourth pass (the article
+editor's edit mode and last API, `Ui::Connect`), the startup `QWindow` connect warning and the
+precise-timer burst fixed (see "Qt 5, not Qt 6"), the transfer's `CHANNELS_TOO_MUCH` limit box,
+and map tiles named `LoogriGram/<version>`. Released as **`g80a7470`** (full build 51784777992,
+green on its first try, 2026-12-25).
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -1871,13 +1877,13 @@ is new is unknown). The latter, one per window, was upstream's: lib_ui's
 that is still null in the helper's constructor, so its state handler
 (un-maximizing fixed-size windows, translucent windows' corner rounding)
 never ran. Fixed 2026-12-25 in lib_ui `6a0a3074` (pinned in
-`0a30e16e9a`, not yet built): connected from `winIdValue()` once the native
+`0a30e16e9a`, released in `g80a7470`): connected from `winIdValue()` once the native
 window exists. The precise-timer warnings came in bursts (475 in three
 seconds of scrolling on 2026-12-25): `HistoryWidget::skipItemRepaint()`
 re-armed one timer on every skipped repaint, each re-arm a new multimedia
 timer that 0005 frees an interval late, until the pool (about 16) ran out
 (Qt 6.12.1 only added the warning; 5.15 and the official client did the
-same silently). Fixed in `1839aa749e` (not yet built): armed only when not
+same silently). Fixed in `1839aa749e` (released in `g80a7470`): armed only when not
 already running. Owed after the pass and **ported 2026-12-23** in
 `45c4efff2b`, released in `g8a24b57`: upstream `db28630f6e` (RHI renderers recover
 after resource creation fails - each buffer, texture, sampler, binding set
