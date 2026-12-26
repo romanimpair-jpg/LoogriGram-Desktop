@@ -1235,6 +1235,22 @@ the history view media blocks' edit-mode spoiler activation. Kept: the
 `lang.strings` keys only these used (keys are never removed). The
 scanner then found nothing left in the article code.
 
+**Pull to the next unread channel** (2026-12-26, the user's request, for
+both clients; `87e0d06f05`, Android `3f81e08b9`; not yet in a release).
+Scrolling past the bottom of a read channel or topic jumped to the next
+unread one. It rode the elastic overscroll, so only a precision touchpad
+or a touchscreen reached it, never a mouse wheel. Gone with upstream's
+option for it, "Swipe to the next unread channel": `PullToNextChannel`,
+`Core::Settings::pullToNextChannel()` and the `historyPullNext*` styles.
+The settings slot stays, written as 0 and read and discarded, because the
+blob is positional, and so do the seven `lng_pull_*`, `lng_release_*` and
+`lng_settings_pull_to_next_channel` keys. The sweep took the slide from
+below that only it asked for (`SlideDirection::FromBottom`,
+`SectionShow::slideFromBottom`, `SectionSlideParams::fromBottom`), and
+lib_ui `16b94622` (pinned in the same commit): ElasticScroll's pull
+distances, content bottom inset and movement state, and the Virtual
+overscroll type with its pull curves, which only the stories strip used.
+
 ### Paid messages
 
 A user who charges Stars per message is **locked**, like one who only accepts
