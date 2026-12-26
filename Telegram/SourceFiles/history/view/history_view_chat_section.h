@@ -81,13 +81,11 @@ class ComposeSearch;
 class TopControls;
 class SendActionPainter;
 class EmptyPainter;
-class PullToNextChannel;
 class SubsectionTabs;
 class SelfForwardsTagger;
 class SuggestOptionsBar;
 class AboutView;
 class BottomControls;
-class PullToNextChannel;
 enum class SuggestMode;
 
 struct ChatViewId {
@@ -551,7 +549,6 @@ private:
 	bool _synteticScrollEvent = false;
 
 	std::unique_ptr<Ui::ElasticScroll> _scroll;
-	std::unique_ptr<PullToNextChannel> _pullToNext;
 	base::unique_qptr<Ui::ScrollArea> _kbScroll;
 	BotKeyboard *_keyboard = nullptr;
 	HistoryItem *_kbReplyTo = nullptr;

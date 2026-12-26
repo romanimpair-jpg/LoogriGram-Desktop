@@ -65,7 +65,7 @@ _locations  # Data::Session: a map, written by emplace()
 _todoLists  # Data::Session: a map, written by emplace()
 _bots  # RecentAppsController: a vector, written by push_back()
 winners  # export GiveawayResults: a vector, written by push_back()
-_expand  # PullToNextChannel: an animation, written by start()
+_pull  # SlotMachine: written through a reference by resolve()
 _card  # UnsupportedNotice: written by setTexts()
 _currentReactionInfo  # Reactions::Manager: handed out by pointer, painters write it
 _suggest  # community requests Row: written by setMarkedText()

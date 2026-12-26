@@ -1625,9 +1625,6 @@ void MainWidget::showHistory(
 			|| (params.animated == anim::type::instant)) {
 			return false;
 		}
-		if (params.slideFromBottom) {
-			return !_history->isHidden();
-		}
 		if (!peerId) {
 			if (isOneColumn()) {
 				return _dialogs && _dialogs->isHidden();
@@ -1697,9 +1694,7 @@ void MainWidget::showHistory(
 		if (!_showAnimation) {
 			if (!animationParams.oldContentCache.isNull()) {
 				_history->showAnimated(
-					params.slideFromBottom
-						? Window::SlideDirection::FromBottom
-						: back
+					back
 						? Window::SlideDirection::FromLeft
 						: Window::SlideDirection::FromRight,
 					animationParams);
@@ -1904,8 +1899,7 @@ Window::SectionSlideParams MainWidget::prepareThirdSectionAnimation(Window::Sect
 }
 
 Window::SectionSlideParams MainWidget::prepareShowAnimation(
-		bool willHaveTopBarShadow,
-		bool fromBottom) {
+		bool willHaveTopBarShadow) {
 	Window::SectionSlideParams result;
 	result.withTopBarShadow = willHaveTopBarShadow;
 	if (_mainSection) {
@@ -1915,7 +1909,6 @@ Window::SectionSlideParams MainWidget::prepareShowAnimation(
 	} else if (!_history->peer()) {
 		result.withTopBarShadow = false;
 	}
-	result.fromBottom = fromBottom;
 
 	floatPlayerHideAll();
 	if (_player) {
@@ -1958,17 +1951,16 @@ Window::SectionSlideParams MainWidget::prepareShowAnimation(
 }
 
 Window::SectionSlideParams MainWidget::prepareMainSectionAnimation(
-		Window::SectionWidget *section,
-		bool fromBottom) {
-	return prepareShowAnimation(section->hasTopBarShadow(), fromBottom);
+		Window::SectionWidget *section) {
+	return prepareShowAnimation(section->hasTopBarShadow());
 }
 
 Window::SectionSlideParams MainWidget::prepareHistoryAnimation(PeerId historyPeerId) {
-	return prepareShowAnimation(historyPeerId != 0, false);
+	return prepareShowAnimation(historyPeerId != 0);
 }
 
 Window::SectionSlideParams MainWidget::prepareDialogsAnimation() {
-	return prepareShowAnimation(false, false);
+	return prepareShowAnimation(false);
 }
 
 void MainWidget::showNewSection(
@@ -2025,19 +2017,12 @@ void MainWidget::showNewSection(
 			newMainGeometry);
 	Assert(newMainSection || newThirdSection);
 
-	const auto fromBottom = params.slideFromBottom
-		&& !newThirdSection
-		&& (_mainSection != nullptr);
-
 	auto animatedShow = [&] {
 		if (_showAnimation
 			|| Core::App().passcodeLocked()
 			|| (params.animated == anim::type::instant)
 			|| memento->instant()) {
 			return false;
-		}
-		if (fromBottom) {
-			return true;
 		}
 		if (!isOneColumn() && params.way == SectionShow::Way::ClearStack) {
 			return false;
@@ -2051,7 +2036,7 @@ void MainWidget::showNewSection(
 	auto animationParams = animatedShow
 		? (newThirdSection
 			? prepareThirdSectionAnimation(newThirdSection)
-			: prepareMainSectionAnimation(newMainSection, fromBottom))
+			: prepareMainSectionAnimation(newMainSection))
 		: Window::SectionSlideParams();
 
 	setFocus(); // otherwise dialogs widget could be focused.
@@ -2103,9 +2088,7 @@ void MainWidget::showNewSection(
 
 	if (animationParams) {
 		auto back = (params.way == SectionShow::Way::Backward);
-		auto direction = fromBottom
-			? Window::SlideDirection::FromBottom
-			: (back || settingSection->forceAnimateBack())
+		auto direction = (back || settingSection->forceAnimateBack())
 			? Window::SlideDirection::FromLeft
 			: Window::SlideDirection::FromRight;
 		if (isOneColumn()) {

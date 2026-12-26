@@ -11,10 +11,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Window {
 
+// LoogriGram: no FromBottom; only the pull to next channel gesture, which
+// is deleted, slid the next chat in from below.
 enum class SlideDirection {
 	FromRight,
 	FromLeft,
-	FromBottom,
 };
 
 class SlideAnimation {

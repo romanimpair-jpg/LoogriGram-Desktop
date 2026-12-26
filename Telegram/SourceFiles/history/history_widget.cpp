@@ -101,7 +101,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_components.h"
 #include "history/history_streamed_drafts.h"
 #include "history/history_unread_things.h"
-#include "history/history_view_pull_to_next_channel.h"
 #include "history/admin_log/history_admin_log_section.h"
 #include "history/view/controls/compose_controls_common.h"
 #include "history/view/controls/history_view_characters_limit.h"
@@ -268,10 +267,6 @@ HistoryWidget::HistoryWidget(
 	_scroll.data(),
 	controller->chatStyle(),
 	static_cast<HistoryView::CornerButtonsDelegate*>(this))
-, _pullToNext(std::make_unique<HistoryView::PullToNextChannel>(
-	this,
-	_scroll.data(),
-	controller))
 , _supportAutocomplete(session().supportMode()
 	? object_ptr<Support::Autocomplete>(this, &session())
 	: nullptr)
@@ -2759,7 +2754,6 @@ void HistoryWidget::showHistory(
 
 		_list = _scroll->setOwnedWidget(
 			object_ptr<HistoryInner>(this, _scroll, controller(), _history));
-		_pullToNext->reset(anim::type::instant);
 		_list->sendIntroSticker(
 		) | rpl::on_next([=](not_null<DocumentData*> sticker) {
 			sendExistingDocument(
@@ -2896,7 +2890,6 @@ void HistoryWidget::setHistory(History *history) {
 	if (_history == history) {
 		return;
 	}
-	_pullToNext->setHistory(history);
 
 	const auto was = _attachBotsMenu && _history && _history->peer->isUser();
 	const auto now = _attachBotsMenu && history && history->peer->isUser();
@@ -4202,8 +4195,10 @@ bool HistoryWidget::historyLoadedAtBottom() const {
 	// shows a blank list, but getReadyFor() may have already marked the
 	// history as loaded at bottom before any server page arrived. Report
 	// unloaded edges for that interval: it keeps the elastic overscroll
-	// (and the pull-to-next-channel gesture riding on it) away from the
-	// blank list until the requested messages are actually shown.
+	// away from the blank list until the requested messages are actually
+	// shown.
+	// LoogriGram: reworded; the pull to next channel gesture it also
+	// mentioned is deleted.
 	if (!_history) {
 		return true;
 	} else if (_firstLoadRequest) {
@@ -5079,20 +5074,17 @@ void HistoryWidget::showAnimated(
 	if (_requestsBar) {
 		_requestsBar->finishAnimating();
 	}
-	const auto fromBottom = (direction == Window::SlideDirection::FromBottom);
-	_topShadow->setVisible(fromBottom
-		? params.withTopBarShadow
-		: !params.withTopBarShadow);
+	_topShadow->setVisible(!params.withTopBarShadow);
 	_preserveScrollTop = false;
 
 	auto newContentCache = Ui::GrabWidget(this);
 
 	hideChildWidgets();
-	if (params.withTopBarShadow && !fromBottom) {
+	if (params.withTopBarShadow) {
 		_topShadow->show();
 	}
 
-	if (_history && !fromBottom) {
+	if (_history) {
 		_topBar->show();
 		_topBar->setAnimatingMode(true);
 	}
@@ -6897,7 +6889,6 @@ void HistoryWidget::updateControlsGeometry() {
 	updateFieldSize();
 
 	_cornerButtons.updatePositions();
-	_pullToNext->updateGeometry();
 
 	if (_membersDropdown) {
 		_membersDropdown->setMaxHeight(countMembersDropdownHeightMax());

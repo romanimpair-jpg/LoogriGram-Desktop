@@ -98,7 +98,8 @@ struct SectionSlideParams {
 	bool withTopBarShadow = false;
 	bool withTabs = false;
 	bool withFade = false;
-	bool fromBottom = false;
+	// LoogriGram: no fromBottom; only the deleted pull to next channel
+	// gesture asked for a slide from below.
 
 	explicit operator bool() const {
 		return !oldContentCache.isNull();

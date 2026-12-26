@@ -268,8 +268,7 @@ private:
 	void exportTopBarHeightUpdated();
 
 	Window::SectionSlideParams prepareShowAnimation(
-		bool willHaveTopBarShadow,
-		bool fromBottom);
+		bool willHaveTopBarShadow);
 	void showNewSection(
 		std::shared_ptr<Window::SectionMemento> memento,
 		const SectionShow &params);
@@ -279,8 +278,7 @@ private:
 
 	// All this methods use the prepareShowAnimation().
 	Window::SectionSlideParams prepareMainSectionAnimation(
-		Window::SectionWidget *section,
-		bool fromBottom);
+		Window::SectionWidget *section);
 	Window::SectionSlideParams prepareHistoryAnimation(PeerId historyPeerId);
 	Window::SectionSlideParams prepareDialogsAnimation();
 

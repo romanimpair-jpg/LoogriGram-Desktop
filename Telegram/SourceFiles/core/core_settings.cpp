@@ -344,7 +344,7 @@ QByteArray Settings::serialize() const {
 	}
 	size += sizeof(qint32) // _audioPlaybackSpeed
 		+ sizeof(qint32) // _mediaGridZoomStep
-		+ sizeof(qint32) // _pullToNextChannel
+		+ sizeof(qint32) // LoogriGram: was _pullToNextChannel
 		+ sizeof(qint32); // _chatFiltersTabsMode
 
 	auto result = QByteArray();
@@ -526,7 +526,9 @@ QByteArray Settings::serialize() const {
 		}
 		stream << qint32(SerializePlaybackSpeed(_audioPlaybackSpeed.current()));
 		stream << qint32(_mediaGridZoomStep);
-		stream << qint32(_pullToNextChannel.current() ? 1 : 0);
+		// LoogriGram: the pull to next channel gesture is deleted, but the
+		// positional slot is still written.
+		stream << qint32(0);
 		stream << qint32(_chatFiltersTabsMode.current());
 	}
 
@@ -636,7 +638,7 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 	qint32 suggestAnimatedEmoji = 0; // LoogriGram: read and discarded.
 	qint32 cornerReply = _cornerReply.current() ? 1 : 0;
 	qint32 cornerReaction = _cornerReaction.current() ? 1 : 0;
-	qint32 pullToNextChannel = _pullToNextChannel.current() ? 1 : 0;
+	qint32 pullToNextChannel = 0; // LoogriGram: read and discarded.
 	qint32 chatFiltersTabsMode = qint32(_chatFiltersTabsMode.current());
 	qint32 legacySkipTranslationForLanguage = _translateButtonEnabled ? 1 : 0;
 	qint32 skipTranslationLanguagesCount = 0;
@@ -1242,7 +1244,6 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 	}
 	_cornerReply = (cornerReply == 1);
 	_cornerReaction = (cornerReaction == 1);
-	_pullToNextChannel = (pullToNextChannel == 1);
 	{
 		using Mode = Ui::ChatsFiltersTabsMode;
 		const auto uncheckedChatFiltersTabsMode = static_cast<Mode>(
@@ -1755,7 +1756,6 @@ void Settings::resetOnLastLogout() {
 	_videoQuality = {};
 	_chatFiltersHorizontal = false;
 	_chatFiltersTabsMode = Ui::ChatsFiltersTabsMode::Default;
-	_pullToNextChannel = true;
 	_quickDialogAction = Dialogs::Ui::QuickDialogAction::Disabled;
 	_notificationsVolume = 100;
 

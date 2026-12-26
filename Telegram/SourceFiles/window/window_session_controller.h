@@ -212,7 +212,8 @@ struct SectionShow {
 	bool reapplyLocalDraft = false;
 	bool dropSameFromStack = false;
 	bool allowDuplicateInStack = false;
-	bool slideFromBottom = false;
+	// LoogriGram: no slideFromBottom; only the deleted pull to next
+	// channel gesture set it.
 	Origin origin;
 
 };
