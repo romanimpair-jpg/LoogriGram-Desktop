@@ -443,6 +443,12 @@ precise-timer burst fixed (see "Qt 5, not Qt 6"), the transfer's `CHANNELS_TOO_M
 and map tiles named `LoogriGram/<version>`. Released as **`g80a7470`** (full build 51784777992,
 green on its first try, 2026-12-25).
 
+**Then, 2026-12-25/26** (`ffaf4b2cb0`): a finished call's debug statistics are no longer sent to
+Telegram (`need_debug` ignored; Android's side, with its log upload and the rating's technical
+information, is its `8c35ad84f` and `74134f8b9`). Released as **`g93b12a7`** (full build
+51852597728, green on its first try, 2026-12-26). With it, everything open from the 2026-12-24
+handoff is done and nothing is owed to Android.
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
