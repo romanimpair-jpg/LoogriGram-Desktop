@@ -449,6 +449,12 @@ information, is its `8c35ad84f` and `74134f8b9`). Released as **`g93b12a7`** (fu
 51852597728, green on its first try, 2026-12-26). With it, everything open from the 2026-12-24
 handoff is done and nothing is owed to Android.
 
+**Then, 2026-12-26** (`87e0d06f05`, lib_ui `16b94622`): the pull to the next unread channel
+deleted, with upstream's option for it, the slide from below and ElasticScroll's pull support
+(see "Removed"; Android's side is its `3f81e08b9`). Released as **`ga7bc2ce`** (full build
+51928880786, green on its first try, 2026-12-26), the first compile of the change. Nothing is
+owed to Android.
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -1236,7 +1242,7 @@ the history view media blocks' edit-mode spoiler activation. Kept: the
 scanner then found nothing left in the article code.
 
 **Pull to the next unread channel** (2026-12-26, the user's request, for
-both clients; `87e0d06f05`, Android `3f81e08b9`; not yet in a release).
+both clients; `87e0d06f05`, Android `3f81e08b9`; released in `ga7bc2ce`).
 Scrolling past the bottom of a read channel or topic jumped to the next
 unread one. It rode the elastic overscroll, so only a precision touchpad
 or a touchscreen reached it, never a mouse wheel. Gone with upstream's
