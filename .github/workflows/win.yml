@@ -983,8 +983,8 @@ jobs:
 
           rem LoogriGram: compile links the executable too, since a deleted
           rem function something still calls shows up nowhere else, but
-          rem without debug info: merging our objects' 17 GB of it into the
-          rem PDB is what makes that link take minutes and 22 GB of memory.
+          rem without debug info, which nobody would read: 5.5 minutes in run
+          rem 53118327059 against 7-10 merging 17 GB of it into the PDB.
           rem link.exe appends _LINK_ to its command line, where the last
           rem /DEBUG wins, and ninja sees the command it always saw. Every
           rem other target is linked with /DEBUG:NONE already, so whatever

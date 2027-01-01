@@ -410,7 +410,7 @@ same way (`MainWindow::toastParent`, the main window's two `Show`s; parity
 with Android's `263678898`, which refuses its dialogs, sheets, bulletins and
 menus while locked).
 Android's counterparts: see its notes. **The first build compiled all of
-it** - these were the porter's least certain spots (no compile mode here),
+it** - these were the porter's least certain spots (no compile mode then),
 kept as the places to look if a later change breaks them:
 `TextWithEntities`/`TextWithTags` in `api_sending.h` through the
 precompiled header only, `Fn<SendFilesComposerReply()>` with that struct
@@ -1411,8 +1411,9 @@ without trace.
   (2026-11-16): no join request has come in since it shipped, on either
   client; fix it if one shows a problem.
 - **The emoji button at the left, before the attach button**
-  (`e12d36244a`, 2027-01-01, the user's request: "same as in Android"; not
-  yet in a release). Android has it natively, with the attach button
+  (`e12d36244a`, 2027-01-01, the user's request: "same as in Android";
+  compiles and links, run 53118327059, but not yet in a release, nor seen
+  running). Android has it natively, with the attach button
   moved beside it in its `2735595d`, so nothing is owed there. The row is
   the bot's menu button, emoji, attach, send-as, the field, then the
   optional buttons and send, in `HistoryWidget::moveFieldControls` and
@@ -1591,7 +1592,8 @@ gh workflow run "Windows." --repo romanimpair-jpg/LoogriGram-Desktop \
 ```
 
 `mode`: `validate` (config + secrets only, ~3 min) · `cache` (also builds
-dependencies) · `build` (everything, publishes a release). `config`:
+dependencies) · `compile` (compiles and links as a check, publishes
+nothing) · `build` (everything, publishes a release). `config`:
 `Release` is what we ship; `Debug` exists but is unused. Credentials are
 Actions secrets `TG_API_ID` / `TG_API_HASH`; one api_id serves both
 platforms, since my.telegram.org allows only one per phone number.
@@ -1599,6 +1601,27 @@ platforms, since my.telegram.org allows only one per phone number.
 **A `build` + `Release` run publishes a release**, and the installed app
 offers it as an update on its next launch. That is why every dispatch is
 asked about first. A failed build publishes nothing.
+
+**`compile` tells whether a change builds, without publishing it**
+(2027-01-01, `ef96151188`, the user's request, "as with the android").
+Like Android's it needs no asking first: run it on a change, and before
+asking for a full build. Use `config=Release`; the build store holds
+nothing of a Debug build.
+
+- It runs the same build command as `build` on the newest stored tree and
+  saves its own, so a full build of the same commit compiles one object,
+  the build tag's, and links.
+- It links the executable too, then deletes it: a deleted function that
+  something still calls fails only there. That link is without debug info,
+  through `_LINK_=/DEBUG:NONE`, which link.exe appends to its command line.
+  ninja's command stays the same and nothing else is linked with debug
+  info, so the saved tree is the one a build would leave.
+- It skips the disk clean-up, which makes room for the page file of the
+  link with debug info.
+- First run, 53118327059: 192 objects in 14 minutes, the link 5.5 (7-10
+  with debug info), 29.5 in all, 10 of them setting up and saving. A moved
+  library pin takes far longer: it dates that whole submodule now, and
+  lib_ui's recompiled about 1,350 objects in 47-76 minutes.
 
 The workflow file must also *exist* on `dev` for `workflow_dispatch` to work,
 but a run uses the file from `--ref`, so CI changes go only to `patches`.
@@ -1766,7 +1789,7 @@ checksums.
 | `thirdparty` | `ThirdParty/` | after the clean-up, if changed |
 | `libraries-Release` | `Libraries/win64` without Qt | after the clean-up, if changed |
 | `qt-Release` | the Qt directories and their keys | after the clean-up, if changed |
-| `out-Release` | `tg/out` | after every successful build, last |
+| `out-Release` | `tg/out` | after every successful build or compile, last |
 | `tool-*` | the pinned tools' zips, as they are | when one came from upstream |
 
 - **It behaves as the Actions caches did**: restore the newest, let
@@ -1834,7 +1857,8 @@ the checkout against it: changed files are dated now, everything else
 2000-01-01. No marker means dating everything now. A submodule bump shows up
 as that path in the diff, so it needs no salt bump.
 
-**Only a successful build's tree is saved** (2026-09-19). Saving after a
+**Only a successful build's or compile's tree is saved** (2026-09-19;
+`compile` mode, which runs the same command, since 2027-01-01). Saving after a
 failure, so the next run could reuse its objects, didn't pay: fix commits
 touch widely included headers, so the next run took 59-74 minutes anyway,
 while the 8-18 minute upload (once 56) held back the log needed to fix the
@@ -2009,7 +2033,7 @@ Each of these burned at least one multi-hour build.
    dependency disk use (hence the reclaim step).
 10. **`ninja -k 0`** is set so one run reports every compile error rather than
     stopping at the first. The linker only runs once everything compiles, so
-    expect link errors to surface one build later.
+    expect link errors to surface one run later (`compile` mode links too).
 11. **Tag the release at the start of the run.** 37158363951 built for four
     hours and then `gh release create` got HTTP 403 "Resource not accessible
     by integration" with a token that had `contents: write`: commits had been
@@ -2084,8 +2108,8 @@ Each of these burned at least one multi-hour build.
   commit, and that cost full build 48427973535. For each ported commit,
   list the names its added lines use that upstream's version of the file
   (`<commit>^:<path>`) has and ours lacks outside those lines; each one is
-  either from a header or a miss. There is no compile-only mode, so this
-  is the only check before a full build.
+  either from a header or a miss. `compile` mode catches these too (since
+  2027-01-01), at the price of a run.
 - **Collapsing `if (x) { return true; } ... return false;` into
   `return x;` needs `x` to convert to `bool` implicitly.** Upstream's types
   with an `explicit operator bool` (`Main::FreezeInfo` from
