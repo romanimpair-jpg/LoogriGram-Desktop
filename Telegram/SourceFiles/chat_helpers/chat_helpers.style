@@ -252,7 +252,8 @@ ComposeControls {
 	padding: margins;
 
 	field: InputField;
-	fieldLeft: pixels;
+	// LoogriGram: no fieldLeft - the emoji button is always left of the field
+	// now, and this was the field's skip with nothing there.
 	send: SendButton;
 	attach: IconButton;
 	emoji: EmojiButton;
@@ -1273,7 +1274,9 @@ historyAttachEmojiInner: IconButton(historyAttach) {
 }
 historyAttachEmoji: EmojiButton {
 	inner: historyAttachEmojiInner;
-	bg: historyComposeAreaBg;
+	// LoogriGram: upstream gives it the field's color, which it stood against.
+	// The attach button, which has none, is between them now.
+	bg: transparent;
 	lineFg: historyEmojiCircleFg;
 	lineFgOver: historyEmojiCircleFgOver;
 }

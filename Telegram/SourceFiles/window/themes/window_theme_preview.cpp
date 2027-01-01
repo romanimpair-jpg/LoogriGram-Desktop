@@ -565,14 +565,19 @@ void Generator::paintComposeArea() {
 	_p->fillRect(_composeArea, st::historyReplyBg[_palette]);
 
 	auto controlsTop = _composeArea.y() + _composeArea.height() - st::historySendSize.height();
+	// LoogriGram: the emoji button is at the left, then the attach button, as
+	// HistoryWidget::moveFieldControls() puts them.
+	const auto &emojiButton = st::historyAttachEmoji.inner;
+	const auto attachEmojiLeft = _composeArea.x();
+	const auto attachLeft = attachEmojiLeft + emojiButton.width;
 	const auto attachIconLeft = (st::historyAttach.iconPosition.x() < 0)
 		? ((st::historyAttach.width - st::historyAttach.icon.width()) / 2)
 		: st::historyAttach.iconPosition.x();
 	const auto attachIconTop = (st::historyAttach.iconPosition.y() < 0)
 		? ((st::historyAttach.height - st::historyAttach.icon.height()) / 2)
 		: st::historyAttach.iconPosition.y();
-	st::historyAttach.icon[_palette].paint(*_p, _composeArea.x() + attachIconLeft, controlsTop + attachIconTop, _rect.width());
-	auto right = st::historySendRight + st::historySendSize.width();
+	st::historyAttach.icon[_palette].paint(*_p, attachLeft + attachIconLeft, controlsTop + attachIconTop, _rect.width());
+	const auto right = st::historySendRight + st::historySendSize.width();
 
 	const auto recordIcon = Lottie::MakeIcon({
 		.path = u":/animations/chat/voice_to_video.tgs"_q,
@@ -581,7 +586,6 @@ void Generator::paintComposeArea() {
 	});
 	recordIcon->paintInCenter(*_p, QRect(_composeArea.x() + _composeArea.width() - right, controlsTop, st::historySendSize.width(), st::historySendSize.height()), st::historyRecordVoiceFg[_palette]->c);
 
-	const auto &emojiButton = st::historyAttachEmoji.inner;
 	const auto emojiIconLeft = (emojiButton.iconPosition.x() < 0)
 		? ((emojiButton.width - emojiButton.icon.width()) / 2)
 		: emojiButton.iconPosition.x();
@@ -589,9 +593,6 @@ void Generator::paintComposeArea() {
 		? ((emojiButton.height - emojiButton.icon.height()) / 2)
 		: emojiButton.iconPosition.y();
 	const auto &emojiIcon = emojiButton.icon[_palette];
-	right += emojiButton.width;
-	auto attachEmojiLeft = _composeArea.x() + _composeArea.width() - right;
-	_p->fillRect(attachEmojiLeft, controlsTop, emojiButton.width, emojiButton.height, st::historyComposeAreaBg[_palette]);
 	emojiIcon.paint(*_p, attachEmojiLeft + emojiIconLeft, controlsTop + emojiIconTop, _rect.width());
 
 	auto pen = st::historyEmojiCircleFg[_palette]->p;
@@ -610,7 +611,7 @@ void Generator::paintComposeArea() {
 		emojiIcon.height() - 2 * skipy);
 	_p->drawEllipse(inner);
 
-	auto fieldLeft = _composeArea.x() + st::historyAttach.width;
+	auto fieldLeft = attachLeft + st::historyAttach.width;
 	auto fieldTop = _composeArea.y() + _composeArea.height() - st::historyAttach.height + st::historySendPadding;
 	auto fieldWidth = _composeArea.width() - st::historyAttach.width - st::historySendSize.width() - st::historySendRight - emojiButton.width;
 	auto fieldHeight = st::historySendSize.height() - 2 * st::historySendPadding;

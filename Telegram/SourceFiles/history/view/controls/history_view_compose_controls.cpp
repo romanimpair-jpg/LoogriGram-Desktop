@@ -1245,13 +1245,13 @@ ComposeControls::ComposeControls(
 				) | rpl::to_empty | rpl::start_to_stream(
 					_botKeyboardToggleClicks,
 					_botKeyboardHide->lifetime());
-				_tabbedSelectorToggle->hide();
+				// LoogriGram: a bot's open keyboard no longer hides the emoji
+				// button (see updateControlsGeometry()).
 				orderControls();
 				updateControlsVisibility();
 				updateControlsGeometry(_wrap->size());
 			} else if (_botKeyboardHide && !has) {
 				_botKeyboardHide = nullptr;
-				_tabbedSelectorToggle->show();
 				updateControlsGeometry(_wrap->size());
 			}
 		}, _wrap->lifetime());
@@ -3503,24 +3503,25 @@ void ComposeControls::finishAnimating() {
 }
 
 void ComposeControls::updateControlsGeometry(QSize size) {
-	// (_attachToggle|_replaceMedia) (_sendAs) -- _inlineResults ------ _tabbedPanel -- _fieldBarCancel
-	// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_silent|_botCommandStart) _tabbedSelectorToggle _send
+	// LoogriGram: the emoji button, with its panel, is at the left, before
+	// the attach button, as on Android. Upstream has it at the right, beside
+	// _send, and hides it while a bot's keyboard is open.
+	// (_botMenu.button) _tabbedSelectorToggle (_attachToggle|_replaceMedia) (_sendAs) -- _tabbedPanel -- _inlineResults ------ _fieldBarCancel
+	// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_toggleSuggestPost) (_botKeyboardShow|_botKeyboardHide) (_silent|_botCommandStart) _send
 
 	// LoogriGram: no comments button at the left to make room for (see
 	// the header).
 	const auto oldComposeHeight = composeFieldHeight();
 	const auto fieldWidth = size.width()
-		- ((_attachToggle || _sendAs) ? _st.padding.left() : _st.fieldLeft)
+		- _st.padding.left()
 		- (_botMenu.button
 			? (st::historyBotMenuSkip + _botMenu.button->width())
 			: 0)
+		- _tabbedSelectorToggle->width()
 		- (_attachToggle ? _attachToggle->width() : 0)
 		- (_sendAs ? _sendAs->width() : 0)
 		- _st.padding.right()
 		- _send->width()
-		- (_tabbedSelectorToggle->isHidden()
-			? 0
-			: _tabbedSelectorToggle->width())
 		// LoogriGram: no like button to make room for (see the header).
 		- (_botCommandShown ? _botCommandStart->width() : 0)
 		- ((_silent && !_silent->isHidden()) ? _silent->width() : 0)
@@ -3544,14 +3545,14 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 
 	const auto buttonsTop = size.height() - _st.attach.height;
 
-	auto left = (_attachToggle || _sendAs)
-		? _st.padding.left()
-		: _st.fieldLeft;
+	auto left = _st.padding.left();
 	if (_botMenu.button) {
 		const auto skip = st::historyBotMenuSkip;
 		_botMenu.button->moveToLeft(left + skip, buttonsTop + skip);
 		left += skip + _botMenu.button->width();
 	}
+	_tabbedSelectorToggle->moveToLeft(left, buttonsTop);
+	left += _tabbedSelectorToggle->width();
 	if (_replaceMedia) {
 		_replaceMedia->moveToLeft(left, buttonsTop);
 	}
@@ -3579,10 +3580,6 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 	auto right = _st.padding.right();
 	_send->moveToRight(right, buttonsTop);
 	right += _send->width();
-	_tabbedSelectorToggle->moveToRight(right, buttonsTop);
-	if (!_tabbedSelectorToggle->isHidden()) {
-		right += _tabbedSelectorToggle->width();
-	}
 	// LoogriGram: no like button to place (see the header).
 	if (_botCommandStart) {
 		_botCommandStart->moveToRight(right, buttonsTop);
@@ -3834,10 +3831,17 @@ void ComposeControls::updateOuterGeometry(QRect rect) {
 	}
 	const auto bottom = rect.y() + rect.height() - _st.attach.height;
 	if (_tabbedPanel) {
-		_tabbedPanel->moveBottomRight(bottom, rect.x() + rect.width());
+		_tabbedPanel->moveBottomRight(
+			bottom,
+			rect.x() + _tabbedPanel->width());
 	}
 	if (_attachBotsMenu) {
-		_attachBotsMenu->moveToLeft(0, bottom - _attachBotsMenu->height());
+		// LoogriGram: above the attach button, as in HistoryWidget.
+		_attachBotsMenu->move(
+			rect.x() + std::min(
+				_attachToggle->x() - _st.padding.left(),
+				rect.width() - _attachBotsMenu->width()),
+			bottom - _attachBotsMenu->height());
 	}
 }
 
@@ -3909,10 +3913,16 @@ void ComposeControls::updateAttachBotsMenu() {
 	}
 	_attachBotsMenu->setOrigin(
 		Ui::PanelAnimation::Origin::BottomLeft);
+	// LoogriGram: over the emoji panel, as in HistoryWidget.
+	_attachBotsMenu->setShowStartCallback([=] {
+		_attachBotsMenu->raise();
+	});
 	if (!ChatHelpers::ShowPanelOnClick()) {
 		_attachToggle->installEventFilter(_attachBotsMenu.get());
 	}
-	_attachBotsMenu->heightValue(
+	rpl::combine(
+		_attachBotsMenu->heightValue(),
+		_attachToggle->leftValue()
 	) | rpl::on_next([=] {
 		updateOuterGeometry(_wrap->geometry());
 	}, _attachBotsMenu->lifetime());
@@ -3981,9 +3991,14 @@ void ComposeControls::createTabbedPanel() {
 	setTabbedPanel(std::make_unique<TabbedPanel>(
 		_panelsParent,
 		std::move(descriptor)));
+
+	// LoogriGram: at the left, and with half of upstream's minimum height,
+	// as in HistoryWidget::createTabbedPanel().
+	_tabbedPanel->setShowAnimationOrigin(
+		Ui::PanelAnimation::Origin::BottomLeft);
 	_tabbedPanel->setDesiredHeightValues(
 		st::emojiPanHeightRatio,
-		_st.tabbedHeightMin,
+		_st.tabbedHeightMin / 2,
 		_st.tabbedHeightMax);
 }
 

@@ -2983,6 +2983,11 @@ void HistoryWidget::refreshAttachBotsMenu() {
 	}
 	_attachBotsMenu->setOrigin(
 		Ui::PanelAnimation::Origin::BottomLeft);
+	// LoogriGram: over the emoji panel, which raises itself when it shows and
+	// takes a moment to hide: their buttons are side by side now.
+	_attachBotsMenu->setShowStartCallback([=] {
+		_attachBotsMenu->raise();
+	});
 	if (!ChatHelpers::ShowPanelOnClick()) {
 		_attachToggle->installEventFilter(_attachBotsMenu.get());
 	}
@@ -3484,21 +3489,21 @@ void HistoryWidget::updateControlsVisibility() {
 			_fieldDisabled->show();
 			hideField();
 		}
+		// LoogriGram: a bot's open keyboard no longer hides the emoji button
+		// (see moveFieldControls()).
+		_tabbedSelectorToggle->show();
 		if (_kbShown) {
 			_kbScroll->show();
-			_tabbedSelectorToggle->hide();
 			showKeyboardHideButton();
 			_botKeyboardShow->hide();
 			_botCommandStart->hide();
 		} else if (_kbReplyTo) {
 			_kbScroll->hide();
-			_tabbedSelectorToggle->show();
 			_botKeyboardHide->hide();
 			_botKeyboardShow->hide();
 			_botCommandStart->hide();
 		} else {
 			_kbScroll->hide();
-			_tabbedSelectorToggle->show();
 			_botKeyboardHide->hide();
 			if (_keyboard->hasMarkup()) {
 				_botKeyboardShow->show();
@@ -5895,6 +5900,15 @@ void HistoryWidget::showKeyboardHideButton() {
 		|| !_keyboard->persistent());
 }
 
+// LoogriGram: whether the button showing or hiding a bot's keyboard takes a
+// place beside _send. Upstream asked only about the one showing it: the one
+// hiding it took the emoji button's place (see moveFieldControls()).
+bool HistoryWidget::keyboardToggleShown() const {
+	return _history
+		&& _keyboard->hasMarkup()
+		&& (!_kbShown || !_peer->isUser() || !_keyboard->persistent());
+}
+
 void HistoryWidget::toggleKeyboard(bool manual) {
 	const auto fieldEnabled = canWriteMessage() && !_showAnimation;
 	if (_kbShown || _kbReplyTo) {
@@ -5981,13 +5995,6 @@ void HistoryWidget::toggleKeyboard(bool manual) {
 	updateControlsGeometry();
 	updateSendAsFileVisibility();
 	updateFieldPlaceholder();
-	if (_botKeyboardHide->isHidden()
-		&& canWriteMessage()
-		&& !_showAnimation) {
-		_tabbedSelectorToggle->show();
-	} else {
-		_tabbedSelectorToggle->hide();
-	}
 	updateField();
 }
 
@@ -6063,6 +6070,17 @@ void HistoryWidget::createTabbedPanel() {
 		this,
 		controller(),
 		controller()->tabbedSelector()));
+
+	// LoogriGram: it opens at the left, above the emoji button. The minimum
+	// height is half of upstream's, as in the boxes: the button now stays
+	// while a bot's keyboard is open, and in a small window the room left
+	// above that is less than the whole minimum.
+	_tabbedPanel->setShowAnimationOrigin(
+		Ui::PanelAnimation::Origin::BottomLeft);
+	_tabbedPanel->setDesiredHeightValues(
+		st::emojiPanHeightRatio,
+		st::emojiPanMinHeight / 2,
+		st::emojiPanMaxHeight);
 }
 
 void HistoryWidget::setTabbedPanel(std::unique_ptr<TabbedPanel> panel) {
@@ -6182,8 +6200,11 @@ void HistoryWidget::moveFieldControls() {
 		_kbScroll->setGeometryToLeft(0, bottom, width(), keyboardHeight);
 	}
 
-// (_botMenu.button) (_attachToggle|_replaceMedia) (_sendAs) ---- _inlineResults ------------------------------ _tabbedPanel ------ _fieldBarCancel
-// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_silent|_cmdStart|_kbShow) (_toggleSuggestPost) (_kbHide|_tabbedSelectorToggle) _send
+// LoogriGram: the emoji button, with its panel, is at the left, before the
+// attach button, as on Android. Upstream has it at the right, beside _send,
+// and _kbHide takes its place while a bot's keyboard is open.
+// (_botMenu.button) _tabbedSelectorToggle (_attachToggle|_replaceMedia) (_sendAs) ---- _tabbedPanel ------ _inlineResults ------------------------------ _fieldBarCancel
+// (_attachDocument|_attachPhoto) _field (_ttlInfo) (_scheduled) (_toggleSuggestPost) (_silent|_cmdStart|_kbShow|_kbHide) _send
 // (_botStart|_unblock|_joinChannel|_muteUnmute|_reportMessages)
 
 	auto buttonsBottom = bottom - _attachToggle->height();
@@ -6193,6 +6214,8 @@ void HistoryWidget::moveFieldControls() {
 		_botMenu.button->moveToLeft(left + skip, buttonsBottom + skip);
 		left += skip + _botMenu.button->width();
 	}
+	_tabbedSelectorToggle->moveToLeft(left, buttonsBottom);
+	left += _tabbedSelectorToggle->width();
 	if (_replaceMedia) {
 		_replaceMedia->moveToLeft(left, buttonsBottom);
 	}
@@ -6212,16 +6235,13 @@ void HistoryWidget::moveFieldControls() {
 	auto right = st::historySendRight;
 	_send->moveToRight(right, buttonsBottom); right += _send->width();
 	_voiceRecordBar->moveToLeft(0, bottom - _voiceRecordBar->height());
-	_tabbedSelectorToggle->moveToRight(right, buttonsBottom);
 	_botKeyboardHide->moveToRight(right, buttonsBottom);
-	right += _botKeyboardHide->width();
 	_botKeyboardShow->moveToRight(right, buttonsBottom);
 	_botCommandStart->moveToRight(right, buttonsBottom);
 	if (_silent) {
 		_silent->moveToRight(right, buttonsBottom);
 	}
-	const auto kbShowShown = _history && !_kbShown && _keyboard->hasMarkup();
-	if (kbShowShown || _cmdStartShown || _silent) {
+	if (keyboardToggleShown() || _cmdStartShown || _silent) {
 		right += _botCommandStart->width();
 	}
 	if (_toggleSuggestPost) {
@@ -6244,11 +6264,16 @@ void HistoryWidget::moveFieldControls() {
 		_inlineResults->moveBottom(_field->y() - st::historySendPadding);
 	}
 	if (_tabbedPanel) {
-		_tabbedPanel->moveBottomRight(buttonsBottom, width());
+		_tabbedPanel->moveBottomRight(buttonsBottom, _tabbedPanel->width());
 	}
 	if (_attachBotsMenu) {
-		_attachBotsMenu->moveToLeft(
-			0,
+		// LoogriGram: above the attach button. Upstream has it at the very
+		// left, but beside a wide bot menu button it would end short of the
+		// attach button, and it hides as soon as the cursor leaves that.
+		_attachBotsMenu->move(
+			std::min(
+				_attachToggle->x() - st::historySendRight,
+				width() - _attachBotsMenu->width()),
 			buttonsBottom - _attachBotsMenu->height());
 	}
 
@@ -6268,7 +6293,6 @@ void HistoryWidget::moveFieldControls() {
 }
 
 void HistoryWidget::updateFieldSize() {
-	const auto kbShowShown = _history && !_kbShown && _keyboard->hasMarkup();
 	auto fieldWidth = width()
 		- _attachToggle->width()
 		- st::historySendRight
@@ -6280,7 +6304,7 @@ void HistoryWidget::updateFieldSize() {
 	if (_sendAs) {
 		fieldWidth -= _sendAs->width();
 	}
-	if (kbShowShown) {
+	if (keyboardToggleShown()) {
 		fieldWidth -= _botKeyboardShow->width();
 	}
 	if (_cmdStartShown) {
@@ -7479,11 +7503,9 @@ void HistoryWidget::updateBotKeyboard(History *h, bool force) {
 			if (!_showAnimation) {
 				if (hasMarkup) {
 					_kbScroll->show();
-					_tabbedSelectorToggle->hide();
 					showKeyboardHideButton();
 				} else {
 					_kbScroll->hide();
-					_tabbedSelectorToggle->show();
 					_botKeyboardHide->hide();
 				}
 				_botKeyboardShow->hide();
@@ -7507,7 +7529,6 @@ void HistoryWidget::updateBotKeyboard(History *h, bool force) {
 		} else {
 			if (!_showAnimation) {
 				_kbScroll->hide();
-				_tabbedSelectorToggle->show();
 				_botKeyboardHide->hide();
 				_botKeyboardShow->show();
 				_botCommandStart->hide();
@@ -7526,7 +7547,6 @@ void HistoryWidget::updateBotKeyboard(History *h, bool force) {
 	} else {
 		if (!_scroll->isHidden()) {
 			_kbScroll->hide();
-			_tabbedSelectorToggle->show();
 			_botKeyboardHide->hide();
 			_botKeyboardShow->hide();
 			_botCommandStart->setVisible(!_editMsgId);

@@ -695,7 +695,6 @@ storiesComposeControls: ComposeControls(defaultComposeControls) {
 		placeholderFgError: storiesComposeGrayText;
 		menu: storiesPopupMenu;
 	}
-	fieldLeft: 10px;
 	send: SendButton(historySend) {
 		sendIconPosition: point(9px, 9px);
 		sendIconFillPadding: 5px;

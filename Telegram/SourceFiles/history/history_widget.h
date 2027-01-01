@@ -460,6 +460,7 @@ private:
 	void toggleMuteUnmute();
 	void reportSelectedMessages();
 	void showKeyboardHideButton();
+	[[nodiscard]] bool keyboardToggleShown() const;
 	void toggleKeyboard(bool manual = true);
 	void startBotCommand();
 	void hidePinnedMessage();
