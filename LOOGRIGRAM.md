@@ -455,6 +455,11 @@ deleted, with upstream's option for it, the slide from below and ElasticScroll's
 51928880786, green on its first try, 2026-12-26), the first compile of the change. Nothing is
 owed to Android.
 
+**Then, 2027-01-01** (`e12d36244a`): the emoji button at the left, before the attach button, as
+on Android (see "Added"), and `mode=compile` in CI (`ef96151188`, see "Building"). Released as
+**`g0bece58`** (full build 53121782629, green on its first try, 2027-01-01), the first release
+built from a compile run's tree. Nothing is owed to Android.
+
 **Android's Java review** (2026-12-10, upstream Android 12.10.1 to 13.4.6;
 see Android's notes) has these desktop sides: web login parameters
 stripped from links opened from content (`8548a783be`, the server's URL
@@ -1412,8 +1417,7 @@ without trace.
   client; fix it if one shows a problem.
 - **The emoji button at the left, before the attach button**
   (`e12d36244a`, 2027-01-01, the user's request: "same as in Android";
-  compiles and links, run 53118327059, but not yet in a release, nor seen
-  running). Android has it natively, with the attach button
+  released in `g0bece58`). Android has it natively, with the attach button
   moved beside it in its `2735595d`, so nothing is owed there. The row is
   the bot's menu button, emoji, attach, send-as, the field, then the
   optional buttons and send, in `HistoryWidget::moveFieldControls` and
@@ -1609,8 +1613,8 @@ asking for a full build. Use `config=Release`; the build store holds
 nothing of a Debug build.
 
 - It runs the same build command as `build` on the newest stored tree and
-  saves its own, so a full build of the same commit compiles one object,
-  the build tag's, and links.
+  saves its own, so a full build right after it compiles one object, the
+  build tag's, and links: 53121782629 took 24 minutes.
 - It links the executable too, then deletes it: a deleted function that
   something still calls fails only there. That link is without debug info,
   through `_LINK_=/DEBUG:NONE`, which link.exe appends to its command line.
