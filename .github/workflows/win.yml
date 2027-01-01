@@ -4,6 +4,8 @@ name: Windows.
 # build here costs hours of CI, so builds are manual-only and staged:
 #   validate - config and secrets only, a few minutes
 #   cache    - also build the libraries and save them to the build store
+#   compile  - compile everything a build does and link it without debug info,
+#              as a check; publishes nothing, and a build after it only links
 #   build    - full build, produces the artifact
 #
 # The build store (.github/scripts/build_store.py) is this workflow's only
@@ -14,13 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'validate | cache | build'
+        description: 'validate | cache | compile | build'
         required: true
         default: validate
         type: choice
         options:
           - validate
           - cache
+          - compile
           - build
       config:
         description: 'Debug fits the runner. Release needs both variants of every library and may exhaust the disk.'
@@ -564,8 +567,12 @@ jobs:
             --state "$env:RUNNER_TEMP\build-store.json" `
             restore thirdparty libraries-${{ inputs.config }} qt-${{ inputs.config }}
 
+      # LoogriGram: not for compile, which it would hold up by 4-6 minutes.
+      # Everything built lives on D: now; what still needs the room on C: is
+      # the page file of a build's link, and compile links without the debug
+      # info that fills it.
       - name: Reclaim disk space.
-        if: inputs.mode != 'validate' && inputs.config == 'Release'
+        if: inputs.mode != 'validate' && inputs.mode != 'compile' && inputs.config == 'Release'
         shell: pwsh
         run: |
           # A Release build compiles both variants of every library. Qt alone
@@ -675,7 +682,7 @@ jobs:
             ${{ inputs.dry_run && '--dry-run' || '' }} save thirdparty libraries-${{ inputs.config }} qt-${{ inputs.config }}
 
       - name: Check dav1d is present.
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         shell: bash
         run: |
           # kimageformats is the only target that links libdav1d.a, while
@@ -699,7 +706,7 @@ jobs:
       # than its objects, and ninja would keep objects compiled against
       # something else.
       - name: Restore the build tree from the build store.
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         continue-on-error: true
         shell: pwsh
         env:
@@ -712,7 +719,7 @@ jobs:
             restore out-${{ inputs.config }}
 
       - name: Age sources against the cached build tree.
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         shell: bash
         run: |
           # ninja decides what to rebuild from mtimes, and a fresh checkout
@@ -870,7 +877,7 @@ jobs:
       # only the app's own configure restores NuGet packages, so nothing
       # before this needs the sources.
       - name: NuGet sources.
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         run: |
           %CACHE_ROOT%\ThirdParty\NuGet\nuget.exe sources Disable -Name "Microsoft Visual Studio Offline Packages"
           %CACHE_ROOT%\ThirdParty\NuGet\nuget.exe sources Add -Source https://api.nuget.org/v3/index.json & exit 0
@@ -943,7 +950,7 @@ jobs:
 
       - name: Telegram Desktop build.
         id: telegram
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         run: |
           rem /d is required: TBUILD is the C:\b alias while the step starts on
           rem the D: workspace, and cmd's cd changes the directory on the
@@ -973,6 +980,16 @@ jobs:
           -D NUGET_EXE=%CACHE_ROOT%\ThirdParty\NuGet\nuget.exe ^
           -D CMAKE_EXE_LINKER_FLAGS=%LibrariesPath%\dav1d\builddir-${{ inputs.config == 'Debug' && 'debug' || 'release' }}\src\libdav1d.a ^
           %TDESKTOP_BUILD_DEFINE%
+
+          rem LoogriGram: compile links the executable too, since a deleted
+          rem function something still calls shows up nowhere else, but
+          rem without debug info: merging our objects' 17 GB of it into the
+          rem PDB is what makes that link take minutes and 22 GB of memory.
+          rem link.exe appends _LINK_ to its command line, where the last
+          rem /DEBUG wins, and ninja sees the command it always saw. Every
+          rem other target is linked with /DEBUG:NONE already, so whatever
+          rem else is linked now comes out as a build would make it.
+          if "${{ inputs.mode }}" == "compile" set _LINK_=/DEBUG:NONE
 
           rem -k 0 keeps ninja going after a failed object so one run reports
           rem every remaining error instead of stopping at the first. A build
@@ -1014,11 +1031,19 @@ jobs:
           "== disks now =="
           Get-PSDrive C, D | Select-Object Name, @{ n = 'FreeGB'; e = { [math]::Round($_.Free / 1GB, 1) } }, @{ n = 'UsedGB'; e = { [math]::Round($_.Used / 1GB, 1) } } | Format-Table -AutoSize | Out-String
 
+      # LoogriGram: compile's executable was only the check. It leaves the
+      # tree, as a build's does ("Move artifact."), so the next build always
+      # links its own, with symbols.
+      - name: Drop the compile check's executable.
+        if: inputs.mode == 'compile'
+        shell: bash
+        run: rm -v "$TBUILD/$REPO_NAME/out/${{ inputs.config }}/LoogriGram.exe"
+
       # Only reached when the compile above succeeded, which is the whole
       # point: this records the commit every object in out/ was built from,
       # and the next run ages its sources against it.
       - name: Record the build tree's commit.
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || inputs.mode == 'compile'
         shell: bash
         run: |
           echo "$GITHUB_SHA" > "$TBUILD/$REPO_NAME/out/.loogrigram-build-base"
@@ -1167,8 +1192,12 @@ jobs:
       # build tree's commit." wrote down; it notes which libraries it was
       # built against. The executable and its PDB are out of it by now, and
       # the next link writes both afresh.
+      #
+      # LoogriGram: compile's tree as well. It ran the same build command, so
+      # its objects are the ones a build would have made, and a build of the
+      # same commit then compiles only the build tag and links.
       - name: Save the build tree to the build store.
-        if: ${{ !cancelled() && inputs.mode == 'build' && steps.telegram.outcome == 'success' }}
+        if: ${{ !cancelled() && (inputs.mode == 'build' || inputs.mode == 'compile') && steps.telegram.outcome == 'success' }}
         continue-on-error: true
         shell: pwsh
         env:
