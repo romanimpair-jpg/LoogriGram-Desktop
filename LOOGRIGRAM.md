@@ -1410,6 +1410,34 @@ without trace.
   longer approve in loses its count. **Presumed working, not tested**
   (2026-11-16): no join request has come in since it shipped, on either
   client; fix it if one shows a problem.
+- **The emoji button at the left, before the attach button**
+  (`e12d36244a`, 2027-01-01, the user's request: "same as in Android"; not
+  yet in a release). Android has it natively, with the attach button
+  moved beside it in its `2735595d`, so nothing is owed there. The row is
+  the bot's menu button, emoji, attach, send-as, the field, then the
+  optional buttons and send, in `HistoryWidget::moveFieldControls` and
+  `ComposeControls::updateControlsGeometry` (topics, replies, scheduled,
+  welcome messages). The send-as avatar stays where desktop has it, right
+  before the field; Android puts it first. What the move brought along:
+  - **A bot's open keyboard no longer hides the button.** Upstream put
+    the button hiding the keyboard in its place, and in a private chat
+    with a persistent keyboard left that place empty. The two keyboard
+    buttons now share one place beside send
+    (`HistoryWidget::keyboardToggleShown()`).
+  - **The panel opens at the left edge**, from its bottom left corner. It
+    opens on hover and hides when the cursor leaves the button, so it has
+    to be right above it. Its minimum height is half of upstream's, the
+    boxes' value, to fit above an open bot keyboard in a small window.
+    That is set by the two callers and not in `TabbedPanel`, whose
+    minimum the poll menu's sticker panel uses as its fixed height.
+  - **The attach menu follows the attach button**, kept inside the chat's
+    right edge. At x = 0 it ended short of the button beside a wide bot
+    menu button, and it hides as soon as the cursor leaves that. It also
+    raises itself when it shows: the emoji panel does, and may still be
+    hiding over it.
+  - `ComposeControls`' `fieldLeft` style is gone, `historyAttachEmoji`'s
+    background is transparent, and the theme preview
+    (`window_theme_preview.cpp`) draws the new order.
 
 ### Our own updater
 
