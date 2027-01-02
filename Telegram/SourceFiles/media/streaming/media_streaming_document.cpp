@@ -94,7 +94,11 @@ const Information &Document::info() const {
 }
 
 void Document::play(const PlaybackOptions &options) {
-	_player.play(options);
+	auto full = options;
+	if (_document) {
+		full.videoSize = _document->dimensions;
+	}
+	_player.play(full);
 	_info.audio.state.position
 		= _info.video.state.position
 		= options.position;

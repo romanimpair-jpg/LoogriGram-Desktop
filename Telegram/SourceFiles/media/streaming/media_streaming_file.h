@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/streaming/media_streaming_common.h"
 #include "media/streaming/media_streaming_utility.h"
 #include "media/streaming/media_streaming_reader.h"
+#include "media/streaming/unfinished_video.h"
 #include "ffmpeg/ffmpeg_utility.h"
 #include "base/bytes.h"
 #include "base/weak_ptr.h"
@@ -26,6 +27,7 @@ struct StartOptions {
 	crl::time durationOverride = 0;
 	bool seekable = true;
 	bool hwAllow = false;
+	QSize videoSize;
 };
 
 class File final {
@@ -75,6 +77,11 @@ private:
 		[[nodiscard]] int read(bytes::span buffer);
 		[[nodiscard]] int64_t seek(int64_t offset, int whence);
 
+		[[nodiscard]] bool finishVideo(QSize size);
+		[[nodiscard]] bool readAll(bytes::span buffer);
+		[[nodiscard]] int readEnding(bytes::span buffer);
+		void replaceDataHeader(bytes::span buffer) const;
+
 		[[nodiscard]] bool unroll() const;
 		void logError(QLatin1String method);
 		void logError(QLatin1String method, FFmpeg::AvErrorWrap error);
@@ -106,6 +113,12 @@ private:
 		base::flat_map<int, std::vector<FFmpeg::Packet>> _queuedPackets;
 		int64 _offset = 0;
 		int64 _size = 0;
+
+		// LoogriGram: what the sender's app did not write, if it did not.
+		// It is read after the file's own bytes, _size includes it.
+		std::optional<UnfinishedVideo::Ending> _ending;
+		int64 _endingOffset = 0;
+
 		bool _failed = false;
 		bool _readTillEnd = false;
 		std::optional<bool> _fullInCache;

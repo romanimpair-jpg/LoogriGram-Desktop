@@ -16,6 +16,7 @@ namespace Streaming {
 namespace {
 
 constexpr auto kMaxSingleReadAmount = 8 * 1024 * 1024;
+constexpr auto kReadAllAmount = size_t(512 * 1024);
 constexpr auto kMaxQueuedPackets = 1024;
 
 [[nodiscard]] bool UnreliableFormatDuration(
@@ -56,7 +57,11 @@ int64_t File::Context::Seek(void *opaque, int64_t offset, int whence) {
 int File::Context::read(bytes::span buffer) {
 	Expects(_size >= _offset);
 
-	const auto amount = std::min(_size - _offset, int64(buffer.size()));
+	if (_ending && _offset >= _endingOffset) {
+		return readEnding(buffer);
+	}
+	const auto till = _ending ? _endingOffset : _size;
+	const auto amount = std::min(till - _offset, int64(buffer.size()));
 
 	if (unroll()) {
 		return AVERROR_EXTERNAL;
@@ -96,8 +101,88 @@ int File::Context::read(bytes::span buffer) {
 
 	sendFullInCache();
 
+	if (_ending) {
+		replaceDataHeader(buffer);
+	}
 	_offset += amount;
 	return amount;
+}
+
+int File::Context::readEnding(bytes::span buffer) {
+	Expects(_ending.has_value());
+
+	const auto index = bytes::make_span(_ending->index).subspan(
+		_offset - _endingOffset);
+	const auto amount = std::min(index.size(), buffer.size());
+	if (unroll()) {
+		return AVERROR_EXTERNAL;
+	} else if (!amount) {
+		return AVERROR_EOF;
+	}
+	bytes::copy(buffer, index.subspan(0, amount));
+	_offset += amount;
+	return amount;
+}
+
+void File::Context::replaceDataHeader(bytes::span buffer) const {
+	Expects(_ending.has_value());
+
+	const auto header = bytes::make_span(_ending->dataHeader);
+	const auto from = int64(UnfinishedVideo::kDataHeaderOffset);
+	for (auto i = 0; i != int(header.size()); ++i) {
+		const auto index = from + i - _offset;
+		if (index >= 0 && index < int64(buffer.size())) {
+			buffer[index] = header[i];
+		}
+	}
+}
+
+bool File::Context::readAll(bytes::span buffer) {
+	while (!buffer.empty()) {
+		const auto amount = read(
+			buffer.subspan(0, std::min(buffer.size(), kReadAllAmount)));
+		if (amount <= 0) {
+			return false;
+		}
+		buffer = buffer.subspan(amount);
+	}
+	return true;
+}
+
+// LoogriGram: a video that the sender's app uploaded before it finished
+// writing it can't be opened. Here it gets what it lacks, the file itself
+// stays as it is: only what is read from it changes.
+bool File::Context::finishVideo(QSize size) {
+	auto head = std::array<uint8_t, UnfinishedVideo::kHeadSize>();
+	_offset = 0;
+	if (unroll()
+		|| _size <= int64(head.size())
+		|| !readAll(bytes::make_span(head))
+		|| !UnfinishedVideo::Recognize(head.data(), _size)) {
+		return false;
+	}
+
+	// The reader gives up on a file that is all header.
+	_reader->headerDone();
+
+	auto data = std::vector<uint8_t>(_size);
+	auto ending = UnfinishedVideo::Ending();
+	_offset = 0;
+	if (!readAll(bytes::make_span(data))
+		|| !UnfinishedVideo::Finish(
+			data.data(),
+			_size,
+			size.width(),
+			size.height(),
+			[=] { return unroll(); },
+			ending)) {
+		return false;
+	}
+	_endingOffset = _size;
+	_size += ending.index.size();
+	_ending = std::move(ending);
+	_offset = 0;
+	return true;
 }
 
 int64_t File::Context::seek(int64_t offset, int whence) {
@@ -284,11 +369,17 @@ void File::Context::start(StartOptions options) {
 	if (unroll()) {
 		return;
 	}
-	auto format = FFmpeg::MakeFormatPointer(
-		static_cast<void*>(this),
-		&Context::Read,
-		nullptr,
-		options.seekable ? &Context::Seek : nullptr);
+	const auto open = [&] {
+		return FFmpeg::MakeFormatPointer(
+			static_cast<void*>(this),
+			&Context::Read,
+			nullptr,
+			options.seekable ? &Context::Seek : nullptr);
+	};
+	auto format = open();
+	if (!format && options.seekable && finishVideo(options.videoSize)) {
+		format = open();
+	}
 	if (!format) {
 		return fail(Error::OpenFailed);
 	}

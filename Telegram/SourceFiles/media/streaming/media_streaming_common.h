@@ -50,6 +50,7 @@ struct PlaybackOptions {
 	bool hwAllowed = false;
 	bool seekable = true;
 	bool loop = false;
+	QSize videoSize; // LoogriGram: for File::Context::finishVideo().
 };
 
 struct TrackState {

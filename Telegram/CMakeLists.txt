@@ -1323,6 +1323,8 @@ PRIVATE
     media/streaming/media_streaming_utility.h
     media/streaming/media_streaming_video_track.cpp
     media/streaming/media_streaming_video_track.h
+    media/streaming/unfinished_video.cpp
+    media/streaming/unfinished_video.h
     media/media_video_encode.cpp
     media/media_video_encode.h
     media/media_video_frames.cpp
