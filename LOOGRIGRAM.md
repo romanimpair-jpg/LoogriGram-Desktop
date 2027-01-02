@@ -1315,6 +1315,30 @@ without trace.
 
 ### Added
 
+- **Videos the sender's app never finished play** (`1bc5a80195`,
+  2027-01-02, the user's request; Android `c0202f972`; compile
+  53280991894 green; not yet in a release). Telegram for Android can
+  upload a video while still converting it: an `mdat` header without a
+  size, no `moov`, and only the frames written by then. Nothing opens
+  that, and what was never uploaded is not coming back, but the frames
+  that did arrive are whole.
+  - `media/streaming/unfinished_video.{h,cpp}` makes the missing index:
+    it walks the data, finds the H.264 settings by trying which ones
+    decode, and infers the timing. **Android has the same two files,
+    byte for byte** (`TMessagesProj/jni`): change both. C++14 and
+    libavcodec only, for that reason.
+  - `File::Context::start()` calls `finishVideo()` when a file does not
+    open, so the viewer, the chat and picture-in-picture all have it.
+    The file itself is not changed: `read()` serves the real data header
+    over the placeholder and the index after the last byte. So Save As
+    still saves the broken file; Android finishes the file in place.
+  - The size is in the message only: `PlaybackOptions::videoSize`, set
+    by `Document::play`.
+  - Refused: pictures stored out of order (B-frames), HEVC without an
+    index, files over 256 MB.
+  - How to test a change is in Android's `LOOGRIGRAM.md`, "Unfinished
+    videos", with the bugs that make such files, which our Android app
+    no longer has. Desktop sends videos unconverted.
 - **Add to folder and Archive in a chat's own menu** (`6c0b050615`,
   2026-10-15, the user's request; Android `bd692a00`), **and for groups
   with topics** (`26e03b740a`; Android `c783e4b198`). `addFiling` adds the
